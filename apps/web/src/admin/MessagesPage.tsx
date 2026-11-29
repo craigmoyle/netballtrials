@@ -348,7 +348,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
               <tbody>{filteredRecipients.map((recipient) => {
                 const eligible = Boolean(recipient.email.trim()) && recipient.eligible;
                 return <tr key={recipient.id}>
-                  <td><input type="checkbox" aria-label={`Include ${recipient.name}`} checked={selectedIds.includes(recipient.id)} disabled={!eligible} onChange={(event) => toggleRecipient(recipient.id, event.target.checked)} /></td>
+                  <td><label className="communication-recipient-toggle"><input type="checkbox" aria-label={`Include ${recipient.name}`} checked={selectedIds.includes(recipient.id)} disabled={!eligible} onChange={(event) => toggleRecipient(recipient.id, event.target.checked)} /></label></td>
                   <th scope="row">{recipient.name}</th><td>{recipient.number ?? 'Not assigned'}</td><td>{recipient.email || 'No email available'}</td><td>{recipient.association ?? '—'}</td><td>{recipientStatus(recipient)}{!eligible ? ' · Not eligible to send' : ''}</td><td>{recipient.positions.join(', ') || '—'}</td>
                 </tr>;
               })}</tbody>
