@@ -4,18 +4,6 @@ import { POSITIONS, melbourneDateKey, type MemberAssociationDTO, type PlannerGap
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
 
-function saveCsv(blob: Blob, eventId: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `roster-${eventId}.csv`;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function PositionCounts({ title, counts }: { title: string; counts: Partial<Record<Position, number>> }) {
   return (
     <section>
@@ -34,7 +22,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
   const [error, setError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [retry, setRetry] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [correction, setCorrection] = useState<CorrectionValues | null>(null);
@@ -210,20 +198,20 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
     }
   }
 
-  async function download() {
-    setDownloading(true);
+  async function print() {
+    setPrinting(true);
     setExportError(null);
     try {
-      const blob = await client.downloadRoster(eventId);
-      saveCsv(blob, eventId);
+      await client.recordRosterPrint(eventId);
+      window.print();
     } catch (err) {
       if (err instanceof ApiError && err.status === 410) {
-        setExportError('The roster export period has ended under the data-retention policy.');
+        setExportError('The roster print period has ended under the data-retention policy.');
       } else {
-        setExportError('Could not download the roster. Your browser may have blocked the download; try again.');
+        setExportError('Could not prepare the roster for printing. Try again.');
       }
     } finally {
-      setDownloading(false);
+      setPrinting(false);
     }
   }
 
@@ -251,7 +239,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
           <p>Opted in to extra positions: {roster.positionCounts.extraOptIn}</p>
         </div>
       </section>
-      <p><button type="button" disabled={downloading} onClick={download}>{downloading ? 'Preparing CSV...' : 'Download roster CSV'}</button></p>
+      <p className="roster-print-action no-print"><button type="button" disabled={printing} onClick={print}>{printing ? 'Preparing roster…' : 'Print roster'}</button></p>
       {exportError ? <p role="alert">{exportError}</p> : null}
       {correctionStatus ? <p className="message-confirmation" role="status">{correctionStatus}</p> : null}
       {actionStatus ? <p className="message-confirmation" role="status">{actionStatus}</p> : null}
@@ -264,7 +252,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
             <table className="roster-table">
               <caption>Registrations, payment status and trial-day attendance</caption>
               <thead>
-                <tr><th scope="col">Player</th><th scope="col">Number</th><th scope="col">Parent or guardian</th><th scope="col">Association</th><th scope="col">Positions</th><th scope="col">Payment</th><th scope="col">Check-in</th><th scope="col">History</th></tr>
+                <tr><th scope="col">Player</th><th scope="col">Number</th><th scope="col" className="roster-screen-only">Parent or guardian</th><th scope="col">Association</th><th scope="col">Positions</th><th scope="col" className="roster-screen-only">Payment</th><th scope="col">Check-in</th><th scope="col" className="roster-screen-only">History</th></tr>
               </thead>
               <tbody>
                 {roster.registrations.map((registration) => {
@@ -279,21 +267,23 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                       <tr>
                         <th scope="row">
                           {registration.playerName}{registration.ageFlagged ? <span> · review flagged</span> : null}
-                          <br /><span>Date of birth: {registration.dateOfBirth}</span>
-                          <br /><button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
-                          {registration.status === 'PAID' && !registration.checkedInAt ? <><br /><button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button></> : null}
-                          {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
-                            <br /><button type="button" className="button-secondary" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove player</button>
-                            <br /><button type="button" className="button-secondary" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Mark duplicate</button>
-                          </> : null}
+                          <br /><span className="roster-screen-only">Date of birth: {registration.dateOfBirth}</span>
+                          <br className="roster-screen-only" /><button type="button" className="roster-screen-only" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
+                          <div className="roster-screen-only">
+                            {registration.status === 'PAID' && !registration.checkedInAt ? <><br /><button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button></> : null}
+                            {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
+                              <br /><button type="button" className="button-secondary" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove player</button>
+                              <br /><button type="button" className="button-secondary" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Mark duplicate</button>
+                            </> : null}
+                          </div>
                         </th>
                         <td>{registration.bibNumber ?? 'Not assigned'}</td>
-                        <td>{registration.parentName}<br /><a href={`mailto:${registration.parentEmail}`}>{registration.parentEmail}</a><br />{registration.parentMobile}</td>
+                        <td className="roster-screen-only">{registration.parentName}<br /><a href={`mailto:${registration.parentEmail}`}>{registration.parentEmail}</a><br />{registration.parentMobile}</td>
                         <td>{registration.memberAssociation}</td>
                         <td>{positions}{registration.optInExtraPositions ? ' · extra positions opted in' : ''}</td>
-                        <td>{registration.status}<br />{amount}</td>
+                        <td className="roster-screen-only">{registration.status}<br />{amount}</td>
                         <td>{attendance}</td>
-                        <td><Link to={`/admin/events/${eventId}/roster/${registration.id}/changes`}>View changes</Link></td>
+                        <td className="roster-screen-only"><Link to={`/admin/events/${eventId}/roster/${registration.id}/changes`}>View changes</Link></td>
                       </tr>
                       {actionId === registration.id && actionMode ? (
                         <tr className="roster-correction-row">

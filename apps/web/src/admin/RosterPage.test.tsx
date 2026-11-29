@@ -162,19 +162,20 @@ describe('RosterPage', () => {
     }));
   });
 
-  it('downloads a CSV with the event-scoped filename and reports retention expiry', async () => {
-    const downloadRoster = vi.fn().mockResolvedValueOnce(new Blob(['csv']))
+  it('audits and prints the roster without generating a downloadable personal-data file', async () => {
+    const recordRosterPrint = vi.fn()
+      .mockResolvedValueOnce(undefined)
       .mockRejectedValueOnce(new ApiError(410, 'roster_retention_expired'));
-    const createObjectURL = vi.fn().mockReturnValue('blob:roster');
-    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
-    const clickedNames: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-      clickedNames.push(this.download);
-    });
-    renderPage({ getRoster: vi.fn().mockResolvedValue(roster), downloadRoster });
-    fireEvent.click(await screen.findByRole('button', { name: /download roster csv/i }));
-    await waitFor(() => expect(clickedNames).toEqual(['roster-event-1.csv']));
-    fireEvent.click(screen.getByRole('button', { name: /download roster csv/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/export period has ended/i);
+    const print = vi.fn();
+    Object.defineProperty(window, 'print', { configurable: true, value: print });
+    renderPage({ getRoster: vi.fn().mockResolvedValue(roster), recordRosterPrint });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Print roster' }));
+    await waitFor(() => expect(recordRosterPrint).toHaveBeenCalledWith('event-1'));
+    expect(print).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Print roster' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/print period has ended/i);
+    expect(screen.queryByRole('button', { name: /download roster csv/i })).not.toBeInTheDocument();
   });
 });
