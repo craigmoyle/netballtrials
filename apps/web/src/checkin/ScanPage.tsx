@@ -57,7 +57,6 @@ export function ScanPage({ client }: { client: Client }) {
     setBusy(true);
     setError(null);
     setMessage(null);
-    setResult(null);
     try {
       const scanned = await client.scan(token);
       if (!isActive()) return;
@@ -178,6 +177,7 @@ export function ScanPage({ client }: { client: Client }) {
   return (
     <section className="scan-panel">
       <h1>Scan</h1>
+      {busy ? <p className="scan-busy" aria-live="polite">Checking player…</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {!result && !message && !error && !busy ? (

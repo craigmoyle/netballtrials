@@ -67,7 +67,7 @@ describe('LookupPanel', () => {
     expect(within(row).getByText('Grace Hopper')).toBeInTheDocument();
     expect(within(row).getByText('Number 7')).toBeInTheDocument();
     expect(within(row).getByText('Already checked in')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Check in again' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Checked in — Number 7' })).toBeInTheDocument();
   });
 
   it('refreshes the volunteer count after manual check-in and authorized undo', async () => {
@@ -91,7 +91,7 @@ describe('LookupPanel', () => {
     expect(await screen.findByText('0 of 1 arrived')).toBeInTheDocument();
   });
 
-  it('does not offer undo when manual lookup reports an existing check-in', async () => {
+  it('does not offer an action for an existing check-in', async () => {
     const client = {
       lookup: vi.fn().mockResolvedValue([{ id: 'r1', playerName: 'Ada Lovelace', bibNumber: 5, checkedIn: true }]),
       manualCheckIn: vi.fn().mockResolvedValue({ result: 'already', registrationId: 'r1', playerName: 'Ada Lovelace', bibNumber: 5, referToCommittee: false }),
@@ -99,8 +99,9 @@ describe('LookupPanel', () => {
     };
     render(<MemoryRouter><LookupPanel client={client as any} /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText(/player name/i), { target: { value: 'Ada' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Check in again' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(/already checked in/i);
+    const checkedIn = await screen.findByRole('button', { name: 'Checked in — Number 5' });
+    expect(checkedIn).toBeDisabled();
+    expect(client.manualCheckIn).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /undo last check-in/i })).not.toBeInTheDocument();
   });
 

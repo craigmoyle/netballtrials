@@ -4,6 +4,7 @@ import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO
 import type { ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
 import { formatTrialDate } from '../formatTrialDate';
+import { RegistrationProgress } from './RegistrationProgress';
 
 type Mode = 'checking' | 'request' | 'sent' | 'confirm' | 'portal';
 type RegistrationDraft = Required<ParentRegistrationUpdateDTO>;
@@ -28,7 +29,8 @@ function checkoutClosed(registration: ParentRegistrationDTO): boolean {
 
 function registrationStatus(registration: ParentRegistrationDTO): string {
   if (registration.status === 'PAID') return 'Complete — payment confirmed.';
-  if (registration.status === 'WITHDRAWN') return 'Withdrawn. No refund is available.';
+  if (registration.status === 'WITHDRAWN') return 'Withdrawn. No automatic refund was issued; contact the club about the payment.';
+  if (registration.status === 'DUPLICATE') return 'Duplicate registration. The retained registration is the active record.';
   if (registration.status === 'FAILED') return 'Payment failed. This registration is not complete.';
   if (registration.status === 'EXPIRED' || checkoutClosed(registration)) return 'Checkout expired. This registration is not complete.';
   return 'Email confirmed; payment is still pending. This registration is not complete.';
@@ -107,7 +109,12 @@ export function ParentAccessPage({ client }: { client: Client }) {
     setError(null);
     try {
       if (emailChange) await client.confirmParentEmailChange(token);
-      else await client.verifyParentAccessToken(token);
+      else {
+        const verified = await client.verifyParentAccessToken(token);
+        if (verified?.checkout_status === 'failed') {
+          setNotice('You are signed in, but Checkout could not be prepared. Your registration is incomplete and the club has been notified.');
+        }
+      }
       setPendingLink(null);
       navigate('/manage-registration', { replace: true });
     } catch (reason) {
@@ -152,14 +159,14 @@ export function ParentAccessPage({ client }: { client: Client }) {
   }
 
   async function withdraw(registration: ParentRegistrationDTO) {
-    if (!window.confirm(`Withdraw ${registration.playerName} from ${registration.event.name}? No refund will be issued.`)) return;
+    if (!window.confirm(`Withdraw ${registration.playerName} from ${registration.event.name}? No automatic refund will be issued; contact the club about the payment.`)) return;
     setBusyRegistration(registration.id);
     setError(null);
     setNotice(null);
     try {
       const updated = await client.withdrawParentRegistration(registration.id);
       setRegistrations((current) => current.map((item) => item.id === registration.id ? updated : item));
-      setNotice('Registration withdrawn. No refund was issued.');
+      setNotice('Registration withdrawn. No automatic refund was issued; contact the club about the payment.');
     } catch (reason) {
       const code = (reason as { message?: string }).message;
       setError(code === 'checkout_in_progress'
@@ -242,6 +249,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
     return (
       <section className="public-page">
         <h1>{emailChange ? 'Confirm your new email' : signInLink ? 'Sign in to manage registrations' : registrationEmailChange ? 'Confirm your email address' : 'Confirm your email'}</h1>
+        {!emailChange && !signInLink ? <RegistrationProgress current="verify" /> : null}
         <p>{emailChange
           ? 'Confirm the new address to update it across registrations linked to your current email. Open this link in the browser where you requested the change.'
           : signInLink
@@ -306,6 +314,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
         return (
           <section className="parent-registration" key={registration.id} aria-labelledby={`parent-registration-${registration.id}`}>
             <h3 id={`parent-registration-${registration.id}`}>{registration.playerName} · {registration.event.name}</h3>
+            {registration.status === 'PAID' || registration.status === 'PENDING' ? <RegistrationProgress current={registration.status === 'PAID' ? 'complete' : 'pay'} /> : null}
             <p>{formatTrialDate(registration.event.eventDate)} · {registration.event.venue} · Number {registration.number ?? 'Not assigned'}</p>
             <p role="status">{registrationStatus(registration)}</p>
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}
