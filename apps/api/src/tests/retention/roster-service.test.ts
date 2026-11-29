@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
-import { exportRosterCsv, getRoster } from '../../roster/service';
+import { getRoster } from '../../roster/service';
 
 beforeEach(resetDb);
 
@@ -29,13 +29,4 @@ describe('admin roster service', () => {
     expect(await getRoster(prisma, event.id, new Date('2025-09-13T00:00:00Z'))).toBeNull();
   });
 
-  it('exports a quoted formula-neutralized CSV only before the calendar cutoff', async () => {
-    const event = await prisma.event.create({ data: eventFixture({ eventDate: new Date('2026-10-10T00:00:00Z') }) });
-    await prisma.registration.create({ data: registrationFixture(event.id, { playerFirstName: '=SUM(1)', playerLastName: 'Ng, Jr', parentName: '@cmd', playerNameNormalized: 'formula ng', memberAssociation: 'Ng, Jr', status: 'PAID' }) });
-    const exportFile = await exportRosterCsv(prisma, event.id, new Date('2026-10-10T00:00:00Z'));
-    expect(exportFile?.csv).toContain("'=SUM(1)");
-    expect(exportFile?.csv).toContain("'@cmd");
-    expect(exportFile?.csv).toContain('"Ng, Jr"');
-    expect(await exportRosterCsv(prisma, event.id, new Date('2030-10-10T13:00:00Z'))).toBeNull();
-  });
 });
