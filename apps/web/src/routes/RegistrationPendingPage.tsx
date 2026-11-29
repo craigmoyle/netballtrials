@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { RegistrationStatus, TicketDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { formatTrialDate } from '../formatTrialDate';
+import { RegistrationProgress } from './RegistrationProgress';
 
 export function RegistrationPendingPage({
   client,
@@ -53,6 +54,7 @@ export function RegistrationPendingPage({
     return (
       <section className="public-page">
         <h1>Payment received</h1>
+        <RegistrationProgress current="complete" />
         {ticket ? (
           <>
             <p>{ticket.playerName} is registered for {ticket.event.name}.</p>
@@ -74,6 +76,7 @@ export function RegistrationPendingPage({
     return (
       <section className="public-page">
         <h1>Payment not completed</h1>
+        <RegistrationProgress current="pay" />
         <p>That checkout has closed. You can register again from the trial page.</p>
       </section>
     );
@@ -83,6 +86,7 @@ export function RegistrationPendingPage({
     return (
       <section className="public-page">
         <h1>Registration not active</h1>
+        <RegistrationProgress current="complete" />
         <p>This registration is no longer active{status === 'DUPLICATE' ? ' because another event-local registration is retained' : ''}. Contact the club if you need help.</p>
       </section>
     );
@@ -91,6 +95,7 @@ export function RegistrationPendingPage({
   return (
     <section className="public-page">
       <h1>Confirming your payment</h1>
+      <RegistrationProgress current="pay" />
       <p>Registration is not complete until email verification and payment are confirmed. This page updates automatically; do not start another payment while the status is pending.</p>
       {error ? <p role="alert">{error}</p> : null}
       <button type="button" onClick={() => { setError(null); setRetry((count) => count + 1); }}>Check payment again</button>

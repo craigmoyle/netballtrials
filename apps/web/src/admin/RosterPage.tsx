@@ -230,6 +230,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
   return (
     <section className="roster-page">
       <h1>Event roster</h1>
+      <p className="roster-summary">{roster.registrations.length} registrations · {roster.registrations.filter((registration) => registration.checkedInAt).length} checked in · {roster.registrations.filter((registration) => !registration.checkedInAt && (registration.status === 'PENDING' || registration.ageFlagged)).length} need attention</p>
       <section aria-labelledby="position-counts-heading">
         <h2 id="position-counts-heading">Position choices</h2>
         <div className="position-counts">

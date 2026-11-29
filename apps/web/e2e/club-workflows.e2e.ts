@@ -50,7 +50,7 @@ async function signIn(page: Page, request: APIRequestContext): Promise<void> {
 }
 
 async function openAdminSetup(page: Page, name: string): Promise<void> {
-  const menu = page.locator('nav[aria-label="Administration"] details.admin-nav-menu');
+  const menu = page.locator('nav[aria-label="Administration"] details.admin-setup-menu');
   if (!await menu.evaluate((element) => (element as HTMLDetailsElement).open)) await menu.locator('summary').click();
   await menu.getByRole('link', { name, exact: true }).click();
 }
@@ -67,7 +67,7 @@ async function openEventTool(page: Page, name: string): Promise<void> {
 async function submitPublicRegistration(page: Page, request: APIRequestContext): Promise<string> {
   const email = await page.getByLabel('Parent or guardian email').inputValue();
   const response = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && /\/api\/public\/events\/[^/]+\/registrations$/.test(new URL(candidate.url()).pathname));
-  await page.getByRole('button', { name: 'Submit registration' }).click();
+  await page.getByRole('button', { name: 'Continue to email verification' }).click();
   expect(await (await response).json()).toEqual({ status: 'received' });
   await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible();
 
@@ -243,7 +243,7 @@ test('parent registration stays neutral, checkout return stays pending, and tick
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Player last name')).toBeFocused();
 
-  await page.getByRole('button', { name: 'Submit registration' }).click();
+  await page.getByRole('button', { name: 'Continue to email verification' }).click();
   const summary = page.locator('[aria-labelledby="registration-errors-title"]');
   await expect(summary).toBeFocused();
   await expect(page.locator('#dateOfBirth')).toHaveAttribute('aria-invalid', 'true');
@@ -502,6 +502,9 @@ test('Admin opens event-scoped check-in without a PIN', async ({ page, request }
   await openEventTool(page, 'Event operations');
   await page.getByRole('link', { name: 'Admin check-in' }).click();
   await expect(page.getByRole('heading', { name: 'E2E 15/U Ladies' })).toBeVisible();
+  await expect(page.getByText('Admin check-in', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Event operations' })).toHaveAttribute('href', `/admin/events/${fixtures.mainEventId}/operations`);
+  await expect(page.getByRole('link', { name: 'Add day-of player' })).toHaveAttribute('href', `/admin/events/${fixtures.mainEventId}/day-of-registration`);
   await expect(page.getByLabel('Event PIN')).toHaveCount(0);
   await page.getByRole('link', { name: 'Look up by name instead' }).click();
   await page.getByLabel('Player name').fill('Arielle Ashford');

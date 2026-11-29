@@ -72,6 +72,20 @@ describe('ScanPage', () => {
     ]);
   });
 
+  it('keeps the previous result visible while checking the next player', async () => {
+    let finishSecond!: (value: ReturnType<typeof result>) => void;
+    const client = { scan: vi.fn().mockResolvedValueOnce(result()).mockImplementationOnce(() => new Promise((resolve) => { finishSecond = resolve; })) };
+    render(<MemoryRouter><ScanPage client={client as any} /></MemoryRouter>);
+    await waitForDecoder();
+    await act(async () => { decoded!({ getText: () => 'first-token' }); });
+    expect(await screen.findByRole('status')).toHaveTextContent('Ada Lovelace, Number 7');
+    await act(async () => { decoded!({ getText: () => 'second-token' }); });
+    expect(screen.getByText('Checking player…')).toBeInTheDocument();
+    expect(screen.getByText('Ada Lovelace, Number 7 — Refer to committee')).toBeInTheDocument();
+    await act(async () => { finishSecond(result({ playerName: 'Grace Hopper', bibNumber: 8, referToCommittee: false })); });
+    expect(await screen.findByRole('status')).toHaveTextContent('Grace Hopper, Number 8');
+  });
+
   it('does not offer undo when a scan finds a prior check-in', async () => {
     const client = { scan: vi.fn().mockResolvedValue(result({ result: 'already' })), undoCheckIn: vi.fn() };
     render(<MemoryRouter><ScanPage client={client as any} /></MemoryRouter>);
