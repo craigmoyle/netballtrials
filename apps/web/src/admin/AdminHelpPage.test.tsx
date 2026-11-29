@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminHelpPage } from './AdminHelpPage';
+import { releaseNotes } from './release-notes';
 
 describe('AdminHelpPage', () => {
   it('covers core Admin workflows and links directly to the relevant screens', () => {
@@ -13,5 +14,10 @@ describe('AdminHelpPage', () => {
     expect(screen.getByRole('heading', { name: 'Settings and Admin access' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View registration totals' })).toHaveAttribute('href', '/admin/registrations');
     expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/admin/settings');
+
+    expect(screen.getByRole('heading', { name: 'Release notes' })).toBeInTheDocument();
+    expect(screen.getByText(releaseNotes[0].title)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /#35/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/compiled from the merged pull requests/i)).toBeInTheDocument();
   });
 });

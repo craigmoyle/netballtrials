@@ -28,6 +28,7 @@ describe('check-in session', () => {
     const summary = await app.inject({ method: 'GET', url: '/api/check-in/session', cookies: { nt_checkin: cookie.value }, headers: nowHeader });
     expect(summary.json().eventName).toBe('15/U Ladies');
     expect(summary.json().registered).toBe(0);
+    expect(summary.json().adminSession).toBe(false);
   });
   it.each([
     ['before the Melbourne event date', '2026-09-11T13:59:59.999Z'],

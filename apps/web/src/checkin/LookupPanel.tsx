@@ -116,8 +116,8 @@ export function LookupPanel({ client }: { client: Client }) {
               {row.bibNumber !== null ? <span className="lookup-result-number">Number {row.bibNumber}</span> : null}
               {row.checkedIn ? <span className="lookup-result-status">Already checked in</span> : null}
             </div>
-            <button type="button" disabled={busy} onClick={() => checkIn(row.id)}>
-              {busy ? 'Working...' : row.checkedIn ? 'Check in again' : 'Check in'}
+            <button type="button" disabled={busy || row.checkedIn} onClick={() => checkIn(row.id)}>
+              {row.checkedIn ? `Checked in${row.bibNumber === null ? '' : ` — Number ${row.bibNumber}`}` : busy ? 'Working...' : 'Check in'}
             </button>
           </li>
         ))}

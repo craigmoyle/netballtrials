@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { releaseNoteDate, releaseNotes } from './release-notes';
 
 export function AdminHelpPage() {
   return (
@@ -11,6 +12,7 @@ export function AdminHelpPage() {
         <a href="#communications">Communications</a>
         <a href="#settings-and-access">Settings and staff access</a>
         <a href="#privacy">Privacy and records</a>
+        <a href="#release-notes">Release notes</a>
       </nav>
 
       <section id="events-and-registrations" aria-labelledby="events-help-heading">
@@ -18,7 +20,7 @@ export function AdminHelpPage() {
         <p>Set the event date, arrival time, game start, finish, courts and position minimums before opening registration. Arrival time is when players should get there; game start is when rounds begin.</p>
         <p><Link to="/admin/events">Open events</Link> · <Link to="/admin/registrations">View registration totals</Link></p>
         <p>The registration overview compares paid totals with previous events in the same division and section at the same time before each trial. Current paid withdrawals are shown separately; historical totals include payments from players who later withdrew. A low count against that history can help decide whether to promote the event.</p>
-        <p>Use the event roster and review queue to check individual registrations. A registration is complete after the parent email is verified and payment is confirmed. Email verification confirms access to the inbox, not guardianship.</p>
+        <p>Use the event roster and Needs attention queue to check registrations, messages and planner exceptions. A registration is complete after the parent email is verified and payment is confirmed. Email verification confirms access to the inbox, not guardianship.</p>
       </section>
 
       <section id="planning-and-printing" aria-labelledby="planning-help-heading">
@@ -38,7 +40,7 @@ export function AdminHelpPage() {
 
       <section id="settings-and-access" aria-labelledby="settings-help-heading">
         <h2 id="settings-help-heading">Settings and Admin access</h2>
-        <p><Link to="/admin/settings">Open Settings</Link> to manage Admin access, edit automatic confirmation and reminder copy, set reminder timing, and manage the non-secret Infisical connection.</p>
+        <p><Link to="/admin/settings">Open Settings</Link> to manage Admin access, edit automatic confirmation and event reminder copy, review the fixed 24-hour reminder timing, and manage the non-secret Infisical connection.</p>
         <p>Stripe and Gmail credentials are managed in Infisical and are not editable here. Universal Auth credentials stay in deployment secret settings. Reminder timing is a lead window, not a clock time; keep the scheduled job running at least every 15 minutes.</p>
         <p>Invite a committee member once. After their initial sign-in, they can request their own links. Sign-in links are single-use and expire; each Admin needs access to their email inbox to sign in.</p>
       </section>
@@ -47,6 +49,22 @@ export function AdminHelpPage() {
         <h2 id="privacy-help-heading">Privacy and records</h2>
         <p>Use player history only to review possible matches across event registrations. Verify a match yourself; the app does not merge people or create permanent player profiles.</p>
         <p>Incomplete unpaid submissions are anonymized after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
+      </section>
+
+      <section id="release-notes" aria-labelledby="release-notes-heading">
+        <h2 id="release-notes-heading">Release notes</h2>
+        <p>Recent operator-visible changes, compiled from the merged pull requests that introduced them.</p>
+        <ol className="release-notes-list">
+          {releaseNotes.map((release) => (
+            <li key={release.date}>
+              <article>
+                <h3>{release.title}</h3>
+                <p className="release-note-date"><time dateTime={release.date}>{releaseNoteDate(release.date)}</time></p>
+                <ul>{release.changes.map((change) => <li key={change}>{change}</li>)}</ul>
+              </article>
+            </li>
+          ))}
+        </ol>
       </section>
     </article>
   );
