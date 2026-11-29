@@ -180,6 +180,11 @@ button:disabled { opacity: 0.62; cursor: not-allowed; }
 }
 
 .public-page > p { max-width: 70ch; }
+.registration-progress { margin-block: 0.75rem 1.25rem; }
+.registration-progress ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.registration-progress li { display: flex; align-items: center; min-height: 2.75rem; padding: 0.45rem 0.6rem; color: var(--placeholder-ink); background: var(--paper); border: 1px solid var(--line); border-radius: 0.25rem; font-size: 0.9rem; font-weight: 650; }
+.registration-progress li[aria-current="step"] { color: var(--burgundy-dark); border-color: var(--burgundy); border-bottom-width: 3px; }
+.registration-progress li[data-complete="true"] { color: var(--success-ink); background: var(--success-surface); border-color: var(--success-ink); }
 .registration-eligibility-summary { max-width: 65ch; margin-block: 0.5rem; }
 .registration-eligibility-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; margin-bottom: 0.35rem; }
 .registration-eligibility-summary h2 { margin: 0; font-size: 1.2rem; }
@@ -297,8 +302,17 @@ table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 thead { background: var(--blue-pale); }
 
+.checkin-header { align-items: center; }
+.checkin-context { min-width: 12rem; }
+.checkin-context h1 { margin: 0; font-size: 1.25rem; }
+.checkin-session-label { margin: 0 0 0.1rem; color: var(--burgundy-dark); font-size: 0.9rem; font-weight: 700; }
+.checkin-summary, .checkin-updated { margin: 0.15rem 0 0; }
+.checkin-updated { color: var(--ink); font-size: 0.9rem; }
+.button-text { min-height: 2rem; padding: 0; color: var(--burgundy); background: transparent; border: 0; text-decoration: underline; }
+.button-text:hover:not(:disabled) { background: transparent; text-decoration-thickness: 2px; }
 .scan-panel { max-width: 48rem; margin-inline: auto; padding: 1rem; }
 .scan-instruction { max-width: 40rem; margin-block: 0.5rem; }
+.scan-busy { max-width: 40rem; margin-block: 0.5rem; padding: 0.65rem 0.75rem; background: var(--warning-surface); border: 1px solid var(--warning-border); font-weight: 650; }
 .scan-panel video { display: block; width: 100%; max-width: 40rem; aspect-ratio: 4 / 3; background: var(--camera-background); object-fit: cover; }
 .scan-result { margin-block: 1rem; padding: 1rem; font-size: var(--type-scan-result); font-weight: 800; line-height: 1.2; }
 .scan-result[data-tone="ok"] { color: var(--success-ink); background: var(--success-surface); }
@@ -475,8 +489,9 @@ thead { background: var(--blue-pale); }
 .field-group-help { margin: 0 0 0.5rem; }
 .round-sheet-help, .communication-schedule-help { margin-block: 0.4rem; }
 
-@media (pointer: coarse) {
-  .app-main :where(p, li, td) > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+@media (pointer: coarse), (max-width: 38rem) {
+  .app-nav a, .admin-help-page nav a, .public-page a, .app-main p > a, .app-main li > a, .app-main td > a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+  .app-main td > a { justify-content: center; }
 }
 .admin-page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
 .admin-page-title-row h1, .admin-page-title-row h2 { margin: 0; }
@@ -506,6 +521,7 @@ thead { background: var(--blue-pale); }
 .site-selection-list label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.4rem 0; font-weight: 400; }
 .site-selection-list input[type="checkbox"] { flex: 0 0 auto; min-width: 1.25rem; min-height: 1.25rem; margin-top: 0.1rem; }
 .template-field-help { max-width: 70ch; color: var(--placeholder-ink); }
+.roster-summary { max-width: 50ch; margin: -0.4rem 0 1rem; color: var(--placeholder-ink); font-weight: 650; }
 .roster-page .table-scroll { max-height: min(65vh, 42rem); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .roster-table { min-width: 62rem; }
 .roster-table thead { position: sticky; top: 0; z-index: 3; background: var(--paper); box-shadow: 0 1px 0 var(--line); }

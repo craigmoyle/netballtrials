@@ -262,6 +262,7 @@ export type CheckInSummary = {
   registered: number;
   checkedIn: number;
   closed: boolean;
+  adminSession: boolean;
 };
 
 export async function getCheckInSummary(
@@ -285,6 +286,7 @@ export async function getCheckInSummary(
     registered,
     checkedIn,
     closed: false,
+    adminSession: Boolean(session.adminSessionId),
   };
 }
 

@@ -27,6 +27,13 @@ describe('CheckInLayout', () => {
     expect(await screen.findByText('Check-in sign in')).toBeInTheDocument();
   });
 
+  it('identifies an Admin session and links back to event work', async () => {
+    renderLayout({ checkInSummary: vi.fn().mockResolvedValue({ ...summary(1), adminSession: true }) });
+    expect(await screen.findByText('Admin check-in')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Event operations' })).toHaveAttribute('href', '/admin/events/e1/operations');
+    expect(screen.getByRole('link', { name: 'Add day-of player' })).toHaveAttribute('href', '/admin/events/e1/day-of-registration');
+  });
+
   it('keeps the last summary when a refresh fails for a transient reason', async () => {
     const checkInSummary = vi.fn()
       .mockResolvedValueOnce(summary(1))
@@ -40,6 +47,8 @@ describe('CheckInLayout', () => {
 
     expect(checkInSummary).toHaveBeenCalledTimes(3);
     expect(screen.getByText('1 of 3 arrived')).toBeInTheDocument();
+    expect(screen.getByText(/count may be stale/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry count' })).toBeInTheDocument();
     expect(screen.queryByText('Check-in sign in')).not.toBeInTheDocument();
   });
 

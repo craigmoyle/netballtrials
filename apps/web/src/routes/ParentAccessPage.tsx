@@ -4,6 +4,7 @@ import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO
 import type { ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
 import { formatTrialDate } from '../formatTrialDate';
+import { RegistrationProgress } from './RegistrationProgress';
 
 type Mode = 'checking' | 'request' | 'sent' | 'confirm' | 'portal';
 type RegistrationDraft = Required<ParentRegistrationUpdateDTO>;
@@ -248,6 +249,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
     return (
       <section className="public-page">
         <h1>{emailChange ? 'Confirm your new email' : signInLink ? 'Sign in to manage registrations' : registrationEmailChange ? 'Confirm your email address' : 'Confirm your email'}</h1>
+        {!emailChange && !signInLink ? <RegistrationProgress current="verify" /> : null}
         <p>{emailChange
           ? 'Confirm the new address to update it across registrations linked to your current email. Open this link in the browser where you requested the change.'
           : signInLink
@@ -312,6 +314,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
         return (
           <section className="parent-registration" key={registration.id} aria-labelledby={`parent-registration-${registration.id}`}>
             <h3 id={`parent-registration-${registration.id}`}>{registration.playerName} · {registration.event.name}</h3>
+            {registration.status === 'PAID' || registration.status === 'PENDING' ? <RegistrationProgress current={registration.status === 'PAID' ? 'complete' : 'pay'} /> : null}
             <p>{formatTrialDate(registration.event.eventDate)} · {registration.event.venue} · Number {registration.number ?? 'Not assigned'}</p>
             <p role="status">{registrationStatus(registration)}</p>
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}

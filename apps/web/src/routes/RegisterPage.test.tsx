@@ -83,14 +83,14 @@ describe('RegisterPage', () => {
     expect(await screen.findByRole('heading', { name: 'Registration closed' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Selection policy (new tab)' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/player first name/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Submit registration' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue to email verification' })).not.toBeInTheDocument();
   });
 
   it('shows a parent-friendly strict age rejection and retains entered details', async () => {
     const register = vi.fn().mockRejectedValue(new ApiError(422, 'ineligible', undefined, { competitionYear: 2027, minAge: 12, maxAge: 15 }));
     render(<RegisterPage client={client(register)} eventId="e1" />);
     await fillRegistrationForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
     const alerts = await screen.findAllByRole('alert');
     expect(alerts.some((alert) => /required age at 31 December 2027 is 12–15/i.test(alert.textContent ?? ''))).toBe(true);
@@ -103,8 +103,8 @@ describe('RegisterPage', () => {
     render(<RegisterPage client={api} eventId="e1" />);
     expect(await screen.findByText(/arrival time 08:30 · start time 09:00/i)).toBeInTheDocument();
     await fillRegistrationForm();
-    expect(screen.getByRole('button', { name: 'Submit registration' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     const receiptHeading = await screen.findByRole('heading', { name: 'Confirm your email' });
     expect(screen.getByText(/check the parent or guardian email for a secure confirmation link/i)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Test payment simulation' })).not.toBeInTheDocument();
@@ -122,12 +122,12 @@ describe('RegisterPage', () => {
     const register = vi.fn().mockRejectedValue({ status: 503, message: 'registration_follow_up_unavailable' });
     render(<RegisterPage client={client(register)} eventId="e1" />);
     await fillRegistrationForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not prepare or send the next-step email/i);
     expect(screen.getByRole('alert')).toHaveTextContent(/will not create a second registration or charge a payment/i);
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
-    expect(screen.getByRole('button', { name: 'Submit registration' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeEnabled();
   });
 
   it('marks all server-required controls and leaves optional choices optional', async () => {
@@ -225,7 +225,7 @@ describe('RegisterPage', () => {
       removeItem: () => { throw new DOMException('blocked', 'SecurityError'); },
       clear: storedSession.clear.bind(storedSession),
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
     expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not confirm that the draft was cleared/i);
@@ -265,7 +265,7 @@ describe('RegisterPage', () => {
   it('reports all missing public registration fields before requesting registration', async () => {
     const register = vi.fn();
     render(<RegisterPage client={client(register)} eventId="e1" />);
-    const submit = await screen.findByRole('button', { name: 'Submit registration' });
+    const submit = await screen.findByRole('button', { name: 'Continue to email verification' });
     await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(submit);
 
@@ -334,7 +334,7 @@ describe('RegisterPage', () => {
     expect(screen.getByRole('option', { name: 'Choose a first position' })).toHaveValue('');
     expect(within(firstPosition).getByRole('option', { name: 'Goal shooter (GS)' })).toHaveValue('GS');
     await screen.findByRole('option', { name: 'MENA' });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
     const summary = await screen.findByRole('alert');
     expect(summary).toHaveTextContent('First position');
@@ -509,8 +509,8 @@ describe('RegisterPage', () => {
     await fillRegistrationForm();
     fireEvent.change(screen.getByLabelText(/player date of birth/i), { target: { value: '2011-04-02' } });
     fireEvent.change(screen.getByLabelText(/second position/i), { target: { value: 'WA' } });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Submit registration' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
     const summary = await screen.findByRole('alert');
     expect(summary).toHaveAttribute('tabindex', '-1');
@@ -598,12 +598,12 @@ describe('RegisterPage', () => {
     const register = vi.fn().mockRejectedValueOnce(new Error('network error')).mockResolvedValueOnce({ status: 'received' });
     render(<RegisterPage client={client(register)} eventId="e1" />);
     await fillRegistrationForm();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Submit registration' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not start registration/i);
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
     expect(screen.getByLabelText(/parent or guardian email/i)).toHaveValue('anne@example.com');
-    fireEvent.click(screen.getByRole('button', { name: 'Submit registration' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeInTheDocument();
     expect(register).toHaveBeenCalledTimes(2);
   });

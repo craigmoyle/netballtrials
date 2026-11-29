@@ -62,7 +62,7 @@ export function PublicHomePage({ client }: { client: Client }) {
                       ) : (
                         <>
                           <span>Registration closed</span>
-                          {trial.status === 'CLOSED' ? <Link className="public-register-link" to={`/register/${trial.id}`} aria-label={`View details for ${trial.name}`}>View details</Link> : null}
+                          <Link className="public-register-link" to={`/register/${trial.id}`} aria-label={`View details for ${trial.name}`}>View details</Link>
                         </>
                       )}
                     </div>

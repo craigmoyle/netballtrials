@@ -36,7 +36,7 @@ describe('admin-scoped check-in sessions', () => {
     expect(checkInCookie?.value).toBeTruthy();
 
     const summary = await app.inject({ method: 'GET', url: '/api/check-in/session', cookies: { nt_checkin: checkInCookie!.value }, headers: nowHeader });
-    expect(summary.json()).toMatchObject({ eventId, registered: 1, checkedIn: 0 });
+    expect(summary.json()).toMatchObject({ eventId, registered: 1, checkedIn: 0, adminSession: true });
     const checked = await app.inject({
       method: 'POST', url: `/api/check-in/registrations/${registration.id}`,
       cookies: { nt_checkin: checkInCookie!.value }, headers: nowHeader,

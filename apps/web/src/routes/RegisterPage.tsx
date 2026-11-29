@@ -3,6 +3,7 @@ import { Link, useBlocker, useLocation } from 'react-router-dom';
 import { melbourneDateKey, POSITIONS, type EventDTO, type PublicAssociationDTO, type PublicEventDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
+import { RegistrationProgress } from './RegistrationProgress';
 import { formatTrialDate } from '../formatTrialDate';
 import { useUnsavedSignOut } from '../useUnsavedSignOut';
 
@@ -360,6 +361,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
     return (
       <section className="public-page">
         <h1 ref={completionHeading} tabIndex={-1}>{adminAssisted && submittedNextStep === 'checkout' ? 'Checkout link sent' : 'Confirm your email'}</h1>
+        <RegistrationProgress current={adminAssisted && submittedNextStep === 'checkout' ? 'pay' : 'verify'} />
         {!adminAssisted && draftStorageError ? <p role="alert">This browser could not confirm that the draft was cleared. Close this tab to clear any saved details.</p> : null}
         {adminAssisted && submittedNextStep === 'checkout'
           ? <p>A secure Checkout link was sent to the parent or guardian. The registration remains pending until payment is confirmed.</p>
@@ -393,6 +395,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       <h1>{event.name}</h1>
       <p>{formatTrialDate(event.eventDate)} at {event.venue} · arrival time {event.startTime} · start time {event.gameStartTime}</p>
       <p>Registration fee: {fee}</p>
+      <RegistrationProgress current="details" />
       <section className="registration-eligibility-summary" aria-labelledby="registration-eligibility-heading">
         <div className="registration-eligibility-heading">
           <h2 id="registration-eligibility-heading">Eligibility at a glance</h2>
@@ -552,7 +555,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           <p><a href={event.policyUrl} target="_blank" rel="noreferrer">Selection policy (new tab)</a></p>
         ) : null}
         <button type="submit" disabled={busy || !associations || associations.length === 0}>
-          {busy ? (adminAssisted ? 'Sending email link...' : 'Submitting...') : adminAssisted ? 'Send next-step link' : 'Submit registration'}
+          {busy ? (adminAssisted ? 'Sending email link...' : 'Continuing...') : adminAssisted ? 'Send next-step link' : 'Continue to email verification'}
         </button>
       </form>
     </section>

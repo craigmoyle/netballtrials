@@ -6,6 +6,16 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: '2026-11-29',
+    title: 'Clearer registration steps and trial-day check-in context',
+    changes: [
+      'Registration now shows Details, Verify email and Pay as one journey, including the confirmation and payment screens.',
+      'Admin check-in keeps its event identity and direct links to event operations and day-of registration, with clear busy and stale count feedback.',
+      'Completed lookup rows cannot be checked in again accidentally, roster summaries are easier to scan, and repeated phone links have larger touch targets.',
+      'Closed trials remain discoverable, and Admin event pages keep unrelated global destinations out of the main work path.',
+    ],
+  },
+  {
     date: '2026-11-27',
     title: 'Registration and trial-day controls now match the product rules',
     changes: [

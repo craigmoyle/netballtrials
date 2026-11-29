@@ -233,6 +233,7 @@ export interface CheckInSummary {
   registered: number;
   checkedIn: number;
   closed: boolean;
+  adminSession?: boolean;
 }
 
 export interface RoundSlotDTO {
