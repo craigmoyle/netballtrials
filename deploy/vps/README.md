@@ -14,14 +14,18 @@ Role passwords (`TRIALS_DB_PASSWORD`, `TRIALS_RUNTIME_DB_PASSWORD`) must match b
 
 ## Deploy
 
-Deploy only from merged `main`:
+The supported recovery-safe route is the protected GitHub `test` environment: run **Deploy Trials TEST** from `main`. Choose `check` for a non-mutating preflight, then `deploy` to install the reconstructed `trials.env`, archive the prior source and run the deployment. GitHub holds the deploy-only SSH key, SSH host key and environment values needed to recreate `/opt/netball/trials.env` if either the laptop or VPS copy is lost.
+
+Manual operator deployments remain available for Admin work:
 
 ```sh
 cd /opt/netball/netballtrials/deploy/vps
 sudo ./deploy.sh
 ```
 
-`deploy.sh` validates root ownership, mode, provider configuration, hex-only database passwords, platform/env agreement, Compose files, platform networks and the running database; serializes migrations and jobs; builds the images; applies the idempotent runtime-role grants; runs migrations; checks internal edge routing; and waits for API/web health before enabling both timers. It verifies that both timers are active. A failure before API/schema mutation automatically restarts the prior timers. After mutation starts, failed deployments deliberately leave jobs paused for operator diagnosis. The role-upgrade script can still be run manually and never prints passwords.
+The manual Admin SSH credential is intentionally separate from the GitHub deployment key. The deployment key is installed as a forced command using `github-deploy-receiver.sh`; it cannot start an interactive shell or run arbitrary Admin commands.
+
+`deploy.sh` validates root ownership, mode, provider configuration, hex-only database passwords, platform/env agreement, Compose files, platform networks and the running database. `deploy.sh check` stops after that preflight without changing files or services. A normal deployment serializes migrations and jobs, builds the images, applies the idempotent runtime-role grants, runs migrations, checks internal edge routing and waits for API/web health before enabling both timers. A failure before API/schema mutation automatically restarts the prior timers. After mutation starts, failed deployments deliberately leave jobs paused for operator diagnosis; the previous source remains in a dated `/opt/netball/netballtrials-pre-…` directory. The role-upgrade script can still be run manually and never prints passwords.
 
 Verify `https://trials-test.statsball.net/` and `/api/health` after a deployment. Keep `TRIALS_DOMAIN` on that TEST hostname; `trials.chisholmnetball.com` is not an alternate value for this profile. `VITE_API_URL` stays empty so browser requests use the same-origin `/api` route. Local development stays on fake payments and in-memory email; never enable hosted integrations locally.
 

@@ -6,6 +6,8 @@ const compose = readFileSync(new URL('../../../../../deploy/vps/compose.yaml', i
 const remindersService = readFileSync(new URL('../../../../../deploy/vps/systemd/netball-trials-reminders.service', import.meta.url), 'utf8');
 const retentionService = readFileSync(new URL('../../../../../deploy/vps/systemd/netball-trials-retention.service', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../../../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+const deployWorkflow = readFileSync(new URL('../../../../../.github/workflows/deploy-test.yml', import.meta.url), 'utf8');
+const receiver = readFileSync(new URL('../../../../../deploy/vps/github-deploy-receiver.sh', import.meta.url), 'utf8');
 
 function serviceBlock(name: string) {
   const match = compose.match(new RegExp(`^  ${name}:\\n[\\s\\S]*?(?=^  [a-z0-9-]+:|^networks:)`, 'm'));
@@ -30,6 +32,26 @@ describe('Trials VPS operations', () => {
     expect(deployScript).toContain('PLATFORM_TRIALS_RUNTIME_DB_PASSWORD');
     expect(deployScript).toContain('PLATFORM_TRIALS_DOMAIN');
     expect(deployScript).toContain('./upgrade-trials-runtime-role.sh');
+  });
+
+  it('supports a non-mutating GitHub deployment preflight', () => {
+    expect(deployScript).toContain('[[ "$MODE" == deploy || "$MODE" == check ]]');
+    expect(deployScript).toContain('if [[ "$MODE" == check ]]; then');
+    expect(deployScript).toContain('no files or services were changed');
+    expect(deployWorkflow).toContain('environment: test');
+    expect(deployWorkflow).toContain("if: github.ref == 'refs/heads/main'");
+    expect(deployWorkflow).toContain('options: [check, deploy]');
+    expect(deployWorkflow).toContain('StrictHostKeyChecking=yes');
+  });
+
+  it('reconstructs hosted TEST configuration without committing it', () => {
+    expect(deployWorkflow).toContain('VPS_SSH_PRIVATE_KEY');
+    expect(deployWorkflow).toContain('TRIALS_DB_PASSWORD: ${{ secrets.TRIALS_DB_PASSWORD }}');
+    expect(deployWorkflow).toContain('trials.env');
+    expect(deployWorkflow).not.toMatch(/TRIALS_DB_PASSWORD=[0-9a-f]{16,}/);
+    expect(receiver).toContain('netballtrials-pre-');
+    expect(receiver).toContain('NETBALL_TRIALS_ENV_FILE');
+    expect(receiver).toContain('chmod -R u=rwX,go=rX "$work/source"');
   });
 
   it('serializes migration and timer jobs with one lock', () => {
