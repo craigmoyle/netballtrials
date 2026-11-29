@@ -113,6 +113,7 @@ describe('Deployment environment banner', () => {
     apiMocks.getRuntimeEnvironment.mockResolvedValue({ appEnv: 'testing', testAccessRequired: false });
     renderApp('/');
     expect(await screen.findByText(/LOCAL TEST — payments and email are simulated/i)).toBeInTheDocument();
+    expect(screen.getByText('TEST — not for operational use')).toBeInTheDocument();
   });
 
   it('labels hosted TEST access as Admin-restricted without exposing provider mode', async () => {
