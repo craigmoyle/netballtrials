@@ -441,6 +441,11 @@ thead { background: var(--blue-pale); }
 .admin-help-page nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-block: 1.25rem 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 .admin-help-page section { margin-block: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
 .admin-help-page section h2 { margin-top: 0; }
+.release-notes-list { margin: 0; padding: 0; list-style: none; }
+.release-notes-list > li { padding-block: 1rem; border-top: 1px solid var(--line); }
+.release-notes-list > li:first-child { border-top: 0; padding-top: 0; }
+.release-notes-list h3 { margin: 0; color: var(--deep-plum); font-size: 1.05rem; }
+.release-note-date { margin: 0.25rem 0 0.75rem; color: var(--placeholder-ink); font-size: 0.9rem; }
 .registration-overview-page { max-width: 76rem; }
 .registration-overview-table { min-width: 68rem; }
 .registration-overview-division { display: block; margin-top: 0.2rem; color: var(--placeholder-ink); font-size: 0.875rem; font-weight: 400; }
