@@ -10,6 +10,9 @@ tar -xz --no-same-owner -C "$work"
 for required in deploy-mode commit source/deploy/vps/deploy.sh source/package.json trials.env; do
   [[ -e "$work/$required" ]] || { echo 'Invalid deployment bundle.' >&2; exit 1; }
 done
+# The receiver's restrictive umask also applies while extracting untrusted input.
+# Restore normal repository readability before Docker copies files into images.
+chmod -R u=rwX,go=rX "$work/source"
 mode=$(tr -d '\r\n' < "$work/deploy-mode")
 commit=$(tr -d '\r\n' < "$work/commit")
 [[ "$mode" == check || "$mode" == deploy ]] || { echo 'Invalid deployment mode.' >&2; exit 1; }

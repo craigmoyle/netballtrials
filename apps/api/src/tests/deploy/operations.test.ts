@@ -51,6 +51,7 @@ describe('Trials VPS operations', () => {
     expect(deployWorkflow).not.toMatch(/TRIALS_DB_PASSWORD=[0-9a-f]{16,}/);
     expect(receiver).toContain('netballtrials-pre-');
     expect(receiver).toContain('NETBALL_TRIALS_ENV_FILE');
+    expect(receiver).toContain('chmod -R u=rwX,go=rX "$work/source"');
   });
 
   it('serializes migration and timer jobs with one lock', () => {
