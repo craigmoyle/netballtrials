@@ -1,0 +1,100 @@
+name: Deploy Trials TEST
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Validate the bundle or deploy it
+        required: true
+        type: choice
+        options: [check, deploy]
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trials-test-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check deployment inputs
+        env:
+          TRIALS_DOMAIN: ${{ vars.TRIALS_DOMAIN }}
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_SSH_USER: ${{ vars.VPS_SSH_USER }}
+          VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          TRIALS_DB_PASSWORD: ${{ secrets.TRIALS_DB_PASSWORD }}
+          TRIALS_RUNTIME_DB_PASSWORD: ${{ secrets.TRIALS_RUNTIME_DB_PASSWORD }}
+          INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${{ secrets.INFISICAL_UNIVERSAL_AUTH_CLIENT_ID }}
+          INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${{ secrets.INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET }}
+          INFISICAL_PROJECT_ID: ${{ secrets.INFISICAL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          for name in TRIALS_DOMAIN VPS_HOST VPS_SSH_USER VPS_HOST_KEY VPS_SSH_PRIVATE_KEY TRIALS_DB_PASSWORD TRIALS_RUNTIME_DB_PASSWORD INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET INFISICAL_PROJECT_ID; do
+            [[ -n "${!name}" ]] || { echo "Missing test environment value: $name" >&2; exit 1; }
+          done
+      - name: Build deployment bundle
+        env:
+          TRIALS_DOMAIN: ${{ vars.TRIALS_DOMAIN }}
+          TRIALS_DB_PASSWORD: ${{ secrets.TRIALS_DB_PASSWORD }}
+          TRIALS_RUNTIME_DB_PASSWORD: ${{ secrets.TRIALS_RUNTIME_DB_PASSWORD }}
+          PAYMENT_PROVIDER: ${{ vars.PAYMENT_PROVIDER }}
+          ENABLE_TEST_INTEGRATIONS: ${{ vars.ENABLE_TEST_INTEGRATIONS }}
+          INFISICAL_API_URL: ${{ vars.INFISICAL_API_URL }}
+          INFISICAL_UNIVERSAL_AUTH_CLIENT_ID: ${{ secrets.INFISICAL_UNIVERSAL_AUTH_CLIENT_ID }}
+          INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET: ${{ secrets.INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET }}
+          INFISICAL_PROJECT_ID: ${{ secrets.INFISICAL_PROJECT_ID }}
+          INFISICAL_ENVIRONMENT: ${{ vars.INFISICAL_ENVIRONMENT }}
+          INFISICAL_SECRET_PATH: ${{ vars.INFISICAL_SECRET_PATH }}
+        run: |
+          set -euo pipefail
+          bundle=$(mktemp -d)
+          mkdir "$bundle/source"
+          git archive HEAD | tar -x -C "$bundle/source"
+          printf '%s\n' '${{ inputs.mode }}' > "$bundle/deploy-mode"
+          git rev-parse HEAD > "$bundle/commit"
+          umask 077
+          {
+            printf 'TRIALS_DOMAIN=%s\n' "$TRIALS_DOMAIN"
+            printf 'TRIALS_DB_PASSWORD=%s\n' "$TRIALS_DB_PASSWORD"
+            printf 'TRIALS_RUNTIME_DB_PASSWORD=%s\n' "$TRIALS_RUNTIME_DB_PASSWORD"
+            printf 'PAYMENT_PROVIDER=%s\n' "$PAYMENT_PROVIDER"
+            printf 'ENABLE_TEST_INTEGRATIONS=%s\n' "$ENABLE_TEST_INTEGRATIONS"
+            printf 'INFISICAL_API_URL=%s\n' "$INFISICAL_API_URL"
+            printf 'INFISICAL_UNIVERSAL_AUTH_CLIENT_ID=%s\n' "$INFISICAL_UNIVERSAL_AUTH_CLIENT_ID"
+            printf 'INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET=%s\n' "$INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET"
+            printf 'INFISICAL_PROJECT_ID=%s\n' "$INFISICAL_PROJECT_ID"
+            printf 'INFISICAL_ENVIRONMENT=%s\n' "$INFISICAL_ENVIRONMENT"
+            printf 'INFISICAL_SECRET_PATH=%s\n' "$INFISICAL_SECRET_PATH"
+          } > "$bundle/trials.env"
+          bash -n "$bundle/source/deploy/vps/deploy.sh" "$bundle/source/deploy/vps/github-deploy-receiver.sh"
+          docker compose --env-file "$bundle/trials.env" -f "$bundle/source/deploy/vps/compose.yaml" --profile jobs config -q
+          tar -cz -C "$bundle" . > "$RUNNER_TEMP/trials-test-deployment.tar.gz"
+      - name: Send deployment to VPS
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_SSH_USER: ${{ vars.VPS_SSH_USER }}
+          VPS_HOST_KEY: ${{ secrets.VPS_HOST_KEY }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ssh/deploy-key"
+          printf '%s\n' "$VPS_HOST_KEY" > "$RUNNER_TEMP/ssh/known_hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
+            -o ConnectTimeout=10 -i "$RUNNER_TEMP/ssh/deploy-key" \
+            "$VPS_SSH_USER@$VPS_HOST" < "$RUNNER_TEMP/trials-test-deployment.tar.gz"
+          rm -rf "$RUNNER_TEMP/ssh" "$RUNNER_TEMP/trials-test-deployment.tar.gz"
