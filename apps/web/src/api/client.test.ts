@@ -328,16 +328,15 @@ describe('apiClient', () => {
     expect(new Headers(init.headers).has('content-type')).toBe(false);
   });
 
-  it('downloads the admin roster with session credentials and preserves the CSV body', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Player name\\r\\nAda Lovelace\\r\\n', { status: 200 }));
-    const blob = await apiClient('http://api.test').downloadRoster('event-1');
-    expect(await blob.text()).toContain('Ada Lovelace');
-    expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/admin/events/event-1/roster/export', expect.objectContaining({ credentials: 'include' }));
+  it('records an Admin roster print request with session credentials', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
+    await apiClient('http://api.test').recordRosterPrint('event-1');
+    expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/admin/events/event-1/roster/print', expect.objectContaining({ method: 'POST', credentials: 'include' }));
   });
 
-  it('keeps retention-expired roster export as a typed error', async () => {
+  it('keeps retention-expired roster print as a typed error', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"error":"roster_retention_expired"}', { status: 410, headers: { 'content-type': 'application/json' } }));
-    await expect(apiClient('http://api.test').downloadRoster('event-1')).rejects.toMatchObject({ status: 410, message: 'roster_retention_expired' });
+    await expect(apiClient('http://api.test').recordRosterPrint('event-1')).rejects.toMatchObject({ status: 410, message: 'roster_retention_expired' });
   });
 
   it('preserves the planner 422 result as actionable gaps', async () => {

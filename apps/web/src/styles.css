@@ -368,6 +368,9 @@ thead { background: var(--blue-pale); }
 .round-sheet-player { display: flex; flex-direction: column; }
 .round-sheet-player small { color: var(--placeholder-ink); }
 
+.roster-print-action { margin-block: 1rem; }
+@media screen { .roster-page .roster-screen-only { display: initial; } }
+
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
   html, body { width: 100%; min-width: 0; margin: 0; background: var(--paper); }
@@ -375,7 +378,12 @@ thead { background: var(--blue-pale); }
   .sheet-preview, .sheet-preview * { visibility: visible !important; }
   .sheets-page { position: static; width: 100%; margin: 0; padding: 0; }
   .sheet-preview { position: absolute; inset: 0; width: 100%; overflow: visible; }
-  .no-print { display: none !important; }
+  .no-print, .roster-screen-only, .roster-page .position-counts, .roster-page section[aria-labelledby="position-counts-heading"] { display: none !important; }
+  .roster-page { width: 100%; max-width: none; margin: 0; padding: 0; }
+  .roster-page .roster-screen-only { display: none !important; }
+  .roster-page .table-scroll { overflow: visible; max-height: none; }
+  .roster-table { min-width: 0; width: 100%; font-size: 9pt; }
+  .roster-table th, .roster-table td { padding: 1.5mm; }
   .sheet-preview .selector-print { color: #111; }
   .sheet-preview .sheet { min-height: 180mm; break-inside: avoid; page-break-inside: avoid; }
   .sheet-preview .sheet:not(:last-child) { break-after: page; page-break-after: always; }

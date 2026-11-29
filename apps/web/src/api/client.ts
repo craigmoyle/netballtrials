@@ -177,14 +177,7 @@ export function apiClient(baseUrl: string) {
       request<RosterRegistrationDTO>(baseUrl, `/api/admin/events/${eventId}/registrations/${registrationId}`, {
         method: 'PATCH', body: JSON.stringify(patch),
       }),
-    downloadRoster: async (id: string) => {
-      const response = await fetchResponse(baseUrl, `/api/admin/events/${id}/roster/export`);
-      if (!response.ok) {
-        const body = await readJson(response);
-        throw new ApiError(response.status, body?.error ?? 'request_failed');
-      }
-      return response.blob();
-    },
+    recordRosterPrint: (id: string) => request<unknown>(baseUrl, `/api/admin/events/${id}/roster/print`, { method: 'POST' }),
     listAssociations: () => request<MemberAssociationDTO[]>(baseUrl, '/api/admin/associations'),
     listBibColors: () => request<BibColorDTO[]>(baseUrl, '/api/admin/bib-colors'),
     createBibColor: (input: { name: string; hex: string }) =>

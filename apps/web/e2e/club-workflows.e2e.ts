@@ -289,7 +289,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   const unauthorized = await request.get(`${API_ORIGIN}/api/admin/events/${fixtures.mainEventId}/roster`);
-  const unauthorizedExport = await request.get(`${API_ORIGIN}/api/admin/events/${fixtures.mainEventId}/roster/export`);
+  const unauthorizedExport = await request.post(`${API_ORIGIN}/api/admin/events/${fixtures.mainEventId}/roster/print`);
   expect(unauthorized.status()).toBe(401);
   expect(unauthorizedExport.status()).toBe(401);
   await signIn(page, request);
@@ -395,11 +395,9 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Back to event roster' }).click();
   await expect(page.getByRole('heading', { name: 'Event roster' })).toBeVisible();
-  const [csv] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download roster CSV' }).click(),
-  ]);
-  expect(csv.suggestedFilename()).toBe(`roster-${fixtures.mainEventId}.csv`);
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('button', { name: 'Print roster' }).click();
+  await expect(page.getByRole('button', { name: 'Print roster' })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await openEventTool(page, 'Needs attention');

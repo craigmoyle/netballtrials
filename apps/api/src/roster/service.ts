@@ -309,35 +309,3 @@ export async function getRoster(prisma: PrismaClient, eventId: string, now = new
   const registrations = rows.map(toRosterRegistration);
   return { eventId, registrations, positionCounts: countPositions(activeRows) };
 }
-
-function csvCell(value: string | number | boolean | null): string {
-  let raw = value === null ? '' : String(value);
-  if (/^[\s\u0000-\u001f]*[=+\-@]/u.test(raw)) raw = `'${raw}`;
-  return `"${raw.replaceAll('"', '""')}"`;
-}
-
-const CSV_HEADERS = [
-  'Player name', 'Date of birth', 'Parent/guardian', 'Email', 'Mobile', 'Association',
-  'Rank 1', 'Rank 2', 'Rank 3', 'Opt in to extra positions', 'Review flagged',
-  'Registration status', 'Amount (cents)', 'Currency', 'Number', 'Checked in at',
-];
-
-export async function exportRosterCsv(
-  prisma: PrismaClient,
-  eventId: string,
-  now = new Date(),
-): Promise<{ csv: string; filename: string } | null> {
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, eventDate: true } });
-  if (!event || isPastRetentionCutoff(event.eventDate, now)) return null;
-  const roster = await getRoster(prisma, eventId, now);
-  if (!roster) return null;
-  const rows = [CSV_HEADERS, ...roster.registrations.map((row) => [
-    row.playerName, row.dateOfBirth, row.parentName, row.parentEmail, row.parentMobile, row.memberAssociation,
-    row.rank1Position, row.rank2Position, row.rank3Position, row.optInExtraPositions, row.ageFlagged,
-    row.status, row.amountCents, row.currency, row.bibNumber, row.checkedInAt,
-  ])];
-  return {
-    csv: `${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}\r\n`,
-    filename: `roster-${event.id}.csv`,
-  };
-}

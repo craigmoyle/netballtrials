@@ -257,30 +257,18 @@ describe('admin roster routes', () => {
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: duplicate.id } })).toMatchObject({ status: 'EXPIRED', removedAt: null });
   });
 
-  it('exports an admin-only formula-neutralized CSV', async () => {
-    await prisma.registration.create({
-      data: registrationFixture(eventId, {
-        playerFirstName: '=HYPERLINK("https://evil.example")', playerLastName: 'Ng, Jr',
-        playerNameNormalized: 'formula player', parentName: '@SUM(1)', parentEmail: 'parent@example.com', memberAssociation: 'Ng, Jr',
-        status: 'PAID',
-      }),
+  it('records an admin-only contact-safe roster print request', async () => {
+    expect((await app.inject({ method: 'POST', url: `/api/admin/events/${eventId}/roster/print` })).statusCode).toBe(401);
+    const response = await app.inject({ method: 'POST', url: `/api/admin/events/${eventId}/roster/print`, cookies: { nt_session: cookie } });
+    expect(response.statusCode).toBe(204);
+    expect(await prisma.auditEvent.findFirst({ where: { eventId, action: 'ROSTER_PRINTED' } })).toMatchObject({
+      entityType: 'RosterPrint', metadata: { exportType: 'roster_print' },
     });
-    expect((await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/roster/export` })).statusCode).toBe(401);
-    const response = await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/roster/export`, cookies: { nt_session: cookie } });
-    expect(response.statusCode).toBe(200);
-    expect(response.headers['content-type']).toContain('text/csv');
-    expect(response.headers['content-disposition']).toContain('.csv');
-    expect(response.body.split('\r\n')[0]).toContain('"Number"');
-    expect(response.body.split('\r\n')[0]).not.toMatch(/Bib/i);
-    expect(response.body).toContain("'=HYPERLINK(");
-    expect(response.body).toContain("'@SUM(1)");
-    expect(response.body).toContain('"Ng, Jr"');
-    expect(response.body).not.toMatch(/qrToken|paymentIntentId|checkoutSessionId/);
   });
 
-  it('stops exporting after the retention cutoff', async () => {
+  it('stops preparing prints after the retention cutoff', async () => {
     const old = await prisma.event.create({ data: eventFixture({ eventDate: new Date('2021-01-01T00:00:00Z') }) });
-    const response = await app.inject({ method: 'GET', url: `/api/admin/events/${old.id}/roster/export`, cookies: { nt_session: cookie } });
+    const response = await app.inject({ method: 'POST', url: `/api/admin/events/${old.id}/roster/print`, cookies: { nt_session: cookie } });
     expect(response.statusCode).toBe(410);
     expect(response.json()).toEqual({ error: 'roster_retention_expired' });
   });

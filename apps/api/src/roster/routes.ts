@@ -7,7 +7,7 @@ import { isCalendarDate } from '../validation/date';
 import { reconcileRosterChanges } from '../planner/service';
 import { requestNow } from '../http-time';
 import {
-  correctRegistration, exportRosterCsv, getRoster, markRegistrationDuplicate,
+  correctRegistration, getRoster, markRegistrationDuplicate,
   REMOVAL_REASONS, removeFromRoster, RosterCorrectionError, RosterMutationError,
 } from './service';
 
@@ -123,23 +123,18 @@ export function registerRosterRoutes(app: FastifyInstance, deps: AppDeps): void 
     }
   });
 
-  app.get('/api/admin/events/:id/roster/export', { preHandler: requireAdmin(deps) }, async (request, reply) => {
+  app.post('/api/admin/events/:id/roster/print', { preHandler: requireAdmin(deps) }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const event = await deps.prisma.event.findUnique({ where: { id }, select: { id: true, eventDate: true } });
     if (!event) return reply.code(404).send({ error: 'not_found' });
     if (isPastRetentionCutoff(event.eventDate, new Date())) {
       return reply.code(410).send({ error: 'roster_retention_expired' });
     }
-    const file = await exportRosterCsv(deps.prisma, id);
-    if (!file) return reply.code(410).send({ error: 'roster_retention_expired' });
     await deps.prisma.auditEvent.create({ data: {
-      eventId: id, actorType: 'ADMIN', actorUserId: request.adminUserId, action: 'ROSTER_EXPORTED',
-      entityType: 'RosterExport', entityId: id, reason: 'Roster export requested',
-      metadata: { exportType: 'roster_csv', filename: file.filename },
+      eventId: id, actorType: 'ADMIN', actorUserId: request.adminUserId, action: 'ROSTER_PRINTED',
+      entityType: 'RosterPrint', entityId: id, reason: 'Contact-safe roster print prepared',
+      metadata: { exportType: 'roster_print' },
     } });
-    return reply
-      .type('text/csv; charset=utf-8')
-      .header('content-disposition', `attachment; filename="${file.filename}"`)
-      .send(file.csv);
+    return reply.code(204).send();
   });
 }
