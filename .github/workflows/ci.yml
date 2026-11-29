@@ -55,7 +55,7 @@ jobs:
           INFISICAL_ENVIRONMENT=test
           INFISICAL_SECRET_PATH=/
           EOF
-          bash -n deploy/vps/deploy.sh deploy/vps/upgrade-trials-runtime-role.sh
+          bash -n deploy/vps/deploy.sh deploy/vps/upgrade-trials-runtime-role.sh deploy/vps/github-deploy-receiver.sh
           docker compose --env-file "$env_file" -f deploy/vps/compose.yaml --profile jobs config -q
           systemd-analyze verify deploy/vps/systemd/*.service deploy/vps/systemd/*.timer
           docker build --target api-runtime -t netballtrials-api:ci .

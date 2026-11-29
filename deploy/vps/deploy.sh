@@ -6,6 +6,8 @@ cd "$(dirname "$0")"
 ENV_FILE=${NETBALL_TRIALS_ENV_FILE:-/opt/netball/trials.env}
 PLATFORM_ENV_FILE=${NETBALL_PLATFORM_ENV_FILE:-/opt/netball/platform.env}
 PLATFORM_COMPOSE_FILE=${NETBALL_PLATFORM_COMPOSE_FILE:-/opt/netball/netball-vps/compose.yaml}
+MODE=${1:-deploy}
+[[ "$MODE" == deploy || "$MODE" == check ]] || { echo "Usage: deploy.sh [deploy|check]" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || { echo 'Run this deployment as root.' >&2; exit 1; }
 for command in docker flock install systemctl stat; do
@@ -61,6 +63,11 @@ docker network inspect netball_edge netball_trials_proxy netball_trials_db netba
 [[ -n $("${PLATFORM_COMPOSE[@]}" ps -q db) ]] || { echo 'The platform database container is not running.' >&2; exit 1; }
 [[ -n $("${PLATFORM_COMPOSE[@]}" ps -q edge) ]] || { echo 'The platform edge container is not running.' >&2; exit 1; }
 "${PLATFORM_COMPOSE[@]}" exec -T db pg_isready -U netball_host_admin -d netballtrials_test >/dev/null
+
+if [[ "$MODE" == check ]]; then
+  echo 'Trials deployment preflight passed; no files or services were changed.'
+  exit 0
+fi
 
 "${COMPOSE[@]}" --profile jobs build trials-api trials-web trials-migrate trials-reminders trials-retention
 
