@@ -57,6 +57,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 .environment-banner { padding: 0.35rem 1rem; color: var(--warning-ink); background: var(--warning-surface); border-bottom: 1px solid var(--warning-border); text-align: center; font-size: 0.9rem; font-weight: 700; }
+.environment-print-label { display: none; }
 
 .app-header {
   display: flex;
@@ -376,7 +377,10 @@ thead { background: var(--blue-pale); }
   @page { size: A4 landscape; margin: 12mm; }
   html, body { width: 100%; min-width: 0; margin: 0; background: var(--paper); }
   body * { visibility: hidden !important; }
-  .sheet-preview, .sheet-preview * { visibility: visible !important; }
+  .sheet-preview, .sheet-preview *, .roster-page, .roster-page *, .environment-banner, .environment-banner * { visibility: visible !important; }
+  .environment-banner { position: fixed; z-index: 100; top: -9mm; left: 0; display: block; width: 100%; padding: 1.5mm 2mm; border: 1px solid #111; color: #111; background: #fff; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .environment-screen-label { display: none; }
+  .environment-print-label { display: inline; }
   .sheets-page { position: static; width: 100%; margin: 0; padding: 0; }
   .sheet-preview { position: absolute; inset: 0; width: 100%; overflow: visible; }
   .no-print, .roster-screen-only, .roster-page .position-counts, .roster-page section[aria-labelledby="position-counts-heading"] { display: none !important; }
@@ -453,7 +457,7 @@ thead { background: var(--blue-pale); }
 .release-notes-list { margin: 0; padding: 0; list-style: none; }
 .release-notes-list > li { padding-block: 1rem; border-top: 1px solid var(--line); }
 .release-notes-list > li:first-child { border-top: 0; padding-top: 0; }
-.release-notes-list h3 { margin: 0; color: var(--deep-plum); font-size: 1.05rem; }
+.release-notes-list h3 { margin: 0; color: var(--deep-plum); font-size: 1.2rem; }
 .release-note-date { margin: 0.25rem 0 0.75rem; color: var(--placeholder-ink); font-size: 0.9rem; }
 .registration-overview-page { max-width: 76rem; }
 .registration-overview-table { min-width: 68rem; }
@@ -470,6 +474,10 @@ thead { background: var(--blue-pale); }
 .help-tip-content strong { display: block; margin-bottom: 0.25rem; }
 .field-group-help { margin: 0 0 0.5rem; }
 .round-sheet-help, .communication-schedule-help { margin-block: 0.4rem; }
+
+@media (pointer: coarse) {
+  .app-main :where(p, li, td) > a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+}
 .admin-page-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
 .admin-page-title-row h1, .admin-page-title-row h2 { margin: 0; }
 .site-settings-page { max-width: 62rem; }
@@ -498,7 +506,12 @@ thead { background: var(--blue-pale); }
 .site-selection-list label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.4rem 0; font-weight: 400; }
 .site-selection-list input[type="checkbox"] { flex: 0 0 auto; min-width: 1.25rem; min-height: 1.25rem; margin-top: 0.1rem; }
 .template-field-help { max-width: 70ch; color: var(--placeholder-ink); }
+.roster-page .table-scroll { max-height: min(65vh, 42rem); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .roster-table { min-width: 62rem; }
+.roster-table thead { position: sticky; top: 0; z-index: 3; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
+.roster-table tbody > tr:not(.roster-correction-row):nth-child(even) > * { background: var(--canvas); }
+.roster-table tbody > tr > th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 15rem; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
+.roster-table tbody > tr:not(.roster-correction-row):nth-child(even) > th[scope="row"] { background: var(--canvas); }
 .roster-table th > button { margin-top: 0.4rem; }
 .roster-correction-row > td { padding: 1rem; background: var(--canvas); border-bottom-color: var(--burgundy); }
 .roster-correction-form { max-width: 46rem; margin: 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); }

@@ -387,6 +387,8 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expect(page.getByRole('heading', { name: 'Event roster' })).toBeVisible();
   await expect(page.getByText(/Arielle Ashford/)).toBeVisible();
   await expect(page.getByText('Scroll horizontally to view all roster details.')).toBeVisible();
+  const rosterScrollHeight = await page.locator('.roster-page .table-scroll').evaluate((element) => element.getBoundingClientRect().height);
+  expect(rosterScrollHeight).toBeLessThanOrEqual(844 * 0.65 + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expectAccessible(page);
   await page.getByRole('link', { name: 'View changes' }).first().click();
@@ -398,6 +400,10 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await page.emulateMedia({ media: 'screen' });
   await page.getByRole('button', { name: 'Print roster' }).click();
   await expect(page.getByRole('button', { name: 'Print roster' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText('TEST — not for operational use')).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Registrations, payment status and trial-day attendance' })).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await openEventTool(page, 'Needs attention');
@@ -741,6 +747,7 @@ test('Round handouts print one sheet per round and preview both orientations', a
   await expect(page.getByRole('radio', { name: 'Landscape' })).toBeChecked();
   await page.screenshot({ path: testInfo.outputPath('round-handouts-landscape.png'), fullPage: true });
   await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText('TEST — not for operational use')).toBeVisible();
   const landscapePdf = await page.pdf({ preferCSSPageSize: true });
   await writeFile(testInfo.outputPath('round-handouts-landscape.pdf'), landscapePdf);
   const landscapePdfText = landscapePdf.toString('latin1');

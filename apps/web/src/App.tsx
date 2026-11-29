@@ -262,7 +262,7 @@ export function App() {
 
   return (
     <>
-      {appEnv === 'testing' ? <div className="environment-banner" role="note">{testAccessRequired ? 'HOSTED TEST — access is restricted to current Admins; provider mode is shown in Admin Settings' : 'LOCAL TEST — payments and email are simulated'}</div> : null}
+      {appEnv === 'testing' ? <div className="environment-banner" role="note"><span className="environment-screen-label">{testAccessRequired ? 'HOSTED TEST — access is restricted to current Admins; provider mode is shown in Admin Settings' : 'LOCAL TEST — payments and email are simulated'}</span><span className="environment-print-label">TEST — not for operational use</span></div> : null}
       <Suspense fallback={<p role="status">Loading page…</p>}>
         <Routes>
       <Route path="/" element={<><PublicSiteHeader /><PublicHomePage client={client} /></>} />
