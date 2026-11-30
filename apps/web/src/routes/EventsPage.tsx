@@ -62,22 +62,20 @@ export function EventsPage({ client }: { client: Client }) {
   }
 
   return (
-    <section>
-      <h1>Events</h1>
-      <p>
-        <Link className="events-new-action" to="/admin/events/new">New event</Link>
-      </p>
+    <section className="events-page">
+      <header className="events-masthead"><div><h1>Events</h1><p>Open an event, then use its lifecycle stages to manage registrations, planning, trial day and follow-up.</p></div><Link className="events-new-action" to="/admin/events/new">New event</Link></header>
       {actionError ? <p role="alert">{actionError}</p> : null}
       {events.length === 0 ? (
         <p>No events yet.</p>
       ) : (
-        <ul>
+        <ul className="events-list">
           {events.map((event) => (
             <li key={event.id}>
-              <Link to={`/admin/events/${event.id}`}>{event.name}</Link>
+              <Link className="events-list-name" to={`/admin/events/${event.id}`}>{event.name}</Link>
               <p>
-                {formatTrialDate(event.eventDate)} · {event.division} {event.section} · {event.courts} courts · {event.status?.toLowerCase() ?? 'draft'}
+                {formatTrialDate(event.eventDate)} · {event.division} {event.section} · {event.courts} courts
               </p>
+              <span className="events-status">{event.status?.toLowerCase() ?? 'draft'}</span>
               {cloneSource?.id === event.id ? (
                 <form className="event-clone-form" onSubmit={(submitEvent) => void clone(submitEvent, event)}>
                   <p>Enter fresh values for the new DRAFT. Event format and the policy PDF will be copied.</p>

@@ -65,6 +65,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [communicationStep, setCommunicationStep] = useState<'recipients' | 'compose' | 'review'>('recipients');
 
   async function load() {
     setLoading(true);
@@ -124,6 +125,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
   function changeAudience(next: Audience) {
     if (editingScheduled) setEditingScheduled(null);
     setAudience(next);
+    setCommunicationStep('recipients');
     setEditingTemplateId(null);
     setTemplateName('');
     setSelectedIds([]);
@@ -163,6 +165,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       setPreviewRecipients(result.recipients);
       setSendBatchId(crypto.randomUUID());
       setScheduleBatchId(crypto.randomUUID());
+      if (result.count) setCommunicationStep('review');
       if (!result.count) setError('No eligible recipients are selected. Choose paid players or active association contacts.');
     } catch (error) {
       setError(templateErrorMessage(error, 'Could not preview the selected recipients. Your message is still here; try again.'));
@@ -186,6 +189,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       });
       setNotice(`${result.sent} sent, ${result.simulated ?? 0} simulated, ${result.failed} failed${result.ambiguous ? `, ${result.ambiguous} outcome unknown` : ''}.`);
       setSelectedIds([]);
+      setCommunicationStep('recipients');
       invalidatePreview();
       await load();
     } catch (error) {
@@ -219,6 +223,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       }
       setSelectedIds([]);
       setEditingScheduled(null);
+      setCommunicationStep('recipients');
       invalidatePreview();
     } catch (error) {
       setError(templateErrorMessage(error, 'Could not schedule this message. Choose a future Melbourne time and try again.'));
@@ -269,6 +274,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
     setText(item.body);
     setScheduleAt(melbourneLocalInput(item.scheduledAt));
     setEditingScheduled({ id: item.id, updatedAt: item.updatedAt });
+    setCommunicationStep('compose');
     setAssociationFilter('all');
     setStatusFilter('all');
     setPositionFilter('all');
@@ -313,15 +319,16 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
 
   return (
     <section className="communications-page">
-      <h1>Communications</h1>
+      <header className="communications-masthead"><div><h1>Communications</h1><p>Choose who should receive the message, write it, then review the exact recipient list before anything is sent.</p></div><dl aria-label="Message selection summary"><div><dt>Selected</dt><dd>{selectedIds.length}</dd></div><div><dt>Distinct emails</dt><dd>{new Set(allRecipients.filter((recipient) => selectedIds.includes(recipient.id) && recipient.email.trim()).map((recipient) => recipient.email.trim().toLowerCase())).size}</dd></div></dl></header>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
-      <div className="communication-audience" role="group" aria-label="Message audience">
+      <nav className="communications-steps" aria-label="Communication workflow"><button type="button" aria-current={communicationStep === 'recipients' ? 'step' : undefined} onClick={() => setCommunicationStep('recipients')}><strong>1</strong> Audience & recipients</button><button type="button" aria-current={communicationStep === 'compose' ? 'step' : undefined} disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}><strong>2</strong> Compose</button><button type="button" aria-current={communicationStep === 'review' ? 'step' : undefined} disabled={!previewRecipients?.length} onClick={() => setCommunicationStep('review')}><strong>3</strong> Review & send</button></nav>
+      <div className="communication-audience" role="group" aria-label="Message audience" hidden={communicationStep !== 'recipients'}>
         <button type="button" aria-pressed={audience === 'participants'} onClick={() => changeAudience('participants')}>Event participants</button>
         <button type="button" aria-pressed={audience === 'associations'} onClick={() => changeAudience('associations')}>Member associations</button>
       </div>
 
-      <section aria-labelledby="recipient-selection-heading">
+      <section aria-labelledby="recipient-selection-heading" hidden={communicationStep !== 'recipients'}>
         <h2 id="recipient-selection-heading">Recipients</h2>
         <p>Choose recipients, then preview the final list before sending or scheduling.</p>
         <p><label htmlFor="recipient-search">Search recipients</label><input id="recipient-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); invalidatePreview(); }} placeholder="Name, email or Number" /></p>
@@ -355,9 +362,10 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
             </table>
           </div>
         )}
+        <div className="communication-step-action"><button type="button" disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}>Continue to compose</button></div>
       </section>
 
-      <section aria-labelledby="compose-heading">
+      <section aria-labelledby="compose-heading" hidden={communicationStep !== 'compose'}>
         <div className="admin-page-title-row"><h2 id="compose-heading">Compose message</h2><HelpTip label="Template fields">Fields are filled for each recipient when you preview and send. Use playerNames when one household may have more than one registered player.</HelpTip></div>
         <p><label htmlFor="template-select">Use a saved template</label><select id="template-select" value="" onChange={(event) => selectTemplate(event.target.value)}><option value="">Choose a template</option>{templates.filter((template) => template.audience === audience).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></p>
         <p><label htmlFor="subject">Subject</label><input id="subject" maxLength={200} value={subject} onChange={(event) => { setSubject(event.target.value); invalidatePreview(); }} /></p>
@@ -372,7 +380,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       </section>
 
       {previewRecipients ? (
-        <section className="message-confirmation" aria-labelledby="communication-preview-heading">
+        <section className="message-confirmation" aria-labelledby="communication-preview-heading" hidden={communicationStep !== 'review'}>
           <h2 id="communication-preview-heading">Review recipients</h2>
           <p>{previewEmailCount} distinct email recipient{previewEmailCount === 1 ? '' : 's'} will receive this message. Paid registrations, verified incomplete registrations, and active association contacts are included.</p>
           <p><strong>{subject}</strong></p><p>{text}</p>
@@ -389,6 +397,8 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         </section>
       ) : null}
 
+      <details className="communications-history">
+        <summary>Scheduled messages and delivery history</summary>
       <section aria-labelledby="scheduled-heading">
         <h2 id="scheduled-heading">Scheduled messages</h2>
         {scheduled.length === 0 ? <p>No messages scheduled.</p> : <ul>{scheduled.map((item) => (
@@ -411,6 +421,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
           </li>
         ))}</ul>}
       </section>
+      </details>
     </section>
   );
 }

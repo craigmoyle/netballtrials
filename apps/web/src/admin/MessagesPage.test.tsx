@@ -37,6 +37,10 @@ function renderPage(overrides: Record<string, unknown> = {}) {
   return client;
 }
 
+function continueToCompose() {
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to compose' }));
+}
+
 describe('CommunicationsPage', () => {
   it('shows automatic delivery kinds in communications history', async () => {
     renderPage({ listCommunicationDeliveries: vi.fn().mockResolvedValue([{
@@ -82,6 +86,7 @@ describe('CommunicationsPage', () => {
     await screen.findByText('Ada Lovelace');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include Grace Hopper' }));
+    continueToCompose();
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Trial update' } });
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Bring water.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
@@ -109,6 +114,7 @@ describe('CommunicationsPage', () => {
     await screen.findByText('Ada Lovelace');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include Grace Hopper' }));
+    continueToCompose();
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Household update' } });
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Bring both players.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
@@ -129,6 +135,7 @@ describe('CommunicationsPage', () => {
     });
     await screen.findByText('Ada Lovelace');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' }));
+    continueToCompose();
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Trial update' } });
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Bring water.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
@@ -152,6 +159,8 @@ describe('CommunicationsPage', () => {
       saveCommunicationTemplate: vi.fn().mockResolvedValue(template),
     });
     await screen.findByText('Ada Lovelace');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' }));
+    continueToCompose();
     fireEvent.change(screen.getByLabelText('Use a saved template'), { target: { value: 'template-1' } });
     expect(screen.getByLabelText('Subject')).toHaveValue('Saved subject');
     expect(screen.getByLabelText('Message')).toHaveValue('Saved body');
@@ -159,7 +168,10 @@ describe('CommunicationsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save template' }));
     await waitFor(() => expect(client.saveCommunicationTemplate).toHaveBeenCalledWith({ name: 'Another template', audience: 'participants', subject: 'Saved subject', body: 'Saved body' }));
     expect(await screen.findByText('Template saved.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '1 Audience & recipients' }));
     fireEvent.click(screen.getByRole('button', { name: 'Member associations' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include MENA — Casey Contact' }));
+    continueToCompose();
     expect(screen.getByRole('option', { name: 'Choose a template' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Trial update' })).not.toBeInTheDocument();
   });
@@ -182,6 +194,7 @@ describe('CommunicationsPage', () => {
     const client = renderPage();
     await screen.findByText('Ada Lovelace');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' }));
+    continueToCompose();
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Reminder' } });
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Tomorrow.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));

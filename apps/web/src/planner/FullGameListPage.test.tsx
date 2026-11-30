@@ -882,6 +882,25 @@ describe('FullGameListPage', () => {
     expect(screen.queryByText(/anne@example.com|payment|\$35\.00/i)).not.toBeInTheDocument();
   });
 
+  it('summarizes, filters, searches and paginates Player Statistics', async () => {
+    renderPage();
+    await screen.findByText('Active revision 2');
+    fireEvent.click(screen.getByRole('link', { name: 'Player Statistics' }));
+
+    expect(screen.getByRole('group', { name: 'Player statistics filters' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Player statistics pages' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next players' }));
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Find player or Number'), { target: { value: 'Player 28' } });
+    expect(screen.getByText('Showing 1 of 1 matching players.')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Player Statistics' });
+    expect(within(table).getByRole('row', { name: /Player 28/ })).toBeInTheDocument();
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText('Find player or Number'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'unplayed' } });
+    expect(screen.getByText('Showing 0 of 0 matching players.')).toBeInTheDocument();
+  });
+
   it('sorts Player Statistics by each column', async () => {
     renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(reportPlan), getGameRoster: vi.fn().mockResolvedValue(reportRoster) }));
     await screen.findByText('Active revision 2');
@@ -937,7 +956,7 @@ describe('FullGameListPage', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
     renderPage();
     await screen.findByRole('heading', { name: 'Full Game List' });
-    const planning = within(screen.getByRole('navigation', { name: 'Event workflows' })).getByRole('group', { name: 'Planning' });
+    const planning = within(screen.getByRole('navigation', { name: 'Event workflows' })).getByRole('group', { name: 'Plan' });
     for (const label of ['Full Game List', 'Player Statistics', 'Player Reference']) {
       expect(within(planning).getByRole('link', { name: label })).toBeVisible();
     }

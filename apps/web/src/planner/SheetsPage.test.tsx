@@ -35,10 +35,14 @@ describe('SheetsPage', () => {
   it('prints a published revision and preserves its sheet markup', async () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
-    const getSheetsHtml = vi.fn().mockResolvedValue('<main class="selector-print"><section class="sheet">Round 1 Court 1</section></main>');
+    const getSheetsHtml = vi.fn().mockResolvedValue('<main class="selector-print"><section class="sheet">Round 1 Court 1</section><section class="sheet">Round 2 Court 1</section></main>');
     renderSheets({ getPublishedPlan: vi.fn().mockResolvedValue({ id: 'published-2', status: 'PUBLISHED' }), getSheetsHtml });
     expect(await screen.findByText('Round 1 Court 1')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Selector sheet preview' })).toHaveAttribute('tabindex', '0');
+    expect(await screen.findByText('Sheet 1 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next sheet' }));
+    expect(screen.getByText('Sheet 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('Round 2 Court 1').closest('.sheet')).toHaveAttribute('data-current-sheet');
     expect(screen.getByRole('button', { name: /print selector sheets/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download Blank Sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
     fireEvent.click(screen.getByRole('button', { name: /print selector sheets/i }));

@@ -11,11 +11,11 @@ describe('EventWorkflowNav', () => {
     ['/admin/events/e1/games?view=statistics', 'Player Statistics'],
     ['/admin/events/e1/games?view=reference', 'Player Reference'],
     ['/admin/events/e1/round-sheets', 'Round handouts'],
-  ])('links the %s route to its Planning view', (path, label) => {
+  ])('links the %s route to its Plan view', (path, label) => {
     render(<MemoryRouter initialEntries={[path]}><EventWorkflowNav eventId="e1" /></MemoryRouter>);
     const nav = screen.getByRole('navigation', { name: 'Event workflows' });
-    const planning = within(nav).getByRole('group', { name: 'Planning' });
-    expect(within(planning).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
+    const plan = within(nav).getByRole('group', { name: 'Plan' });
+    expect(within(plan).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
   });
 
   it.each([
@@ -26,20 +26,20 @@ describe('EventWorkflowNav', () => {
     const nav = screen.getByRole('navigation', { name: 'Event workflows' });
     const trialDayGroup = within(nav).getByRole('group', { name: 'Trial day' });
 
-    expect(within(trialDayGroup).getByText(label)).toHaveAttribute('aria-current', 'page');
+    expect(within(trialDayGroup).getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('button', { name: `Event tools: ${label}` })).toBeInTheDocument();
   });
 
-  it('groups event, registration, planning, and trial-day workflows and marks the current route', () => {
+  it('groups overview, people, plan, trial-day, and communication workflows and marks the current route', () => {
     render(
       <MemoryRouter initialEntries={['/admin/events/e1/operations']}>
         <EventWorkflowNav eventId="e1" />
       </MemoryRouter>,
     );
     const nav = screen.getByRole('navigation', { name: 'Event workflows' });
-    const eventGroup = within(nav).getByRole('group', { name: 'Event' });
-    const registrationGroup = within(nav).getByRole('group', { name: 'Registration' });
-    const planningGroup = within(nav).getByRole('group', { name: 'Planning' });
+    const eventGroup = within(nav).getByRole('group', { name: 'Overview' });
+    const registrationGroup = within(nav).getByRole('group', { name: 'People' });
+    const planningGroup = within(nav).getByRole('group', { name: 'Plan' });
     const trialDayGroup = within(nav).getByRole('group', { name: 'Trial day' });
     const communicationsGroup = within(nav).getByRole('group', { name: 'Communications' });
 
@@ -56,6 +56,8 @@ describe('EventWorkflowNav', () => {
     expect(within(planningGroup).getByRole('link', { name: 'Round handouts' })).toHaveAttribute('href', '/admin/events/e1/round-sheets');
     expect(within(planningGroup).getByRole('link', { name: 'Print selector sheets' })).toBeInTheDocument();
     expect(within(communicationsGroup).getByRole('link', { name: 'Event communications' })).toHaveAttribute('href', '/admin/events/e1/communications');
+    expect(within(trialDayGroup).getByRole('link', { name: 'Admin check-in' })).toHaveAttribute('href', '/admin/events/e1/check-in');
+    expect(within(trialDayGroup).getByRole('link', { name: 'Day-of registration' })).toHaveAttribute('href', '/admin/events/e1/day-of-registration');
     expect(within(trialDayGroup).getByRole('link', { name: 'Volunteer check-in' })).toHaveAttribute('href', '/check-in?eventId=e1');
     const toggle = screen.getByRole('button', { name: 'Event tools: Event operations' });
     const links = nav.querySelector('#event-workflow-links')!;

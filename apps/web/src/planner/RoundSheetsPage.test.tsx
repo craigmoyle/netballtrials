@@ -38,6 +38,10 @@ describe('RoundSheetsPage', () => {
     expect(within(notPlaying).getByText('Ada Ticket')).toBeInTheDocument();
     expect(within(notPlaying).getByText('Number 14')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Landscape' })).toBeChecked();
+    expect(screen.getByText('Round 1 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next round' }));
+    expect(screen.getByText('Round 2 of 2')).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: '15/U Trials — Round 2' })).toHaveClass('is-current');
     fireEvent.click(screen.getByRole('radio', { name: 'Portrait' }));
     expect(screen.getByRole('radio', { name: 'Portrait' })).toBeChecked();
     expect(screen.getByRole('region', { name: 'Round handout preview' })).toHaveAttribute('data-orientation', 'portrait');
