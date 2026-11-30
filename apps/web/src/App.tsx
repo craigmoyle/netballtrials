@@ -131,10 +131,10 @@ function PageContent({ children, showPublicHeader = true }: { children: ReactNod
   );
 }
 
-function EventWorkspaceLayout() {
+function EventWorkspaceLayout({ client }: { client: Client }) {
   const { id } = useParams();
   if (!id) return <Navigate to="/admin/events" replace />;
-  return <><EventWorkflowNav eventId={id} /><Outlet /></>;
+  return <><EventWorkflowNav client={client} eventId={id} /><Outlet /></>;
 }
 
 function PlannerRoute({ client }: { client: Client }) {
@@ -288,7 +288,7 @@ export function App() {
         <Route index element={<Navigate to="events" replace />} />
         <Route path="events" element={<EventsPage client={client} />} />
         <Route path="events/new" element={<EventFormPage client={client} />} />
-        <Route path="events/:id" element={<EventWorkspaceLayout />}>
+        <Route path="events/:id" element={<EventWorkspaceLayout client={client} />}>
           <Route index element={<EventFormPage client={client} />} />
           <Route path="operations" element={<EventOperationsRoute client={client} />} />
           <Route path="roster" element={<RosterRoute client={client} />} />

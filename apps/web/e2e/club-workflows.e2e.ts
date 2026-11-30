@@ -421,9 +421,10 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expect(page.getByText('Scroll horizontally to review all recipient details.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole('button', { name: 'Select visible eligible' }).click();
+  await page.getByRole('button', { name: 'Continue to compose' }).click();
   await page.getByLabel('Subject').fill('Trial day update');
   await page.getByLabel('Message', { exact: true }).fill('Please arrive at the usual time.');
-  await page.getByRole('button', { name: 'Review recipients' }).click();
+  await page.getByRole('button', { name: 'Preview recipients' }).click();
   await expect(page.getByText(/69 distinct email recipients will receive this message/i)).toBeVisible();
   await expectAccessible(page);
   await page.getByRole('button', { name: 'Send now to 69' }).click();
@@ -505,7 +506,7 @@ test('Admin opens event-scoped check-in without a PIN', async ({ page, request }
   await page.getByRole('link', { name: 'E2E 15/U Ladies' }).click();
   await expect(page.getByRole('heading', { name: 'Edit event' })).toBeVisible();
   await openEventTool(page, 'Event operations');
-  await page.getByRole('link', { name: 'Admin check-in' }).click();
+  await openEventTool(page, 'Admin check-in');
   await expect(page.getByRole('heading', { name: 'E2E 15/U Ladies' })).toBeVisible();
   await expect(page.getByText('Admin check-in', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Event operations' })).toHaveAttribute('href', `/admin/events/${fixtures.mainEventId}/operations`);
@@ -871,8 +872,10 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await page.mouse.down();
   await page.mouse.move(targetBounds!.x + targetBounds!.width / 2, targetBounds!.y + targetBounds!.height / 2, { steps: 8 });
   await page.mouse.up();
-  await expect(page.locator(`[data-game-slot-key="${keyFor(firstSlot)}"]`)).not.toContainText(playerOneName);
-  await expect(dragTarget).toContainText(playerOneName);
+  const sourceAfterMove = page.locator(`[data-game-slot-key="${keyFor(firstSlot)}"] .game-player-drag`);
+  await expect(sourceAfterMove).toHaveCount(1);
+  await expect(sourceAfterMove).not.toContainText(playerOneName);
+  await expect(dragTarget.getByRole('button', { name: `Move ${playerOneName}, Number ${playerOneNumber}` })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel changes' }).click();
   const afterCancel = await adminGet(page, request, `${planUrl}?published=true`).then((response) => response.json());
   expect(afterCancel.id).toBe(originalPlan.id);
@@ -960,7 +963,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await expect(page.getByText('Late Arrival Trial')).toHaveCount(0);
 
   await page.goto(`/admin/events/${fixtures.mainEventId}/operations`);
-  await page.getByRole('link', { name: 'Admin check-in' }).click();
+  await openEventTool(page, 'Admin check-in');
   await page.getByRole('link', { name: 'Look up by name instead' }).click();
   await page.getByLabel('Player name').fill('Late Arrival Trial');
   await page.getByRole('button', { name: 'Check in' }).click();
@@ -1019,12 +1022,16 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await expect(page.getByRole('heading', { name: 'Player Statistics', level: 1 })).toBeVisible();
   const statistics = page.getByRole('table', { name: 'Player Statistics' });
   await expect(statistics).toBeVisible();
+  const statisticsSearch = page.getByLabel('Find player or Number');
+  await statisticsSearch.fill(playerOneName);
   const earlyStats = statistics.getByRole('row', { name: new RegExp(playerOneName) });
-  const lateStats = statistics.getByRole('row', { name: /Late Arrival Trial/ });
   expect((await earlyStats.getByRole('cell').allTextContents()).slice(0, 2)).toEqual([String(playerOneNumber), '1']);
   const lateGameCount = finalPlan.slots.filter((slot: { registrationId: string }) => slot.registrationId === lateRegistration.id).length;
   expect(lateGameCount).toBeGreaterThan(0);
+  await statisticsSearch.fill('Late Arrival Trial');
+  const lateStats = statistics.getByRole('row', { name: /Late Arrival Trial/ });
   expect((await lateStats.getByRole('cell').allTextContents()).slice(0, 2)).toEqual(['70', String(lateGameCount)]);
+  await statisticsSearch.fill('');
   expect(await statistics.innerText()).not.toMatch(/late-parent@example\.test|parent\d+@example\.test|amount|payment/i);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
@@ -1036,8 +1043,12 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await expect(page.getByRole('heading', { name: 'Player Reference', level: 1 })).toBeVisible();
   const reference = page.getByRole('table', { name: 'Player Reference' });
   await expect(reference).toBeVisible();
+  const referenceSearch = page.getByLabel('Find player or Number');
+  await referenceSearch.fill(playerOneName);
   const earlyReference = await reference.getByRole('row', { name: new RegExp(playerOneName) }).getByRole('cell').allTextContents();
+  await referenceSearch.fill('Late Arrival Trial');
   const lateReference = await reference.getByRole('row', { name: /Late Arrival Trial/ }).getByRole('cell').allTextContents();
+  await referenceSearch.fill('');
   expect(earlyReference[0]).toBe(String(playerOneNumber));
   expect(earlyReference.slice(2)).toEqual(Array.from({ length: finalPlan.rounds - 1 }, () => 'Not playing'));
   expect(lateReference[0]).toBe('70');
@@ -1095,7 +1106,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   await workspace(page).getByRole('link', { name: 'Print selector sheets' }).click();
   await expect(page.locator('.sheet-preview .sheet')).toHaveCount(publishedAfter.rounds * 3);
   await expect(page.getByRole('button', { name: 'Print selector sheets' })).toBeVisible();
-  const selectorText = await page.locator('.sheet-preview').innerText();
+  const selectorText = await page.locator('.sheet-preview').textContent() ?? '';
   for (const value of ['Team A', 'Team B', 'White', 'Black', 'Grey', 'Orange', 'Number', 'Choices', 'Rating', 'Notes/Feedback']) expect(selectorText).toContain(value);
   const firstSheetSlot = publishedBefore.slots.find((slot: { round: number; court: number }) => slot.round === 1 && slot.court === 1);
   const firstSheetPlayer = publishedBefore.players.find((player: { registrationId: string }) => player.registrationId === firstSheetSlot.registrationId);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, type ApiClient as Client } from '../api/client';
 
@@ -6,6 +6,9 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +34,17 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
     return () => { active = false; };
   }, [client, eventId, retry]);
 
+  useEffect(() => {
+    const sheets = Array.from(previewRef.current?.querySelectorAll<HTMLElement>('.sheet') ?? []);
+    setPageCount(Math.max(1, sheets.length));
+    setPage(1);
+  }, [html]);
+
+  useEffect(() => {
+    const sheets = Array.from(previewRef.current?.querySelectorAll<HTMLElement>('.sheet') ?? []);
+    sheets.forEach((sheet, index) => sheet.toggleAttribute('data-current-sheet', index + 1 === page));
+  }, [html, page]);
+
   if (error) {
     return (
       <section className="no-print">
@@ -54,8 +68,9 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
         <Link to={`/admin/events/${eventId}/plan`}>Back to round plan</Link>{' '}
         <Link to={`/admin/events/${eventId}/sheets/blank`}>Download Blank Sheet</Link>{' '}
         <button type="button" onClick={() => window.print()}>Print selector sheets</button>
+        <nav className="sheet-page-controls" aria-label="Selector sheet pages"><button type="button" className="button-secondary" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous sheet</button><span>Sheet {page} of {pageCount}</span><button type="button" className="button-secondary" disabled={page === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next sheet</button></nav>
       </header>
-      <div className="sheet-preview" role="region" aria-label="Selector sheet preview" tabIndex={0} dangerouslySetInnerHTML={{ __html: html }} />
+      <div ref={previewRef} className="sheet-preview sheet-preview--paged" role="region" aria-label="Selector sheet preview" tabIndex={0} dangerouslySetInnerHTML={{ __html: html }} />
     </div>
   );
 }

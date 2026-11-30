@@ -11,6 +11,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
   const [event, setEvent] = useState<EventDTO | null>(null);
   const [plan, setPlan] = useState<RoundPlanDTO | null>(null);
   const [orientation, setOrientation] = useState<Orientation>('landscape');
+  const [selectedRound, setSelectedRound] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -24,6 +25,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         if (!active) return;
         setEvent(loadedEvent);
         setPlan(loadedPlan?.status === 'PUBLISHED' ? loadedPlan : null);
+        setSelectedRound(1);
       })
       .catch(() => { if (active) setError('Could not load the event and published rounds. Try again.'); })
       .finally(() => { if (active) setLoading(false); });
@@ -41,6 +43,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         {plan ? (
           <>
             <div className="round-sheet-help">One round prints on each sheet. <HelpTip label="Page orientation">Landscape places courts in three columns; portrait uses two. Both keep every court on the same round sheet.</HelpTip></div>
+            <nav className="sheet-page-controls" aria-label="Round handout pages"><button type="button" className="button-secondary" disabled={selectedRound === 1} onClick={() => setSelectedRound((round) => Math.max(1, round - 1))}>Previous round</button><span>Round {selectedRound} of {plan.rounds}</span><button type="button" className="button-secondary" disabled={selectedRound === plan.rounds} onClick={() => setSelectedRound((round) => Math.min(plan.rounds, round + 1))}>Next round</button></nav>
             <fieldset className="round-sheet-orientation">
               <legend>Page orientation</legend>
               {(['landscape', 'portrait'] as const).map((value) => (
@@ -68,14 +71,14 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         </div>
       ) : null}
       {!loading && !error && plan ? (
-        <div className={`round-sheet-preview round-sheet-preview--${orientation}`} data-orientation={orientation} data-courts={plan.courts} role="region" aria-label="Round handout preview">
+        <div className={`round-sheet-preview round-sheet-preview--${orientation}`} data-orientation={orientation} data-courts={plan.courts} role="region" aria-label="Round handout preview" tabIndex={0}>
           <style>{`@media print { @page { size: A4 ${orientation}; margin: 8mm; } }`}</style>
           {Array.from({ length: plan.rounds }, (_, index) => {
             const round = index + 1;
             const playingIds = new Set(plan.slots.filter((slot) => slot.round === round).map((slot) => slot.registrationId));
             const notPlaying = plan.players.filter((player) => player.active && !playingIds.has(player.registrationId));
             return (
-              <article className="round-print-sheet" aria-labelledby={`round-sheet-title-${round}`} key={round}>
+              <article className={`round-print-sheet${round === selectedRound ? ' is-current' : ''}`} aria-labelledby={`round-sheet-title-${round}`} key={round}>
                 <header className="round-print-heading">
                   <h2 id={`round-sheet-title-${round}`}>{event?.name ?? plan.eventName} — Round {round}</h2>
                   <p>{event?.eventDate ? new Date(event.eventDate).toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'long' }) : ''}{event?.venue ? ` · ${event.venue}` : ''}{event?.gameStartTime ? ` · Games start ${event.gameStartTime}` : ''}</p>
