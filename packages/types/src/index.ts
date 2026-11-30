@@ -282,7 +282,7 @@ export interface ManualSuffixInputDTO {
   overrideWarnings: boolean;
 }
 
-export type SelectorPositionOrder = 'MIRRORED' | 'REVERSED';
+export type SelectorPositionOrder = 'MIRRORED' | 'REVERSED' | 'SAME';
 
 export interface RoundPlanDTO {
   id: string;

@@ -47,6 +47,7 @@ describe('PlannerPage', () => {
     expect(screen.getByText(/minimum round lower bound: 2/i)).toBeInTheDocument();
     expect(screen.getByText(/18 minutes.*180-minute window/i)).toBeInTheDocument();
     expect(screen.getByText(/2 courts.*8-minute games.*rank minimums 1\/0\/0.*playing window 09:00–12:00/i)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Both teams GS–GK/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /Team A GK–GS/ }));
     fireEvent.click(screen.getByRole('button', { name: /generate draft/i }));
     expect(client.generatePlan).toHaveBeenCalledWith('e1', 'REVERSED');

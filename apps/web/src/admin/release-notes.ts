@@ -9,9 +9,10 @@ export const releaseNotes: ReleaseNote[] = [
     date: '2026-11-30',
     title: 'Selector sheets and trial reports improved for committee review',
     changes: [
-      'Selector sheets can be generated with mirrored GS–GK / GK–GS position order, and bib colors now retain their printed swatches and written names.',
+      'Selector sheets support mirrored GS–GK / GK–GS, reverse or GS–GK on both sides, and bib colors retain their printed swatches and written names.',
       'Player Statistics labels Position 1/2/3, shows chosen positions beside each player, supports sorting on every column and clarifies repeat-opponent counts.',
-      'Player Reference keeps Player and Number visible while scrolling and can be printed or saved to PDF.',
+      'Player Reference keeps Player and Number visible while scrolling and can be printed or saved to PDF. Round handouts list players not playing in each round.',
+      'Player Statistics uses readable phone layouts and shows Opponent games so Unique opponents + Repeat meetings can be checked. Redundant Position View was removed.',
       'The Club Admin menu now includes an audit log across retained events with an event filter.',
     ],
   },

@@ -1,6 +1,5 @@
 export const GAME_VIEWS = [
   { id: 'team', label: 'Full Game List', search: '' },
-  { id: 'position', label: 'Position View', search: '?view=position' },
   { id: 'statistics', label: 'Player Statistics', search: '?view=statistics' },
   { id: 'reference', label: 'Player Reference', search: '?view=reference' },
 ] as const;

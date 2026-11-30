@@ -6,11 +6,12 @@ import { RoundSheetsPage } from './RoundSheetsPage';
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const event = { id: 'event-1', name: '15/U Trials', eventDate: '2027-09-12T00:00:00.000Z', venue: 'SNC', gameStartTime: '09:00' };
-const player = { registrationId: 'player-1', playerName: 'Briar Ashford', bibNumber: 12 };
-const opponent = { registrationId: 'player-2', playerName: 'Grace Pickering', bibNumber: 13 };
+const player = { registrationId: 'player-1', playerName: 'Briar Ashford', bibNumber: 12, active: true };
+const opponent = { registrationId: 'player-2', playerName: 'Grace Pickering', bibNumber: 13, active: true };
+const resting = { registrationId: 'player-3', playerName: 'Ada Ticket', bibNumber: 14, active: true };
 const plan = {
   id: 'plan-1', status: 'PUBLISHED', eventId: 'event-1', eventName: event.name, rounds: 2, courts: 2,
-  players: [player, opponent],
+  players: [player, opponent, resting],
   slots: [
     { round: 1, court: 1, position: 'GS', team: 0, registrationId: player.registrationId, playerName: player.playerName, bibNumber: player.bibNumber },
     { round: 1, court: 1, position: 'GS', team: 1, registrationId: opponent.registrationId, playerName: opponent.playerName, bibNumber: opponent.bibNumber },
@@ -33,6 +34,9 @@ describe('RoundSheetsPage', () => {
     const court = within(firstRound).getByRole('region', { name: 'Court 1' });
     expect(within(court).getByText('Briar Ashford')).toBeInTheDocument();
     expect(within(court).getByText('Number 12')).toBeInTheDocument();
+    const notPlaying = within(firstRound).getByRole('region', { name: 'Not playing this round' });
+    expect(within(notPlaying).getByText('Ada Ticket')).toBeInTheDocument();
+    expect(within(notPlaying).getByText('Number 14')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Landscape' })).toBeChecked();
     fireEvent.click(screen.getByRole('radio', { name: 'Portrait' }));
     expect(screen.getByRole('radio', { name: 'Portrait' })).toBeChecked();

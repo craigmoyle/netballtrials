@@ -67,6 +67,11 @@ describe('renderSelectorSheets', () => {
     expect(mirrored.indexOf('<th scope="row">GS</th>')).toBeLessThan(mirrored.indexOf('<th scope="row">GK</th>'));
     const reversed = renderSelectorSheets({ ...selectorInput(), selectorPositionOrder: 'REVERSED' });
     expect(reversed.indexOf('<th scope="row">GK</th>')).toBeLessThan(reversed.indexOf('<th scope="row">GS</th>'));
+    const same = renderSelectorSheets({ ...selectorInput(), selectorPositionOrder: 'SAME' });
+    const positionRows = [...same.matchAll(/<section class="selector-print__team">[\s\S]*?<tbody>([\s\S]*?)<\/tbody>/g)]
+      .slice(0, 2)
+      .map((match) => [...match[1].matchAll(/<th scope="row">([^<]+)<\/th>/g)].map((row) => row[1]));
+    expect(positionRows).toEqual([['GS', 'GA', 'WA', 'C', 'WD', 'GD', 'GK'], ['GS', 'GA', 'WA', 'C', 'WD', 'GD', 'GK']]);
   });
 
   it('escapes event, player and color names and rejects unsafe swatch values', () => {

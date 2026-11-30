@@ -432,7 +432,7 @@ describe('App route boundaries', () => {
     expect(within(eventNav).getByRole('link', { name: 'Full Game List' })).toHaveAttribute('aria-current', 'page');
     expect(within(eventNav).getByRole('link', { name: 'Volunteer check-in' })).toHaveAttribute('href', '/check-in?eventId=event-1');
     expect(within(eventNav).getByRole('link', { name: 'Event settings' })).toHaveAttribute('href', '/admin/events/event-1');
-    expect(within(eventNav).getAllByRole('link')).toHaveLength(13);
+    expect(within(eventNav).getAllByRole('link')).toHaveLength(12);
     expect(screen.getByRole('link', { name: 'Open Plan Rounds' })).toHaveAttribute('href', '/admin/events/event-1/plan');
     expect(apiMocks.me).toHaveBeenCalledTimes(1);
     expect(apiMocks.getPublishedPlan).toHaveBeenCalledWith('event-1');

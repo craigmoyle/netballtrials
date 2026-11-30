@@ -8,7 +8,6 @@ afterEach(() => { cleanup(); });
 describe('EventWorkflowNav', () => {
   it.each([
     ['/admin/events/e1/games', 'Full Game List'],
-    ['/admin/events/e1/games?view=position', 'Position View'],
     ['/admin/events/e1/games?view=statistics', 'Player Statistics'],
     ['/admin/events/e1/games?view=reference', 'Player Reference'],
     ['/admin/events/e1/round-sheets', 'Round handouts'],
@@ -51,7 +50,7 @@ describe('EventWorkflowNav', () => {
     expect(within(registrationGroup).queryByRole('link', { name: 'Incomplete registrations' })).not.toBeInTheDocument();
     expect(within(planningGroup).getByRole('link', { name: 'Plan rounds' })).toBeInTheDocument();
     expect(within(planningGroup).getByRole('link', { name: 'Full Game List' })).toHaveAttribute('href', '/admin/events/e1/games');
-    expect(within(planningGroup).getByRole('link', { name: 'Position View' })).toHaveAttribute('href', '/admin/events/e1/games?view=position');
+    expect(within(planningGroup).queryByRole('link', { name: 'Position View' })).not.toBeInTheDocument();
     expect(within(planningGroup).getByRole('link', { name: 'Player Statistics' })).toHaveAttribute('href', '/admin/events/e1/games?view=statistics');
     expect(within(planningGroup).getByRole('link', { name: 'Player Reference' })).toHaveAttribute('href', '/admin/events/e1/games?view=reference');
     expect(within(planningGroup).getByRole('link', { name: 'Round handouts' })).toHaveAttribute('href', '/admin/events/e1/round-sheets');
@@ -66,7 +65,7 @@ describe('EventWorkflowNav', () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(links).toHaveClass('is-open');
-    for (const label of ['Event settings', 'Roster and export', 'Needs attention', 'Plan rounds', 'Full Game List', 'Position View', 'Player Statistics', 'Player Reference', 'Round handouts', 'Print selector sheets', 'Event communications', 'Volunteer check-in']) {
+    for (const label of ['Event settings', 'Roster and export', 'Needs attention', 'Plan rounds', 'Full Game List', 'Player Statistics', 'Player Reference', 'Round handouts', 'Print selector sheets', 'Event communications', 'Volunteer check-in']) {
       expect(within(nav).getByRole('link', { name: label })).toBeInTheDocument();
     }
   });
