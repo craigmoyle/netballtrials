@@ -810,8 +810,8 @@ describe('FullGameListPage', () => {
     const values = (name: string) => within(row(name)).getAllByRole('cell').map((cell) => cell.textContent);
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
     expect(screen.getByText('Scroll horizontally to view all columns.')).toBeInTheDocument();
-    expect(values('Player One')).toEqual(['1', '2', '2', '0', '0', '0', '14', '10', '4', '2']);
-    expect(values('Player Two')).toEqual(['2', '2', '1', '1', '0', '0', '14', '11', '3', '2']);
+    expect(values('Player One')).toEqual(['1', '2', '2', '0', '0', '0', '2', '2', '0', '2']);
+    expect(values('Player Two')).toEqual(['2', '2', '1', '1', '0', '0', '2', '2', '0', '2']);
     expect(values('Position Mismatch').slice(0, 6)).toEqual(['3', '2', '0', '0', '0', '2']);
     expect(values('Position Mismatch').at(-1)).toBe('2');
     expect(values('Early Leaver').slice(0, 6)).toEqual(['4', '1', '1', '0', '0', '0']);
@@ -825,8 +825,7 @@ describe('FullGameListPage', () => {
     expect(screen.getByText(/Unique opponents \+ Repeat meetings = Opponent games/i)).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Position 1' })).toBeInTheDocument();
     expect(within(row('Player Two')).getByRole('rowheader')).toHaveTextContent(/Player Two.*\(GA, GS\)/);
-    const repeatedPairs = screen.getByRole('table', { name: 'Repeated opponent pairings' });
-    expect(within(repeatedPairs).getAllByRole('row').length).toBeGreaterThan(1);
+    expect(screen.getByText('No repeat opponent pairings in this plan.')).toBeInTheDocument();
     expect(screen.queryByText(/anne@example.com|payment|\$35\.00/i)).not.toBeInTheDocument();
   });
 
@@ -847,7 +846,7 @@ describe('FullGameListPage', () => {
   it('lists repeated opponent pairs with the total number of meetings', async () => {
     const matchupSlots: RoundSlotDTO[] = [1, 2].flatMap((round) => [
       { id: `match-${round}-a`, round, court: 1, position: 'GS', team: 0, registrationId: 'report-player-1', playerName: 'Player One', bibNumber: 1 },
-      { id: `match-${round}-b`, round, court: 1, position: 'GS', team: 1, registrationId: 'report-player-6', playerName: 'Player Six', bibNumber: 6 },
+      { id: `match-${round}-b`, round, court: 1, position: 'GK', team: 1, registrationId: 'report-player-6', playerName: 'Player Six', bibNumber: 6 },
     ]);
     const repeatedPlan = makePlan({ id: 'repeated-plan', revision: 2, sourcePlanId: 'plan-0', rounds: 2, courts: 1, players: reportPlayers, slots: matchupSlots });
     renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(repeatedPlan), getGameRoster: vi.fn().mockResolvedValue(reportRoster) }));

@@ -1,36 +1,19 @@
 import type { PlannerInput, PlannerPlan, Position } from './types';
 
 export function repeatOpponentPairs(plan: PlannerPlan): number {
+  const opposingPosition = { GS: 'GK', GA: 'GD', WA: 'WD', C: 'C', WD: 'WA', GD: 'GA', GK: 'GS' } as const;
   const seen = new Set<string>();
-  const cells = new Map<string, { team0: string[]; team1: string[] }>();
-
-  for (const slot of plan.slots) {
-    const key = `${slot.round}:${slot.court}`;
-    if (!cells.has(key)) {
-      cells.set(key, { team0: [], team1: [] });
-    }
-    const cell = cells.get(key)!;
-    (slot.team === 0 ? cell.team0 : cell.team1).push(slot.registrationId);
-  }
-
-  const keys = [...cells.keys()].sort((a, b) => {
-    const [roundA, courtA] = a.split(':').map(Number);
-    const [roundB, courtB] = b.split(':').map(Number);
-    return roundA - roundB || courtA - courtB;
-  });
+  const bySeat = new Map(plan.slots.map((slot) => [`${slot.round}:${slot.court}:${slot.team}:${slot.position}`, slot]));
 
   let repeats = 0;
-  for (const key of keys) {
-    const { team0, team1 } = cells.get(key)!;
-    for (const a of team0) {
-      for (const b of team1) {
-        const pair = a < b ? `${a}|${b}` : `${b}|${a}`;
-        if (seen.has(pair)) {
-          repeats += 1;
-        }
-        seen.add(pair);
-      }
-    }
+  for (const slot of plan.slots.filter((candidate) => candidate.team === 0)) {
+    const opponent = bySeat.get(`${slot.round}:${slot.court}:1:${opposingPosition[slot.position]}`);
+    if (!opponent) continue;
+    const a = slot.registrationId;
+    const b = opponent.registrationId;
+    const pair = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (seen.has(pair)) repeats += 1;
+    seen.add(pair);
   }
   return repeats;
 }

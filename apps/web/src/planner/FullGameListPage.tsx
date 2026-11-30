@@ -753,8 +753,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
 
     return (
       <section className="player-report" aria-labelledby="player-statistics-heading">
-        <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Opponent meetings">A pairing appears when two players meet as opponents at least twice. Meetings shows the total number of games between them.</HelpTip></div>
-        <p>Other counts assignments outside a player's recorded choices. Opponent games totals every opposing-player encounter. For a full 14-player game, one player has seven opponent games. Unique opponents + Repeat meetings = Opponent games.</p>
+        <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Direct opponent meetings">The direct opponent is the corresponding opposing position: GS–GK, GA–GD, WA–WD or C–C. Other opposing-team players do not count.</HelpTip></div>
+        <p>Other counts assignments outside a player's recorded choices. Opponent games counts direct position matchups only: GS–GK, GA–GD, WA–WD or C–C. A player has at most one direct opponent per game. Unique opponents + Repeat meetings = Opponent games.</p>
         <p>Total repeat games beyond the first meeting: {opponentStats.repeatedPairs}.</p>
         <p className="player-report-scroll-note">Scroll horizontally to view all columns.</p>
         <div className="table-scroll" role="region" aria-label="Scrollable player statistics" tabIndex={0}>
@@ -766,7 +766,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
         </div>
         <section className="repeat-opponent-report" aria-labelledby="repeat-opponent-heading">
           <h3 id="repeat-opponent-heading">Repeated opponent pairings</h3>
-          <p>Each row shows players who met as opponents more than once. Meetings is their total number of games against each other.</p>
+          <p>Each row shows direct position opponents who met more than once. Meetings is their total number of games against each other.</p>
           {repeatedPairings.length > 0 ? (
             <div className="table-scroll" role="region" aria-label="Scrollable repeated opponent pairings" tabIndex={0}>
               <table className="repeat-opponent-table">
