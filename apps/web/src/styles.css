@@ -593,13 +593,15 @@ thead { background: var(--blue-pale); }
 .game-player-drag { min-height: 0; padding: 0; color: var(--burgundy); font-weight: 650; background: transparent; border: 0; border-radius: 0; text-align: left; text-decoration: underline; text-underline-offset: 0.15em; cursor: grab; touch-action: none; user-select: none; }
 .game-player-drag:hover:not(:disabled) { color: var(--burgundy-dark); background: transparent; text-decoration-thickness: 2px; }
 .game-player-drag:focus-visible { outline-color: var(--focus-amber); }
-.game-player-drag.is-dragging { cursor: grabbing; opacity: 0.65; }
-.full-game-table tr[data-drop-target="true"] > *, .game-resting-list li[data-drop-target="true"] { background: var(--warning-surface); outline: 2px solid var(--warning-border); outline-offset: -2px; }
-.full-game-table tr[data-change-state="moved"] > * { background: var(--blue-pale); }
-.full-game-table tr[data-change-state="replacement"] > * { background: var(--success-surface); }
-.full-game-table tr[data-change-state="vacated"] > * { background: var(--warning-surface); }
+.game-player-drag.is-dragging { cursor: grabbing; color: var(--paper); background: var(--burgundy-dark); text-decoration: none; opacity: 1; }
+.full-game-table tr[data-drop-target="true"] > * { color: var(--success-ink); background: var(--success-surface); outline: 2px solid var(--success-ink); outline-offset: -2px; }
+.game-resting-list li[data-drop-target="true"] { color: var(--warning-ink); background: var(--warning-surface); outline: 2px solid var(--warning-border); outline-offset: -2px; }
+.full-game-table tr[data-change-state="moved"] > * { color: var(--ink); background: var(--blue-pale); }
+.full-game-table tr[data-change-state="replacement"] > * { color: var(--success-ink); background: var(--success-surface); }
+.full-game-table tr[data-change-state="vacated"] > * { color: var(--error-ink); background: var(--error-surface); }
 .game-resting-list li[data-change-state="resting"] { background: var(--warning-surface); }
-.game-resting-drop-zone[data-drop-target="true"] { background: var(--warning-panel); outline: 2px solid var(--warning-border); outline-offset: -2px; }
+.game-not-playing-zone { display: grid; gap: 0.2rem; min-height: 5rem; margin: 0.75rem 0 1rem; padding: 0.75rem 1rem; color: var(--error-ink); background: var(--error-surface); border: 2px dashed var(--invalid-border); }
+.game-not-playing-zone[data-drop-target="true"] { color: var(--paper); background: var(--invalid-border); outline: 3px solid var(--focus-amber); outline-offset: 3px; }
 .game-empty-slot { display: grid; gap: 0.3rem; max-width: 22rem; }
 .game-empty-slot select { width: 100%; }
 .game-change-label { display: inline-block; margin-inline-start: 0.35rem; padding: 0.05rem 0.3rem; font-size: 0.78em; font-weight: 650; }

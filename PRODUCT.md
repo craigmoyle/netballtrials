@@ -179,6 +179,7 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Selector sheets are A4 landscape and show round/court/event header, Team A/Team B written bib-color names and swatches, position, player Number/name, ranked choices, rating and notes/feedback. When a draft is generated, the Admin chooses selector-sheet position order: default Team A GS–GK / Team B GK–GS, the reverse Team A GK–GS / Team B GS–GK, or GS–GK on both sides. This changes selector-sheet display order only, not generated assignments.
 - Round handouts include a Not playing this round list with each resting player's name and Number.
 - Player Reference is responsive and keeps Player/Number visible while scrolling across rounds. It can be printed or saved to PDF without storing completed selections in the application.
+- Round editing supports distinct visual states for dragging, dropping onto a position, substituting a resting player, and dropping into an explicit Not playing zone.
 - Blank game sheets provide the same writable selection fields as selector sheets.
 - Export formats are print/PDF only. Do not create editable selector-sheet exports, CSV selection records, digital ratings or persisted post-trial selections.
 
