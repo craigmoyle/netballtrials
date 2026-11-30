@@ -164,7 +164,7 @@ async function saveDraftRevision(
   built: BuiltInput,
   plan: PlannerPlan,
   seed: number,
-  options: { sourcePlanId?: string; frozenThroughRound?: number; players?: PlannerPlayer[]; inactiveRegistrationIds?: string[]; warnings?: PlannerGap[] } = {},
+  options: { sourcePlanId?: string; frozenThroughRound?: number; players?: PlannerPlayer[]; inactiveRegistrationIds?: string[]; warnings?: PlannerGap[]; selectorPositionOrder?: 'MIRRORED' | 'REVERSED' } = {},
 ): Promise<RoundPlan> {
   if (!(await lockEvent(tx, built.event.id))) throw new Error('event not found');
   const revision = await nextRevision(tx, built.event.id);
@@ -191,6 +191,7 @@ async function saveDraftRevision(
       rank1Min: built.event.rank1Min,
       rank2Min: built.event.rank2Min,
       rank3Min: built.event.rank3Min,
+      selectorPositionOrder: options.selectorPositionOrder ?? 'MIRRORED',
       eventName: built.event.name,
       eventDate: built.event.eventDate,
       venue: built.event.venue,
@@ -262,6 +263,7 @@ export async function generateDraftPlan(
   prisma: PrismaClient,
   eventId: string,
   seed = 1,
+  selectorPositionOrder: 'MIRRORED' | 'REVERSED' = 'MIRRORED',
 ): Promise<GenerateResult> {
   const built = await buildInput(prisma, eventId);
   if (!built) throw new Error('event not found');
@@ -285,7 +287,7 @@ export async function generateDraftPlan(
     const current = await buildInput(tx, eventId);
     if (!current || current.event.publishedPlanId !== built.event.publishedPlanId ||
       !sameEvent(built, current) || !sameRoster(built.input, current.input)) return null;
-    return saveDraftRevision(tx, built, result.plan, seed, { sourcePlanId: source?.id, players, inactiveRegistrationIds });
+    return saveDraftRevision(tx, built, result.plan, seed, { sourcePlanId: source?.id, players, inactiveRegistrationIds, selectorPositionOrder });
   });
   return plan ? { ok: true, plan } : { ok: false, gaps: [stalePlanGap()] };
 }
@@ -331,6 +333,7 @@ export async function completeRound(
         rank1Min: source.rank1Min,
         rank2Min: source.rank2Min,
         rank3Min: source.rank3Min,
+        selectorPositionOrder: source.selectorPositionOrder,
         eventName: source.eventName,
         eventDate: source.eventDate,
         venue: source.venue,
@@ -422,6 +425,7 @@ export async function regenerateFromRound(
   sourcePlanId?: string,
   removedRegistrationIds: string[] = [],
   audit: { actorUserId?: string; reason?: string } = {},
+  selectorPositionOrder?: 'MIRRORED' | 'REVERSED',
 ): Promise<GenerateResult> {
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw new Error('event not found');
@@ -514,7 +518,7 @@ export async function regenerateFromRound(
       built,
       result.plan,
       seed,
-      { sourcePlanId: source.id, frozenThroughRound: fromRound - 1, players, inactiveRegistrationIds, warnings: exceptions.warnings },
+      { sourcePlanId: source.id, frozenThroughRound: fromRound - 1, players, inactiveRegistrationIds, warnings: exceptions.warnings, selectorPositionOrder: selectorPositionOrder ?? (source.selectorPositionOrder === 'REVERSED' ? 'REVERSED' : 'MIRRORED') },
     );
   });
   if (!plan) return { ok: false, gaps: [stalePlanGap()] };

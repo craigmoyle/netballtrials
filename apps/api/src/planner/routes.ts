@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { RoundPlan, RoundPlanPlayer, RoundSlot } from '@prisma/client';
 import { POSITIONS } from '@netball-trials/types';
-import type { ManualRoundInputDTO, ManualSuffixInputDTO, PlanRevisionSummaryDTO, PlannerGapDTO, RoundPlanDTO } from '@netball-trials/types';
+import type { ManualRoundInputDTO, ManualSuffixInputDTO, PlanRevisionSummaryDTO, PlannerGapDTO, RoundPlanDTO, SelectorPositionOrder } from '@netball-trials/types';
 import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { getEventCourtColors } from '../colors/service';
@@ -88,6 +88,7 @@ function serializePlan(plan: RoundPlan & { slots: RoundSlot[]; players: RoundPla
     rank1Min: plan.rank1Min,
     rank2Min: plan.rank2Min,
     rank3Min: plan.rank3Min,
+    selectorPositionOrder: (plan.selectorPositionOrder === 'REVERSED' ? 'REVERSED' : 'MIRRORED') as SelectorPositionOrder,
     slots,
     players: [...plan.players]
       .sort((a, b) => (a.bibNumber ?? Number.MAX_SAFE_INTEGER) - (b.bibNumber ?? Number.MAX_SAFE_INTEGER))
@@ -135,7 +136,9 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
     { preHandler: requireAdmin(deps) },
     async (req, reply) => {
       const { id } = req.params as { id: string };
-      const result = await generateDraftPlan(deps.prisma, id);
+      const parsed = z.object({ selectorPositionOrder: z.enum(['MIRRORED', 'REVERSED']).default('MIRRORED') }).strict().safeParse(req.body ?? {});
+      if (!parsed.success) return reply.code(400).send({ error: 'validation_failed' });
+      const result = await generateDraftPlan(deps.prisma, id, 1, parsed.data.selectorPositionOrder);
       if (!result.ok) {
         return reply.code(422).send({ error: 'infeasible', gaps: result.gaps });
       }
@@ -266,6 +269,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
         fromRound: z.number().int().min(1),
         sourcePlanId: z.string().optional(),
         removedRegistrationIds: z.array(z.string().min(1)).refine((ids) => new Set(ids).size === ids.length).default([]),
+        selectorPositionOrder: z.enum(['MIRRORED', 'REVERSED']).optional(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) {
         return reply.code(400).send({ error: 'validation_failed' });
@@ -273,7 +277,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
       const { id } = req.params as { id: string };
       const result = await regenerateFromRound(
         deps.prisma, id, parsed.data.fromRound, requestNow(req), parsed.data.sourcePlanId,
-        parsed.data.removedRegistrationIds, { actorUserId: req.adminUserId },
+        parsed.data.removedRegistrationIds, { actorUserId: req.adminUserId }, parsed.data.selectorPositionOrder,
       );
       if (!result.ok) {
         return reply.code(422).send({ error: 'infeasible', gaps: result.gaps });
@@ -322,6 +326,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
       slots,
       players,
       courtColors,
+      selectorPositionOrder: plan.selectorPositionOrder === 'REVERSED' ? 'REVERSED' : 'MIRRORED',
     });
     return reply.type('text/html; charset=utf-8').send(html);
   });

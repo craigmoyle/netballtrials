@@ -1,4 +1,4 @@
-import type { AdminRegistrationCorrectionDTO, AnnualCloneInput, AuthUser, BibColorDTO, CheckInResult, CheckInSummary, CommunicationRecipientDTO, EmailLogDTO, EmailTemplateDTO, EventCourtColorDTO, EventDTO, EventInput, GamePlayerDTO, IncompleteRegistrationDTO, LookupResult, ManualRoundInputDTO, ManualSuffixInputDTO, MemberAssociationDTO, ParentCheckoutDTO, ParentRegistrationDTO, ParentRegistrationUpdateDTO, PublicAssociationDTO, PlayerHistoryResultDTO, PlanRevisionSummaryDTO, PlannerGapDTO, PublicEventDTO, RegistrationStatus, ReviewItemDTO, RosterDTO, RosterRegistrationDTO, RoundPlanDTO, PlannerPreviewDTO, PublicTrialDTO, RegistrationChangeDTO, ScheduledMessageDTO, TicketDTO, IntegrationStatusDTO, SiteAssociationCampaignDTO, SiteAssociationCommunicationPreviewDTO, RegistrationOverviewEventDTO, AutomaticEmailSettingsDTO, TestEmailOutboxDTO, AdminStaffListDTO, PlanningChangeDTO } from '@netball-trials/types';
+import type { AdminRegistrationCorrectionDTO, AnnualCloneInput, AuthUser, BibColorDTO, CheckInResult, CheckInSummary, CommunicationRecipientDTO, EmailLogDTO, EmailTemplateDTO, EventCourtColorDTO, EventDTO, EventInput, GamePlayerDTO, IncompleteRegistrationDTO, LookupResult, ManualRoundInputDTO, ManualSuffixInputDTO, MemberAssociationDTO, ParentCheckoutDTO, ParentRegistrationDTO, ParentRegistrationUpdateDTO, PublicAssociationDTO, PlayerHistoryResultDTO, PlanRevisionSummaryDTO, PlannerGapDTO, PublicEventDTO, RegistrationStatus, ReviewItemDTO, RosterDTO, RosterRegistrationDTO, RoundPlanDTO, PlannerPreviewDTO, PublicTrialDTO, RegistrationChangeDTO, ScheduledMessageDTO, TicketDTO, IntegrationStatusDTO, SiteAssociationCampaignDTO, SiteAssociationCommunicationPreviewDTO, RegistrationOverviewEventDTO, AutomaticEmailSettingsDTO, TestEmailOutboxDTO, AdminStaffListDTO, PlanningChangeDTO, SelectorPositionOrder, AuditEventDTO } from '@netball-trials/types';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -276,21 +276,22 @@ export function apiClient(baseUrl: string) {
       planAction(baseUrl, `/api/admin/events/${eventId}/plan/rounds/${round}/complete`, {
         method: 'POST', body: JSON.stringify({ sourcePlanId }),
       }),
-    generatePlan: (eventId: string) =>
-      planAction(baseUrl, `/api/admin/events/${eventId}/plan/generate`, { method: 'POST' }),
+    generatePlan: (eventId: string, selectorPositionOrder: SelectorPositionOrder = 'MIRRORED') =>
+      planAction(baseUrl, `/api/admin/events/${eventId}/plan/generate`, { method: 'POST', body: JSON.stringify({ selectorPositionOrder }) }),
     publishPlan: (eventId: string, planId: string) =>
       planAction(baseUrl, `/api/admin/events/${eventId}/plan/publish`, { method: 'POST', body: JSON.stringify({ planId }) }),
     reconcilePlan: (eventId: string) =>
       planAction(baseUrl, `/api/admin/events/${eventId}/plan/reconcile`, { method: 'POST' }),
-    regeneratePlan: (eventId: string, fromRound: number, sourcePlanId: string, removedRegistrationIds?: string[]) =>
+    regeneratePlan: (eventId: string, fromRound: number, sourcePlanId: string, removedRegistrationIds?: string[], selectorPositionOrder?: SelectorPositionOrder) =>
       planAction(baseUrl, `/api/admin/events/${eventId}/plan/regenerate`, {
         method: 'POST',
-        body: JSON.stringify({ fromRound, sourcePlanId, ...(removedRegistrationIds ? { removedRegistrationIds } : {}) }),
+        body: JSON.stringify({ fromRound, sourcePlanId, ...(removedRegistrationIds ? { removedRegistrationIds } : {}), ...(selectorPositionOrder ? { selectorPositionOrder } : {}) }),
       }),
     saveManualSuffix: (eventId: string, input: ManualSuffixInputDTO) =>
       manualPlanAction(baseUrl, `/api/admin/events/${eventId}/plan/suffix/manual`, input),
     getSheetsHtml: (eventId: string) => requestHtml(baseUrl, `/api/admin/events/${eventId}/sheets`),
     getBlankSheetHtml: (eventId: string) => requestHtml(baseUrl, `/api/admin/events/${eventId}/sheets/blank`),
+    listAuditLog: (eventId = '') => request<{ events: Array<{ id: string; name: string }>; records: AuditEventDTO[] }>(baseUrl, `/api/admin/audit-log${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ''}`),
     listNeedsAttention: (eventId: string, includeResolved = false) =>
       request<ReviewItemDTO[]>(baseUrl, `/api/admin/events/${eventId}/needs-attention${includeResolved ? '?includeResolved=true' : ''}`),
     resolveNeedsAttention: (eventId: string, itemId: string, reason: string) =>

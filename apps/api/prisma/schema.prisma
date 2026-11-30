@@ -467,6 +467,7 @@ model RoundPlan {
   rank1Min          Int               @default(0)
   rank2Min          Int               @default(0)
   rank3Min          Int               @default(0)
+  selectorPositionOrder String         @default("MIRRORED")
   eventName         String            @default("")
   eventDate         DateTime          @default(dbgenerated("'1900-01-01'::date")) @db.Date
   venue             String            @default("")

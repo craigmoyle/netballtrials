@@ -172,9 +172,12 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Every active player should be seen on every court. The planner enforces minimum games for each chosen rank, balances extra-position appearances and varies opponents where feasible.
 - Do not silently relax a constraint. Return the exact shortage, surplus, missing court/position or time-window problem and ask the Admin to adjust settings or accept only an explicit warning where the policy allows.
 - Completed rounds are frozen. Manual changes apply only to unfrozen rounds. An Admin may complete/freeze the next round, and regenerate future rounds after a late arrival or early leaver.
-- Player statistics show unique opponents, repeat meetings and the schedule's repeated-pair total.
+- Player Statistics is sortable by every column. It labels ranked position counts as Position 1, Position 2 and Position 3 and shows each player's selected positions beside their name.
+- Opponent statistics describe the selection impact: Unique opponents counts distinct opposing players faced; Repeat meetings counts games beyond the first meeting for each opposing player. The schedule total sums those extra meetings.
 - The on-screen schedule, statistics and player-reference views support operational decisions; printed selector sheets are the final selection workspace.
-- Selector sheets are A4 landscape and show round/court/event header, Team A/Team B written color names, position, player Number/name, ranked choices, rating and notes/feedback. Blank game sheets provide the same writable selection fields.
+- Selector sheets are A4 landscape and show round/court/event header, Team A/Team B written bib-color names and swatches, position, player Number/name, ranked choices, rating and notes/feedback. When a draft is generated, the Admin chooses the mirrored selector-sheet position order: default Team A GS–GK / Team B GK–GS, or Team A GK–GS / Team B GS–GK. This changes selector-sheet display order only, not the generated assignments.
+- Player Reference is responsive and keeps Player/Number visible while scrolling across rounds. It can be printed or saved to PDF without storing completed selections in the application.
+- Blank game sheets provide the same writable selection fields as selector sheets.
 - Export formats are print/PDF only. Do not create editable selector-sheet exports, CSV selection records, digital ratings or persisted post-trial selections.
 
 ### Communications and reminders
@@ -212,6 +215,8 @@ Admins have one combined Needs attention entry point for:
 - Registration duplicates/corrections needing review
 
 An item stays visible until an Admin resolves or acknowledges it. Resolution records actor, time, short reason, current attempt/state and the action taken. No automatic later job silently clears a real provider problem.
+
+The Club Admin menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor, action, record type and reason without exposing payment identifiers or read-only page views.
 
 The following state changes require an attributable audit entry with actor, time, before/after state and short reason where relevant:
 

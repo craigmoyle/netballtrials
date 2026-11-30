@@ -25,6 +25,13 @@ describe('measureOpponentVariety', () => {
     ]);
   });
 
+  it('counts a player pair no more than once in the same game', () => {
+    const slots = game(1, ['a', 'a'], ['b', 'b']);
+    const result = measureOpponentVariety(slots);
+    expect(result.byPlayer.get('a')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
+    expect(result.repeatedPairings).toEqual([]);
+  });
+
   it('does not report single-meeting opponent pairs as repeats', () => {
     const result = measureOpponentVariety(game(1, ['a', 'b'], ['c', 'd']));
     expect(result.repeatedPairings).toEqual([]);

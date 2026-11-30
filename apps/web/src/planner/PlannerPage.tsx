@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { EventDTO, PlannerGapDTO, PlannerPreviewDTO, RoundPlanDTO } from '@netball-trials/types';
+import type { EventDTO, PlannerGapDTO, PlannerPreviewDTO, RoundPlanDTO, SelectorPositionOrder } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { HelpTip } from '../admin/HelpTip';
 
@@ -18,6 +18,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
   const [preview, setPreview] = useState<PlannerPreviewDTO | null>(null);
   const [gaps, setGaps] = useState<PlannerGapDTO[]>([]);
   const [fromRound, setFromRound] = useState(1);
+  const [selectorPositionOrder, setSelectorPositionOrder] = useState<SelectorPositionOrder>('MIRRORED');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,6 +49,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
         setEvent(loadedEvent);
         setPreview(loadedPreview);
         setFromRound(Math.max(1, (loadedPublishedPlan?.frozenThroughRound ?? 0) + 1));
+        setSelectorPositionOrder(loadedPlan?.selectorPositionOrder ?? loadedPublishedPlan?.selectorPositionOrder ?? 'MIRRORED');
       })
       .catch(() => { if (active) setLoadError('Could not load event planning details. Retry or return to event settings.'); })
       .finally(() => { if (active) setLoading(false); });
@@ -70,7 +72,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
     setActionError(null);
     setGaps([]);
     try {
-      const result = await client.generatePlan(eventId);
+      const result = await client.generatePlan(eventId, selectorPositionOrder);
       if (mounted.current) applyAction(result);
     } catch {
       if (mounted.current) setActionError('Could not generate a draft. Event settings and the last valid plan are unchanged.');
@@ -139,7 +141,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
     setActionError(null);
     setGaps([]);
     try {
-      const result = await client.regeneratePlan(eventId, fromRound, publishedPlan.id);
+      const result = await client.regeneratePlan(eventId, fromRound, publishedPlan.id, undefined, selectorPositionOrder);
       if (mounted.current) applyAction(result);
     } catch (error) {
       if (!mounted.current) return;
@@ -191,6 +193,11 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       {gaps.length > 0 ? <div role="alert"><h2>Plan needs attention</h2><ul>{gaps.map((gap) => <li key={`${gap.code}-${gap.message}`}>{gap.message}</li>)}</ul><p>Adjust event settings or the checked-in roster, then generate a new draft.</p></div> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
 
+      <fieldset className="selector-position-order">
+        <legend>Selector sheet position order</legend>
+        <label><input type="radio" name="selector-position-order" value="MIRRORED" checked={selectorPositionOrder === 'MIRRORED'} disabled={busy} onChange={() => setSelectorPositionOrder('MIRRORED')} /> Team A GS–GK, Team B GK–GS (default)</label>
+        <label><input type="radio" name="selector-position-order" value="REVERSED" checked={selectorPositionOrder === 'REVERSED'} disabled={busy} onChange={() => setSelectorPositionOrder('REVERSED')} /> Team A GK–GS, Team B GS–GK</label>
+      </fieldset>
       <p><button type="button" onClick={onGenerate} disabled={busy}>{busy ? 'Working...' : 'Generate draft'}</button></p>
       {plan?.status === 'DRAFT' ? <p><button type="button" onClick={onPublish} disabled={busy}>{busy ? 'Working...' : 'Publish revision'}</button></p> : null}
       {publishedPlan ? (

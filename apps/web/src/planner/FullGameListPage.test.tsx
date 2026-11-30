@@ -831,10 +831,26 @@ describe('FullGameListPage', () => {
     expect(within(table).getByRole('columnheader', { name: 'Unique opponents' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Repeat meetings' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Court 1' })).toBeInTheDocument();
-    expect(screen.getByText(/unique opponents counts distinct opposing players/i)).toBeInTheDocument();
+    expect(screen.getByText(/unique opponents counts distinct players faced/i)).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Position 1' })).toBeInTheDocument();
+    expect(within(row('Player Two')).getByRole('rowheader')).toHaveTextContent(/Player Two.*\(GA, GS\)/);
     const repeatedPairs = screen.getByRole('table', { name: 'Repeated opponent pairings' });
     expect(within(repeatedPairs).getAllByRole('row').length).toBeGreaterThan(1);
     expect(screen.queryByText(/anne@example.com|payment|\$35\.00/i)).not.toBeInTheDocument();
+  });
+
+  it('sorts Player Statistics by each column', async () => {
+    renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(reportPlan), getGameRoster: vi.fn().mockResolvedValue(reportRoster) }));
+    await screen.findByText('Active revision 2');
+    fireEvent.click(screen.getByRole('link', { name: 'Player Statistics' }));
+    const table = await screen.findByRole('table', { name: 'Player Statistics' });
+    fireEvent.click(within(table).getByRole('button', { name: 'Games' }));
+    const ascendingNames = within(table).getAllByRole('row').slice(1).map((row) => within(row).getByRole('rowheader').textContent);
+    fireEvent.click(within(table).getByRole('button', { name: 'Games' }));
+    const descendingNames = within(table).getAllByRole('row').slice(1).map((row) => within(row).getByRole('rowheader').textContent);
+    expect(ascendingNames.at(0)).toContain('Resting Player');
+    expect(descendingNames.at(0)).not.toContain('Resting Player');
+    expect(within(table).getByRole('columnheader', { name: /Games/ })).toHaveAttribute('aria-sort', 'descending');
   });
 
   it('lists repeated opponent pairs with the total number of meetings', async () => {
@@ -859,6 +875,7 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Player Reference' }));
 
     const table = await screen.findByRole('table', { name: 'Player Reference' });
+    expect(screen.getByRole('button', { name: 'Print player reference / PDF' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
     expect(screen.getByText('Scroll horizontally to view all rounds.')).toBeInTheDocument();
     const cells = (name: string) => within(within(table).getByRole('row', { name: new RegExp(name) })).getAllByRole('cell').map((cell) => cell.textContent);

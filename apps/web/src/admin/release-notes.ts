@@ -6,6 +6,16 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: '2026-11-30',
+    title: 'Selector sheets and trial reports improved for committee review',
+    changes: [
+      'Selector sheets can be generated with mirrored GS–GK / GK–GS position order, and bib colors now retain their printed swatches and written names.',
+      'Player Statistics labels Position 1/2/3, shows chosen positions beside each player, supports sorting on every column and clarifies repeat-opponent counts.',
+      'Player Reference keeps Player and Number visible while scrolling and can be printed or saved to PDF.',
+      'The Club Admin menu now includes an audit log across retained events with an event filter.',
+    ],
+  },
+  {
     date: '2026-11-29',
     title: 'Clearer registration steps and trial-day check-in context',
     changes: [

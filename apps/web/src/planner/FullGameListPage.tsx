@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useBlocker, useSearchParams } from 'react-router-dom';
 import { POSITIONS, type EventCourtColorDTO, type EventDTO, type GamePlayerDTO, type ManualRoundInputDTO, type ManualSuffixInputDTO, type PlanRevisionSummaryDTO, type PlannerGapDTO, type RoundPlanDTO, type RoundPlanPlayerDTO, type RoundSlotDTO, type PlanSlotInputDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
@@ -76,6 +76,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const [statisticsSort, setStatisticsSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'player', direction: 'asc' });
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -752,31 +753,51 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     const repeatedPairings = opponentStats.repeatedPairings
       .map((pair) => ({ ...pair, playerA: playerDetails(pair.playerAId), playerB: playerDetails(pair.playerBId) }))
       .sort((a, b) => b.meetings - a.meetings || a.playerA.playerName.localeCompare(b.playerA.playerName) || a.playerB.playerName.localeCompare(b.playerB.playerName));
+    const rows = reportPlayers.map((player) => {
+      const slots = assignmentsByPlayer.get(player.registrationId) ?? [];
+      const counts = { rank1: 0, rank2: 0, rank3: 0, other: 0 };
+      for (const slot of slots) {
+        if (slot.position === player.rank1Position) counts.rank1 += 1;
+        else if (player.rank2Position && slot.position === player.rank2Position) counts.rank2 += 1;
+        else if (player.rank3Position && slot.position === player.rank3Position) counts.rank3 += 1;
+        else counts.other += 1;
+      }
+      const courtCounts = new Map<number, number>();
+      for (const slot of slots) courtCounts.set(slot.court, (courtCounts.get(slot.court) ?? 0) + 1);
+      const variety = opponentStats.byPlayer.get(player.registrationId) ?? { uniqueOpponents: 0, repeatMeetings: 0 };
+      const chosenPositions = [player.rank1Position, player.rank2Position, player.rank3Position].filter(Boolean).join(', ');
+      return { player, slots, counts, courtCounts, variety, chosenPositions };
+    });
+    const valueFor = (row: typeof rows[number], key: string): string | number => key === 'player' ? row.player.playerName
+      : key === 'number' ? row.player.bibNumber ?? Number.MAX_SAFE_INTEGER
+      : key === 'games' ? row.slots.length
+      : key === 'position1' ? row.counts.rank1
+      : key === 'position2' ? row.counts.rank2
+      : key === 'position3' ? row.counts.rank3
+      : key === 'other' ? row.counts.other
+      : key === 'unique' ? row.variety.uniqueOpponents
+      : key === 'repeat' ? row.variety.repeatMeetings
+      : row.courtCounts.get(Number(key.replace('court', ''))) ?? 0;
+    const sortedRows = [...rows].sort((a, b) => {
+      const left = valueFor(a, statisticsSort.key);
+      const right = valueFor(b, statisticsSort.key);
+      const compared = typeof left === 'number' && typeof right === 'number' ? left - right : String(left).localeCompare(String(right));
+      return statisticsSort.direction === 'asc' ? compared : -compared;
+    });
+    const sortBy = (key: string) => setStatisticsSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
+    const sortableHeader = (key: string, label: string) => <th scope="col" aria-sort={statisticsSort.key === key ? (statisticsSort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="sort-button" onClick={() => sortBy(key)}>{label}</button></th>;
 
     return (
       <section className="player-report" aria-labelledby="player-statistics-heading">
         <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Opponent meetings">A pairing appears when two players meet as opponents at least twice. Meetings shows the total number of games between them.</HelpTip></div>
-        <p>Other counts assignments outside a player's recorded choices. Unique opponents counts distinct opposing players; Repeat meetings counts additional games against those same opponents. Court columns show how often each player appeared on that court.</p>
-        <p>Total repeated player-pair meetings in this schedule: {opponentStats.repeatedPairs}.</p>
+        <p>Other counts assignments outside a player's recorded choices. Unique opponents counts distinct players faced across the schedule. Repeat meetings counts games beyond the first meeting for each opposing player. Court columns show how often each player appeared on that court.</p>
+        <p>Total repeat games beyond the first meeting: {opponentStats.repeatedPairs}.</p>
         <p className="player-report-scroll-note">Scroll horizontally to view all columns.</p>
         <div className="table-scroll" role="region" aria-label="Scrollable player statistics" tabIndex={0}>
           <table className="player-statistics-table">
             <caption>Player Statistics</caption>
-            <thead><tr><th scope="col">Player</th><th scope="col">Number</th><th scope="col">Games</th><th scope="col">Rank 1</th><th scope="col">Rank 2</th><th scope="col">Rank 3</th><th scope="col">Other</th><th scope="col">Unique opponents</th><th scope="col">Repeat meetings</th>{courtNumbers.map((court) => <th scope="col" key={court}>Court {court}</th>)}</tr></thead>
-            <tbody>{reportPlayers.map((player) => {
-              const slots = assignmentsByPlayer.get(player.registrationId) ?? [];
-              const counts = { rank1: 0, rank2: 0, rank3: 0, other: 0 };
-              for (const slot of slots) {
-                if (slot.position === player.rank1Position) counts.rank1 += 1;
-                else if (player.rank2Position && slot.position === player.rank2Position) counts.rank2 += 1;
-                else if (player.rank3Position && slot.position === player.rank3Position) counts.rank3 += 1;
-                else counts.other += 1;
-              }
-              const courtCounts = new Map<number, number>();
-              for (const slot of slots) courtCounts.set(slot.court, (courtCounts.get(slot.court) ?? 0) + 1);
-              const variety = opponentStats.byPlayer.get(player.registrationId) ?? { uniqueOpponents: 0, repeatMeetings: 0 };
-              return <tr key={player.registrationId}><th scope="row">{player.playerName}</th><td>{player.bibNumber ?? '—'}</td><td>{slots.length}</td><td>{counts.rank1}</td><td>{counts.rank2}</td><td>{counts.rank3}</td><td>{counts.other}</td><td>{variety.uniqueOpponents}</td><td>{variety.repeatMeetings}</td>{courtNumbers.map((court) => <td key={court}>{courtCounts.get(court) ?? 0}</td>)}</tr>;
-            })}</tbody>
+            <thead><tr>{sortableHeader('player', 'Player')}{sortableHeader('number', 'Number')}{sortableHeader('games', 'Games')}{sortableHeader('position1', 'Position 1')}{sortableHeader('position2', 'Position 2')}{sortableHeader('position3', 'Position 3')}{sortableHeader('other', 'Other')}{sortableHeader('unique', 'Unique opponents')}{sortableHeader('repeat', 'Repeat meetings')}{courtNumbers.map((court) => <Fragment key={court}>{sortableHeader(`court${court}`, `Court ${court}`)}</Fragment>)}</tr></thead>
+            <tbody>{sortedRows.map(({ player, slots, counts, courtCounts, variety, chosenPositions }) => <tr key={player.registrationId}><th scope="row">{player.playerName} <span className="player-chosen-positions">({chosenPositions})</span></th><td>{player.bibNumber ?? '—'}</td><td>{slots.length}</td><td>{counts.rank1}</td><td>{counts.rank2}</td><td>{counts.rank3}</td><td>{counts.other}</td><td>{variety.uniqueOpponents}</td><td>{variety.repeatMeetings}</td>{courtNumbers.map((court) => <td key={court}>{courtCounts.get(court) ?? 0}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <section className="repeat-opponent-report" aria-labelledby="repeat-opponent-heading">
@@ -798,8 +819,9 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
 
   function renderPlayerReference() {
     return (
-      <section className="player-report" aria-labelledby="player-reference-heading">
-        <h2 id="player-reference-heading">Player Reference</h2>
+      <section className="player-report player-reference-report" aria-labelledby="player-reference-heading">
+        <div className="admin-page-title-row"><h2 id="player-reference-heading">Player Reference</h2><button type="button" className="no-print button-secondary" onClick={() => window.print()}>Print player reference / PDF</button></div>
+        <p className="player-reference-print-context no-screen">{event?.name} · {event?.division} {event?.section} · Revision {availablePlan?.revision}</p>
         <p className="player-report-scroll-note">Scroll horizontally to view all rounds.</p>
         <div className="table-scroll" role="region" aria-label="Scrollable player reference" tabIndex={0}>
           <table className="player-reference-table">

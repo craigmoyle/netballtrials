@@ -14,6 +14,7 @@ describe('AdminHelpPage', () => {
     expect(screen.getByRole('heading', { name: 'Settings and Admin access' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View registration totals' })).toHaveAttribute('href', '/admin/registrations');
     expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute('href', '/admin/settings');
+    expect(screen.getByRole('link', { name: 'Open Club audit log' })).toHaveAttribute('href', '/admin/audit-log');
 
     expect(screen.getByRole('heading', { name: 'Release notes' })).toBeInTheDocument();
     expect(screen.getByText(releaseNotes[0].title)).toBeInTheDocument();

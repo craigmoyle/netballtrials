@@ -225,7 +225,11 @@ Labels sit above native inputs and selects. Fields use a white surface, ink text
 ### Navigation
 The app bar is Chisholm Blue with dark links, a plum lower rule and the club wordmark on a white panel. Navigation text links remain underlined; the wordmark and button-style calls to action are exceptions. The mobile header wraps rather than shrinking its controls.
 
-The four Full Game List views—Full Game List, Position View, Player Statistics and Player Reference—are navigation items, not a native select. Keep them visible and directly selectable on desktop and mobile, with a clear active state and keyboard operation. Do not hide these core views behind a dropdown. Player Statistics include Games, ranked-position and Other assignments, Unique opponents, and Repeat meetings; state the meaning of opponent metrics and show the total repeated-pair count for the schedule.
+The four Full Game List views—Full Game List, Position View, Player Statistics and Player Reference—are navigation items, not a native select. Keep them visible and directly selectable on desktop and mobile, with a clear active state and keyboard operation. Do not hide these core views behind a dropdown. Player Statistics include Games, Position 1/2/3 and Other assignments, Unique opponents, and Repeat meetings, with chosen positions beside each player name. Every table column is sortable. State that Unique opponents means distinct opposing players faced, Repeat meetings means games beyond the first meeting, and show the schedule total of those repeat games.
+
+Player Reference is responsive and keeps Player and Number visible while scrolling across rounds. It also has a dedicated print/PDF presentation.
+
+Club Audit Log is a direct, Admin-only destination for attributable changes across retained events, with an event filter and a compact chronological table.
 
 Player History is a direct, Admin-only destination for cross-event history. Search exact player name and date of birth to list possible matching event registrations, but do not silently merge records, save identity links or create permanent player accounts. Clearly tell the Admin to verify a match before interpreting records as one child's progression. Show a chronological event timeline with season, division, association, position choices, attendance, event-specific Number, game/court/position history and opponent-variety measures. Do not show parent contacts, payment identifiers or safeguarding notes. Results are limited to registrations still within the four-year application-retention period.
 
@@ -246,7 +250,7 @@ Keep reusable templates, send scheduling and delivery history inside the Communi
 Validation summaries use a plain white panel with a plum outline; invalid controls and scan errors use red treatments. Warnings use ochre text on pale yellow, while successful updates use green. These treatments are restrained and always include words, not color alone.
 
 ### Printed selectors
-Selectors and the blank game sheet are landscape paper forms. Team A and Team B sit side by side with swatches and written color names; player rows show Number, choices, Rating and Notes/Feedback. Keep the grid and writing areas black and white printable.
+Selectors and the blank game sheet are landscape paper forms. Team A and Team B sit side by side with swatches and written bib-color names; player rows show Number, choices, Rating and Notes/Feedback. Selector rows use mirrored position order, defaulting to Team A GS–GK / Team B GK–GS or the selected reverse. Preserve swatches in print/PDF with `print-color-adjust`, while the written names remain readable in grayscale. Keep the grid and writing areas printable.
 
 ## Do's and Don'ts
 

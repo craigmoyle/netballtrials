@@ -391,7 +391,7 @@ thead { background: var(--blue-pale); }
   @page { size: A4 landscape; margin: 12mm; }
   html, body { width: 100%; min-width: 0; margin: 0; background: var(--paper); }
   body * { visibility: hidden !important; }
-  .sheet-preview, .sheet-preview *, .roster-page, .roster-page *, .environment-banner, .environment-banner * { visibility: visible !important; }
+  .sheet-preview, .sheet-preview *, .roster-page, .roster-page *, .player-reference-report, .player-reference-report *, .environment-banner, .environment-banner * { visibility: visible !important; }
   .environment-banner { position: fixed; z-index: 100; top: -9mm; left: 0; display: block; width: 100%; padding: 1.5mm 2mm; border: 1px solid #111; color: #111; background: #fff; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .environment-screen-label { display: none; }
   .environment-print-label { display: inline; }
@@ -399,6 +399,13 @@ thead { background: var(--blue-pale); }
   .sheet-preview { position: absolute; inset: 0; width: 100%; overflow: visible; }
   .no-print, .roster-screen-only, .roster-page .position-counts, .roster-page section[aria-labelledby="position-counts-heading"] { display: none !important; }
   .roster-page { width: 100%; max-width: none; margin: 0; padding: 0; }
+  .player-reference-report { position: absolute; inset: 9mm 0 0; width: 100%; margin: 0; padding: 0; }
+  .player-reference-print-context { display: block; margin-bottom: 4mm; font-weight: 650; }
+  .player-reference-report .table-scroll { overflow: visible; max-height: none; }
+  .player-reference-table { width: 100%; min-width: 0; table-layout: fixed; font-size: 8pt; }
+  .player-reference-table th, .player-reference-table td { position: static !important; min-width: 0 !important; padding: 1mm; overflow-wrap: anywhere; }
+  .player-reference-table th:first-child { width: 18%; }
+  .player-reference-table th:nth-child(2) { width: 7%; }
   .roster-page .roster-screen-only { display: none !important; }
   .roster-page .table-scroll { overflow: visible; max-height: none; }
   .roster-table { min-width: 0; width: 100%; font-size: 9pt; }
@@ -488,6 +495,12 @@ thead { background: var(--blue-pale); }
 .help-tip-content strong { display: block; margin-bottom: 0.25rem; }
 .field-group-help { margin: 0 0 0.5rem; }
 .round-sheet-help, .communication-schedule-help { margin-block: 0.4rem; }
+.selector-position-order { max-width: 46rem; margin: 1rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); }
+.selector-position-order legend { padding-inline: 0.25rem; font-weight: 650; }
+.selector-position-order label { min-height: 2.75rem; }
+.audit-log-table { min-width: 58rem; }
+.audit-log-table th:first-child { white-space: nowrap; }
+.audit-log-table td:nth-child(2), .audit-log-table td:nth-child(3) { overflow-wrap: anywhere; min-width: 10rem; }
 
 @media (pointer: coarse), (max-width: 38rem) {
   .app-nav a, .admin-help-page nav a, .public-page a, .app-main p > a, .app-main li > a, .app-main td > a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
@@ -625,13 +638,20 @@ thead { background: var(--blue-pale); }
 .game-history-banner p { margin: 0; font-weight: 650; }
 .player-report { margin-block: 1.5rem; }
 .player-report h2 { margin-block: 0 0.75rem; }
+.player-reference-print-context { margin-block: 0; }
+.no-screen { display: none; }
 .player-report > p { margin-block: 0 0.75rem; }
 .player-statistics-table { min-width: 43rem; }
+.sort-button { min-height: 2.75rem; padding: 0; color: var(--ink); background: transparent; border: 0; border-radius: 0; font-weight: 700; text-align: left; }
+.sort-button:hover:not(:disabled) { background: transparent; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+.player-chosen-positions { color: var(--placeholder-ink); font-size: 0.9rem; font-weight: 400; white-space: nowrap; }
 .player-statistics-table caption, .player-reference-table caption { text-align: left; }
 .player-report-scroll-note { display: none; }
-.player-reference-table { min-width: max-content; }
-.player-reference-table th:first-child { min-width: 12rem; }
-.player-reference-table th:nth-child(2), .player-reference-table td:nth-child(2) { min-width: 6rem; }
+.player-reference-table { width: max-content; min-width: 100%; }
+.player-reference-table th:first-child { position: sticky; left: 0; z-index: 2; min-width: 12rem; background: var(--paper); }
+.player-reference-table th:nth-child(2), .player-reference-table td:nth-child(2) { position: sticky; left: 12rem; z-index: 2; min-width: 6rem; background: var(--paper); }
+.player-reference-table thead th:first-child, .player-reference-table thead th:nth-child(2) { z-index: 3; background: var(--blue-pale); }
+.player-reference-table tbody tr:nth-child(even) > th:first-child, .player-reference-table tbody tr:nth-child(even) > td:nth-child(2) { background: var(--canvas); }
 .player-reference-table th:nth-child(n+3), .player-reference-table td:nth-child(n+3) { min-width: 13rem; overflow-wrap: anywhere; }
 
 @media (max-width: 56rem) {
