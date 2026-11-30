@@ -11,8 +11,8 @@ export const releaseNotes: ReleaseNote[] = [
     changes: [
       'Selector sheets support mirrored GS–GK / GK–GS, reverse or GS–GK on both sides, and bib colors retain their printed swatches and written names.',
       'Player Statistics labels Position 1/2/3, shows chosen positions beside each player, supports sorting on every column and clarifies repeat-opponent counts.',
-      'Player Reference keeps Player and Number visible while scrolling and can be printed or saved to PDF. Round handouts list players not playing in each round. Round editing now has distinct drag/target states and an explicit Not playing drop zone.',
-      'Player Statistics measures direct position opponents only (GS–GK, GA–GD, WA–WD, C–C). Repeat meetings now matches the number of repeated direct-opponent pairings; the redundant Opponent games column was removed.',
+      'Player Reference now uses the full wide-screen report width, with event context above the table and Player/Number still frozen while scrolling. It remains printable/PDF-ready.',
+      'Player Statistics uses direct position opponents only (GS–GK, GA–GD, WA–WD, C–C). Unique opponent games and Repeat-opponent games now sum to Games, and repeated pairing rows are symmetric.',
       'The Club Admin menu now includes an audit log across retained events with an event filter.',
     ],
   },

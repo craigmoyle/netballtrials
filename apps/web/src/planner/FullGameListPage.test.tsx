@@ -920,6 +920,7 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Player Reference' }));
 
     const table = await screen.findByRole('table', { name: 'Player Reference' });
+    expect(table.closest('.full-game-page')).toHaveClass('full-game-page--reference');
     expect(screen.getByRole('button', { name: 'Print player reference / PDF' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
     expect(screen.getByText('Scroll horizontally to view all rounds.')).toBeInTheDocument();

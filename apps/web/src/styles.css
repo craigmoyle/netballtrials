@@ -130,6 +130,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .app-main > section { max-width: 62rem; }
 .app-main > .roster-page { max-width: none; }
+.app-main:has(.full-game-page--reference) { width: min(100% - 2rem, 120rem); max-width: 120rem; }
 
 h1, h2, h3 { line-height: 1.2; }
 h1 { margin-block: 0 1rem; font-size: clamp(1.75rem, 4vw, 2.5rem); }
@@ -442,6 +443,10 @@ thead { background: var(--blue-pale); }
 
 .app-main > .full-game-page { width: 100%; max-width: none; }
 .full-game-layout { display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.full-game-page--reference .full-game-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.full-game-page--reference .full-game-sidebar { display: flex; align-items: center; gap: 1rem 2rem; min-width: 0; padding: 0 0 0.75rem; border-right: 0; border-bottom: 1px solid var(--line); }
+.full-game-page--reference .full-game-event-name, .full-game-page--reference .game-revision-history { margin: 0; }
+.full-game-page--reference .game-revision-history { margin-left: auto; }
 .full-game-sidebar { min-width: 0; padding-right: 1rem; border-right: 1px solid var(--line); }
 .full-game-event-name { margin: 0 0 0.75rem; font-size: var(--type-game-section); font-weight: 700; overflow-wrap: anywhere; }
 .full-game-content { min-width: 0; }
@@ -660,7 +665,9 @@ thead { background: var(--blue-pale); }
 .player-chosen-positions { color: var(--placeholder-ink); font-size: 0.9rem; font-weight: 400; white-space: nowrap; }
 .player-statistics-table caption, .player-reference-table caption { text-align: left; }
 .player-report-scroll-note { display: none; }
-.player-reference-table { width: max-content; min-width: 100%; }
+.player-reference-table { width: 100%; min-width: max-content; font-variant-numeric: tabular-nums; }
+.player-reference-table caption { font-weight: 700; }
+.player-reference-table td { line-height: 1.35; }
 .player-reference-table th:first-child { position: sticky; left: 0; z-index: 2; min-width: 12rem; background: var(--paper); }
 .player-reference-table th:nth-child(2), .player-reference-table td:nth-child(2) { position: sticky; left: 12rem; z-index: 2; min-width: 6rem; background: var(--paper); }
 .player-reference-table thead th:first-child, .player-reference-table thead th:nth-child(2) { z-index: 3; background: var(--blue-pale); }
@@ -669,6 +676,8 @@ thead { background: var(--blue-pale); }
 
 @media (max-width: 56rem) {
   .full-game-layout { grid-template-columns: minmax(0, 1fr); }
+  .app-main:has(.full-game-page--reference) { width: min(100% - 2rem, 76rem); }
+  .full-game-page--reference .full-game-sidebar { align-items: flex-start; }
   .full-game-sidebar { padding: 0 0 1rem; border-right: 0; border-bottom: 1px solid var(--line); }
   .full-game-teams { grid-template-columns: minmax(0, 1fr); }
   .game-move-controls { grid-template-columns: minmax(0, 1fr); }

@@ -726,7 +726,12 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   await statistics.getByRole('button', { name: 'Games', exact: true }).click();
   await expect(statistics.getByRole('columnheader', { name: 'Games', exact: true })).toHaveAttribute('aria-sort', 'ascending');
   await openEventTool(page, 'Player Reference');
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await expect(page.getByRole('button', { name: 'Print player reference / PDF' })).toBeVisible();
+  const referenceMainWidth = await page.locator('.app-main').evaluate((element) => element.getBoundingClientRect().width);
+  expect(referenceMainWidth).toBeGreaterThan(1800);
+  await page.screenshot({ path: testInfo.outputPath('player-reference-wide.png'), fullPage: true });
+  await expect(page.locator('.full-game-page--reference .full-game-layout')).toHaveCSS('grid-template-columns', /1888px/);
   const frozenPlayer = await page.locator('.player-reference-table tbody tr').first().locator('th').evaluate((element) => getComputedStyle(element).position);
   expect(frozenPlayer).toBe('sticky');
   await page.emulateMedia({ media: 'print' });

@@ -227,7 +227,7 @@ The app bar is Chisholm Blue with dark links, a plum lower rule and the club wor
 
 The three Full Game List views—Full Game List, Player Statistics and Player Reference—are navigation items, not a native select. Keep them visible and directly selectable on desktop and mobile, with a clear active state and keyboard operation. Do not hide these core views behind a dropdown. Player Statistics include Games, Position 1/2/3, Other, Unique opponents and Repeat meetings, with chosen positions beside each player name. Every column is sortable. On narrow screens each player becomes a readable summary card rather than a shrunken table. Direct opponents are GS–GK, GA–GD, WA–WD and C–C; Repeat meetings is the count of direct opponents faced more than once, matching that player's repeated-pairing rows.
 
-Player Reference is responsive and keeps Player and Number visible while scrolling across rounds. It also has a dedicated print/PDF presentation.
+Player Reference is a full-width report on wide screens: event/revision context sits above the table, the sidebar is removed from the report topology, and round columns consume available width. Player and Number remain frozen while scrolling, and the dedicated print/PDF presentation is preserved.
 
 Club Audit Log is a direct, Admin-only destination for attributable changes across retained events, with an event filter and a compact chronological table.
 
