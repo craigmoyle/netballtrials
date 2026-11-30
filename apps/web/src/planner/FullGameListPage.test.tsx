@@ -546,6 +546,37 @@ describe('FullGameListPage', () => {
     expect(screen.getByRole('row', { name: /GS.*replacement needed/i })).toBeInTheDocument();
   });
 
+  it('auto-scrolls while a drag stays near a viewport edge', async () => {
+    const originalElementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn(() => null) });
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    let frame: FrameRequestCallback | undefined;
+    const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { frame ??= callback; return 1; });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Full Game List' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
+    const source = screen.getByRole('button', { name: 'Move Player 1, Number 1' });
+    fireEvent.pointerDown(source, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(source, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: window.innerHeight - 4 });
+    expect(request).toHaveBeenCalled();
+    frame?.(1);
+    expect(scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: expect.any(Number) }));
+    fireEvent.pointerCancel(source, { pointerId: 1, pointerType: 'touch' });
+    expect(cancel).toHaveBeenCalledWith(1);
+    if (originalElementFromPoint) Object.defineProperty(document, 'elementFromPoint', originalElementFromPoint);
+    else Reflect.deleteProperty(document, 'elementFromPoint');
+  });
+
+  it('keeps the not-playing drop dock visible while editing', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Full Game List' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
+    const dock = screen.getByRole('complementary', { name: 'Round editing drop targets' });
+    expect(dock).toHaveTextContent('Drag a player');
+    expect(dock).toContainElement(screen.getByRole('region', { name: 'Not playing in round 1' }));
+  });
+
   it('supports dropping an assigned player onto a resting player to substitute them', async () => {
     const lateArrival: GamePlayerDTO = {
       registrationId: 'late-player', playerName: 'Late Arrival', bibNumber: 99, rank1Position: 'GS',

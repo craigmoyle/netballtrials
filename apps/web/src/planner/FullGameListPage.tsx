@@ -59,6 +59,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   const [destinationSlot, setDestinationSlot] = useState('');
   const [draggingRegistrationId, setDraggingRegistrationId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const autoScrollFrame = useRef<number | null>(null);
   const pointerDrag = useRef<{ registrationId: string; pointerId: number; x: number; y: number; moved: boolean } | null>(null);
   const moveControlsRef = useRef<HTMLDetailsElement | null>(null);
   const suppressMoveClick = useRef(false);
@@ -442,11 +443,28 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
 
+  function autoScroll(y: number) {
+    const edge = 88;
+    const delta = y < edge ? -Math.ceil((edge - y) / 10) : y > window.innerHeight - edge ? Math.ceil((y - (window.innerHeight - edge)) / 10) : 0;
+    if (!delta) {
+      if (autoScrollFrame.current !== null) cancelAnimationFrame(autoScrollFrame.current);
+      autoScrollFrame.current = null;
+      return;
+    }
+    const step = () => {
+      if (!pointerDrag.current?.moved) return;
+      window.scrollBy({ top: delta, behavior: 'auto' });
+      autoScrollFrame.current = requestAnimationFrame(step);
+    };
+    if (autoScrollFrame.current === null) autoScrollFrame.current = requestAnimationFrame(step);
+  }
+
   function movePointerDrag(event: PointerEvent<HTMLButtonElement>) {
     const drag = pointerDrag.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
     drag.moved = true;
+    autoScroll(event.clientY);
     const target = targetAt(event.clientX, event.clientY);
     setDropTarget((current) => current === target ? current : target);
   }
@@ -460,6 +478,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       window.setTimeout(() => { suppressMoveClick.current = false; }, 0);
     }
     pointerDrag.current = null;
+    if (autoScrollFrame.current !== null) cancelAnimationFrame(autoScrollFrame.current);
+    autoScrollFrame.current = null;
     setDraggingRegistrationId(null);
     setDropTarget(null);
     if (!target) return;
@@ -471,6 +491,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   function cancelPointerDrag(event: PointerEvent<HTMLButtonElement>) {
     if (pointerDrag.current?.pointerId !== event.pointerId) return;
     pointerDrag.current = null;
+    if (autoScrollFrame.current !== null) cancelAnimationFrame(autoScrollFrame.current);
+    autoScrollFrame.current = null;
     setDraggingRegistrationId(null);
     setDropTarget(null);
   }
@@ -1025,16 +1047,23 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                 </section>
               ) : null}
 
+              {editing ? (
+                <aside className={`game-drop-dock${draggingRegistrationId ? ' is-dragging' : ''}`} aria-label="Round editing drop targets">
+                  <strong>{draggingRegistrationId ? `Moving ${playerDetails(draggingRegistrationId).playerName}` : 'Drag a player'}</strong>
+                  <span><b>Green</b> position · <b>Amber</b> resting player</span>
+                  <div className="game-not-playing-zone" data-game-bench-drop-zone="true" data-drop-target={dropTarget === 'bench' ? 'true' : undefined} role="region" aria-label={`Not playing in round ${selectedRound}`}>
+                    <strong>Not playing</strong>
+                    <span>Drop here to make the player unavailable this round.</span>
+                  </div>
+                </aside>
+              ) : null}
+
               {viewMode === 'statistics' ? renderPlayerStatistics() : viewMode === 'reference' ? renderPlayerReference() : roundsToRender.map(renderTeamRound)}
 
               {viewMode === 'team' ? <section className="game-resting-list" aria-labelledby="resting-players-heading">
                 <h2 id="resting-players-heading">Not playing / resting players</h2>
                 {editing ? <>
-                  <p>Drag onto a named resting player to swap, or onto the zone below to make this player not play.</p>
-                  <div className="game-not-playing-zone" data-game-bench-drop-zone="true" data-drop-target={dropTarget === 'bench' ? 'true' : undefined} role="region" aria-label={`Not playing in round ${selectedRound}`}>
-                    <strong>Not playing in round {selectedRound}</strong>
-                    <span>Drop here to mark the player not playing; the open position still needs a replacement before saving.</span>
-                  </div>
+                  <p>Drag onto a named resting player to swap, or onto the persistent Not playing dock. The open position still needs a replacement before saving.</p>
                 </> : null}
                 {restingPlayers.length ? <ul>{restingPlayers.map((player) => {
                   const wasAssigned = editing && originalRoundPlayerIds.has(player.registrationId);
