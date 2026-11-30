@@ -17,6 +17,7 @@ describe('measureOpponentVariety', () => {
       { id: 'other-team-player', round: 1, court: 1, position: 'GS', team: 1, registrationId: 'other', playerName: 'other', bibNumber: 3 },
     ]);
     expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
+    expect(result.byPlayer.get('keeper')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
     expect(result.byPlayer.get('other')).toBeUndefined();
   });
 
@@ -37,7 +38,8 @@ describe('measureOpponentVariety', () => {
       ...matchup(3, 'C', 'ada', 'b'),
       ...matchup(4, 'C', 'ada', 'b'),
     ]);
-    expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 2, repeatMeetings: 1 });
+    expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 1, repeatMeetings: 3 });
+    expect(result.byPlayer.get('b')).toEqual({ uniqueOpponents: 0, repeatMeetings: 3 });
     expect(result.repeatedPairs).toBe(1);
     expect(result.repeatedPairings).toEqual([{ playerAId: 'ada', playerBId: 'b', meetings: 3 }]);
   });

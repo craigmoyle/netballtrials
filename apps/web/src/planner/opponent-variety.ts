@@ -27,8 +27,8 @@ export function measureOpponentVariety(slots: RoundSlotDTO[]) {
 
   return {
     byPlayer: new Map([...meetingsByPlayer].map(([id, meetings]) => [id, {
-      uniqueOpponents: meetings.size,
-      repeatMeetings: [...meetings.values()].filter((count) => count > 1).length,
+      uniqueOpponents: [...meetings.values()].filter((count) => count === 1).length,
+      repeatMeetings: [...meetings.values()].filter((count) => count > 1).reduce((total, count) => total + count, 0),
     }])),
     repeatedPairs: [...pairMeetings.values()].filter((pair) => pair.meetings > 1).length,
     repeatedPairings: [...pairMeetings.values()].filter((pair) => pair.meetings > 1),

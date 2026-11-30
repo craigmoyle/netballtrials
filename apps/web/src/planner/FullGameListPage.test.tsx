@@ -819,10 +819,11 @@ describe('FullGameListPage', () => {
     expect(values('Resting Player')).toEqual(['16', '0', '0', '0', '0', '0', '0', '0', '0']);
     expect(values('Late Arrival')).toEqual(['99', '0', '0', '0', '0', '0', '0', '0', '0']);
     expect(within(table).queryByRole('columnheader', { name: 'Opponent games' })).not.toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', { name: 'Unique opponents' })).toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', { name: 'Repeat meetings' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Unique opponent games' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Repeat-opponent games' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View repeated opponent pairings' })).toHaveAttribute('href', '#repeat-opponent-heading');
     expect(within(table).getByRole('columnheader', { name: 'Court 1' })).toBeInTheDocument();
-    expect(screen.getByText(/Repeat meetings counts how many of those opponents were faced more than once/i)).toBeInTheDocument();
+    expect(screen.getByText(/Repeat-opponent games counts all games against an opponent faced more than once/i)).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Position 1' })).toBeInTheDocument();
     expect(within(row('Player Two')).getByRole('rowheader')).toHaveTextContent(/Player Two.*\(GA, GS\)/);
     expect(screen.getByText('No repeat opponent pairings in this plan.')).toBeInTheDocument();
@@ -854,9 +855,11 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Player Statistics' }));
 
     const table = await screen.findByRole('table', { name: 'Repeated opponent pairings' });
-    const row = within(table).getByRole('row', { name: /Player One.*Player Six/ });
-    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['1', 'Player Six', '6', '2']);
+    const row = within(table).getByRole('row', { name: /2.*Player One.*1.*Player Six.*6/ });
+    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Player One', '1', 'Player Six', '6']);
     expect(within(table).getByRole('columnheader', { name: 'Meetings' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Player 1' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Player 2' })).toBeInTheDocument();
   });
 
   it('shows each player Number and per-round court, position, color, or Not playing', async () => {
