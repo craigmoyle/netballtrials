@@ -835,7 +835,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   const viewLabel = GAME_VIEWS.find((view) => view.id === viewMode)?.label ?? 'Full Game List';
 
   return (
-    <section className="full-game-page">
+    <section className={`full-game-page${viewMode === 'reference' ? ' full-game-page--reference' : ''}`}>
       <div className="full-game-layout">
         <aside className="full-game-sidebar">
           <p className="full-game-event-name">{event?.name ?? 'Loading event details...'}</p>
