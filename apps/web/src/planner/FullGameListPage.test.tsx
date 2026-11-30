@@ -309,7 +309,7 @@ describe('FullGameListPage', () => {
     expect(screen.getAllByLabelText('White bib color swatch')[0]).toHaveStyle({ backgroundColor: '#FFFFFF' });
   });
 
-  it('filters team view by round, preserves All rounds, and carries the selected round to Position View', async () => {
+  it('filters team view by round and preserves All rounds', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Full Game List' });
 
@@ -333,17 +333,7 @@ describe('FullGameListPage', () => {
     fireEvent.change(teamRound, { target: { value: 'all' } });
     expect(screen.getAllByRole('table')).toHaveLength(8);
     expect(screen.getByRole('group', { name: 'Jump to a round' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: 'Position View' }));
-    expect(screen.getByLabelText('Round for position view')).toHaveValue('2');
-    expect(screen.getByRole('heading', { name: 'Position View' })).toBeInTheDocument();
-    const tables = await screen.findAllByRole('table', { name: /Round 2 by position/ });
-    expect(tables).toHaveLength(2);
-    const table = tables[0];
-    expect(within(table).getByRole('columnheader', { name: /Team A.*White/ })).toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', { name: /Team B.*Black/ })).toBeInTheDocument();
-    expect(within(table).getByText('Player 15')).toBeInTheDocument();
-    expect(within(table).getByText('Number 15')).toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: /Round 1 by position/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Position View' })).not.toBeInTheDocument();
   });
 
   it('completes and freezes the next round through the active plan', async () => {
@@ -820,18 +810,19 @@ describe('FullGameListPage', () => {
     const values = (name: string) => within(row(name)).getAllByRole('cell').map((cell) => cell.textContent);
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
     expect(screen.getByText('Scroll horizontally to view all columns.')).toBeInTheDocument();
-    expect(values('Player One')).toEqual(['1', '2', '2', '0', '0', '0', '10', '4', '2']);
-    expect(values('Player Two')).toEqual(['2', '2', '1', '1', '0', '0', '11', '3', '2']);
+    expect(values('Player One')).toEqual(['1', '2', '2', '0', '0', '0', '14', '10', '4', '2']);
+    expect(values('Player Two')).toEqual(['2', '2', '1', '1', '0', '0', '14', '11', '3', '2']);
     expect(values('Position Mismatch').slice(0, 6)).toEqual(['3', '2', '0', '0', '0', '2']);
     expect(values('Position Mismatch').at(-1)).toBe('2');
     expect(values('Early Leaver').slice(0, 6)).toEqual(['4', '1', '1', '0', '0', '0']);
     expect(values('Early Leaver').at(-1)).toBe('1');
-    expect(values('Resting Player')).toEqual(['16', '0', '0', '0', '0', '0', '0', '0', '0']);
-    expect(values('Late Arrival')).toEqual(['99', '0', '0', '0', '0', '0', '0', '0', '0']);
+    expect(values('Resting Player')).toEqual(['16', '0', '0', '0', '0', '0', '0', '0', '0', '0']);
+    expect(values('Late Arrival')).toEqual(['99', '0', '0', '0', '0', '0', '0', '0', '0', '0']);
+    expect(within(table).getByRole('columnheader', { name: 'Opponent games' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Unique opponents' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Repeat meetings' })).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Court 1' })).toBeInTheDocument();
-    expect(screen.getByText(/unique opponents counts distinct players faced/i)).toBeInTheDocument();
+    expect(screen.getByText(/Unique opponents \+ Repeat meetings = Opponent games/i)).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Position 1' })).toBeInTheDocument();
     expect(within(row('Player Two')).getByRole('rowheader')).toHaveTextContent(/Player Two.*\(GA, GS\)/);
     const repeatedPairs = screen.getByRole('table', { name: 'Repeated opponent pairings' });
@@ -892,14 +883,11 @@ describe('FullGameListPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Full Game List' });
     const planning = within(screen.getByRole('navigation', { name: 'Event workflows' })).getByRole('group', { name: 'Planning' });
-    for (const label of ['Full Game List', 'Position View', 'Player Statistics', 'Player Reference']) {
+    for (const label of ['Full Game List', 'Player Statistics', 'Player Reference']) {
       expect(within(planning).getByRole('link', { name: label })).toBeVisible();
     }
     expect(screen.getByLabelText('Team view round')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Edit round 1' })).toBeVisible();
-    fireEvent.click(within(planning).getByRole('link', { name: 'Position View' }));
-    expect(screen.getByRole('heading', { name: 'Position View' })).toBeVisible();
-    expect(screen.getByLabelText('Round for position view')).toBeVisible();
-    expect(screen.getByLabelText('Round for position view').closest('.full-game-round-filter')).not.toBeNull();
+    expect(screen.queryByRole('link', { name: 'Position View' })).not.toBeInTheDocument();
   });
 });

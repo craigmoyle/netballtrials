@@ -51,8 +51,10 @@ describe('planner routes', () => {
       method: 'POST',
       url: `/api/admin/events/${event.id}/plan/generate`,
       cookies: { nt_session: cookie },
+      payload: { selectorPositionOrder: 'SAME' },
     });
     expect(generated.statusCode).toBe(201);
+    expect(generated.json()).toMatchObject({ selectorPositionOrder: 'SAME' });
     const read = await app.inject({
       method: 'GET',
       url: `/api/admin/events/${event.id}/plan`,

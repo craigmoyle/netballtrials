@@ -164,7 +164,7 @@ async function saveDraftRevision(
   built: BuiltInput,
   plan: PlannerPlan,
   seed: number,
-  options: { sourcePlanId?: string; frozenThroughRound?: number; players?: PlannerPlayer[]; inactiveRegistrationIds?: string[]; warnings?: PlannerGap[]; selectorPositionOrder?: 'MIRRORED' | 'REVERSED' } = {},
+  options: { sourcePlanId?: string; frozenThroughRound?: number; players?: PlannerPlayer[]; inactiveRegistrationIds?: string[]; warnings?: PlannerGap[]; selectorPositionOrder?: 'MIRRORED' | 'REVERSED' | 'SAME' } = {},
 ): Promise<RoundPlan> {
   if (!(await lockEvent(tx, built.event.id))) throw new Error('event not found');
   const revision = await nextRevision(tx, built.event.id);
@@ -263,7 +263,7 @@ export async function generateDraftPlan(
   prisma: PrismaClient,
   eventId: string,
   seed = 1,
-  selectorPositionOrder: 'MIRRORED' | 'REVERSED' = 'MIRRORED',
+  selectorPositionOrder: 'MIRRORED' | 'REVERSED' | 'SAME' = 'MIRRORED',
 ): Promise<GenerateResult> {
   const built = await buildInput(prisma, eventId);
   if (!built) throw new Error('event not found');
@@ -425,7 +425,7 @@ export async function regenerateFromRound(
   sourcePlanId?: string,
   removedRegistrationIds: string[] = [],
   audit: { actorUserId?: string; reason?: string } = {},
-  selectorPositionOrder?: 'MIRRORED' | 'REVERSED',
+  selectorPositionOrder?: 'MIRRORED' | 'REVERSED' | 'SAME',
 ): Promise<GenerateResult> {
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw new Error('event not found');
@@ -518,7 +518,7 @@ export async function regenerateFromRound(
       built,
       result.plan,
       seed,
-      { sourcePlanId: source.id, frozenThroughRound: fromRound - 1, players, inactiveRegistrationIds, warnings: exceptions.warnings, selectorPositionOrder: selectorPositionOrder ?? (source.selectorPositionOrder === 'REVERSED' ? 'REVERSED' : 'MIRRORED') },
+      { sourcePlanId: source.id, frozenThroughRound: fromRound - 1, players, inactiveRegistrationIds, warnings: exceptions.warnings, selectorPositionOrder: selectorPositionOrder ?? (['REVERSED', 'SAME'].includes(source.selectorPositionOrder) ? source.selectorPositionOrder as 'REVERSED' | 'SAME' : 'MIRRORED') },
     );
   });
   if (!plan) return { ok: false, gaps: [stalePlanGap()] };

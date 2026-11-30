@@ -709,44 +709,6 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     );
   }
 
-  function renderPositionRound(round: number) {
-    const courts = Array.from({ length: displayedPlan?.courts ?? 0 }, (_, index) => index + 1);
-    return (
-      <section className="full-game-round" aria-labelledby={`position-round-${round}`} key={round}>
-        <h2 id={`position-round-${round}`}>Round {round}</h2>
-        <div className="full-game-courts">
-          {courts.map((court) => {
-            const colorA = colorFor(courtColors, court, 0);
-            const colorB = colorFor(courtColors, court, 1);
-            return (
-              <section className="full-game-court" aria-labelledby={`position-round-${round}-court-${court}`} key={court}>
-                <h3 id={`position-round-${round}-court-${court}`}>Court {court}</h3>
-                <table className="full-game-position-table">
-                  <caption>Round {round} by position, Court {court}</caption>
-                  <thead><tr>
-                    <th scope="col">Position</th>
-                    <th scope="col"><span className="game-position-team-heading"><span className="bib-color-swatch" aria-hidden="true" style={{ backgroundColor: colorA?.hex ?? 'transparent' }} />Team A — {colorA?.name ?? 'Color not set'}</span></th>
-                    <th scope="col"><span className="game-position-team-heading"><span className="bib-color-swatch" aria-hidden="true" style={{ backgroundColor: colorB?.hex ?? 'transparent' }} />Team B — {colorB?.name ?? 'Color not set'}</span></th>
-                  </tr></thead>
-                  <tbody>{POSITIONS.map((position) => (
-                    <tr key={position}>
-                      <th scope="row">{position}</th>
-                      {[0, 1].map((team) => {
-                        const slot = renderedSlotByKey.get(slotKey({ round, court, position, team }));
-                        const fullSlot = slot && displayedSlotByKey.get(slotKey(slot));
-                        const player = slot?.registrationId ? playerDetails(slot.registrationId, fullSlot) : null;
-                        return <td key={team}>{player ? <><span>{player.playerName}</span><span className="game-player-number">Number {player.bibNumber ?? '—'}</span></> : 'Unfilled'}</td>;
-                      })}
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </section>
-            );
-          })}
-        </div>
-      </section>
-    );
-  }
 
   function renderPlayerStatistics() {
     const courtNumbers = Array.from({ length: availablePlan?.courts ?? 0 }, (_, index) => index + 1);
@@ -766,7 +728,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       for (const slot of slots) courtCounts.set(slot.court, (courtCounts.get(slot.court) ?? 0) + 1);
       const variety = opponentStats.byPlayer.get(player.registrationId) ?? { uniqueOpponents: 0, repeatMeetings: 0 };
       const chosenPositions = [player.rank1Position, player.rank2Position, player.rank3Position].filter(Boolean).join(', ');
-      return { player, slots, counts, courtCounts, variety, chosenPositions };
+      const opponentGames = variety.uniqueOpponents + variety.repeatMeetings;
+      return { player, slots, counts, courtCounts, variety, opponentGames, chosenPositions };
     });
     const valueFor = (row: typeof rows[number], key: string): string | number => key === 'player' ? row.player.playerName
       : key === 'number' ? row.player.bibNumber ?? Number.MAX_SAFE_INTEGER
@@ -775,6 +738,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       : key === 'position2' ? row.counts.rank2
       : key === 'position3' ? row.counts.rank3
       : key === 'other' ? row.counts.other
+      : key === 'opponent-games' ? row.opponentGames
       : key === 'unique' ? row.variety.uniqueOpponents
       : key === 'repeat' ? row.variety.repeatMeetings
       : row.courtCounts.get(Number(key.replace('court', ''))) ?? 0;
@@ -790,14 +754,14 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     return (
       <section className="player-report" aria-labelledby="player-statistics-heading">
         <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Opponent meetings">A pairing appears when two players meet as opponents at least twice. Meetings shows the total number of games between them.</HelpTip></div>
-        <p>Other counts assignments outside a player's recorded choices. Unique opponents counts distinct players faced across the schedule. Repeat meetings counts games beyond the first meeting for each opposing player. Court columns show how often each player appeared on that court.</p>
+        <p>Other counts assignments outside a player's recorded choices. Opponent games totals every opposing-player encounter. For a full 14-player game, one player has seven opponent games. Unique opponents + Repeat meetings = Opponent games.</p>
         <p>Total repeat games beyond the first meeting: {opponentStats.repeatedPairs}.</p>
         <p className="player-report-scroll-note">Scroll horizontally to view all columns.</p>
         <div className="table-scroll" role="region" aria-label="Scrollable player statistics" tabIndex={0}>
           <table className="player-statistics-table">
             <caption>Player Statistics</caption>
-            <thead><tr>{sortableHeader('player', 'Player')}{sortableHeader('number', 'Number')}{sortableHeader('games', 'Games')}{sortableHeader('position1', 'Position 1')}{sortableHeader('position2', 'Position 2')}{sortableHeader('position3', 'Position 3')}{sortableHeader('other', 'Other')}{sortableHeader('unique', 'Unique opponents')}{sortableHeader('repeat', 'Repeat meetings')}{courtNumbers.map((court) => <Fragment key={court}>{sortableHeader(`court${court}`, `Court ${court}`)}</Fragment>)}</tr></thead>
-            <tbody>{sortedRows.map(({ player, slots, counts, courtCounts, variety, chosenPositions }) => <tr key={player.registrationId}><th scope="row">{player.playerName} <span className="player-chosen-positions">({chosenPositions})</span></th><td>{player.bibNumber ?? '—'}</td><td>{slots.length}</td><td>{counts.rank1}</td><td>{counts.rank2}</td><td>{counts.rank3}</td><td>{counts.other}</td><td>{variety.uniqueOpponents}</td><td>{variety.repeatMeetings}</td>{courtNumbers.map((court) => <td key={court}>{courtCounts.get(court) ?? 0}</td>)}</tr>)}</tbody>
+            <thead><tr>{sortableHeader('player', 'Player')}{sortableHeader('number', 'Number')}{sortableHeader('games', 'Games')}{sortableHeader('position1', 'Position 1')}{sortableHeader('position2', 'Position 2')}{sortableHeader('position3', 'Position 3')}{sortableHeader('other', 'Other')}{sortableHeader('opponent-games', 'Opponent games')}{sortableHeader('unique', 'Unique opponents')}{sortableHeader('repeat', 'Repeat meetings')}{courtNumbers.map((court) => <Fragment key={court}>{sortableHeader(`court${court}`, `Court ${court}`)}</Fragment>)}</tr></thead>
+            <tbody>{sortedRows.map(({ player, slots, counts, courtCounts, variety, opponentGames, chosenPositions }) => <tr key={player.registrationId}><th scope="row">{player.playerName} <span className="player-chosen-positions">({chosenPositions})</span></th><td data-label="Number" aria-label={`Number: ${player.bibNumber ?? '—'}`}>{player.bibNumber ?? '—'}</td><td data-label="Games" aria-label={`Games: ${slots.length}`}>{slots.length}</td><td data-label="Position 1" aria-label={`Position 1: ${counts.rank1}`}>{counts.rank1}</td><td data-label="Position 2" aria-label={`Position 2: ${counts.rank2}`}>{counts.rank2}</td><td data-label="Position 3" aria-label={`Position 3: ${counts.rank3}`}>{counts.rank3}</td><td data-label="Other" aria-label={`Other: ${counts.other}`}>{counts.other}</td><td data-label="Opponent games" aria-label={`Opponent games: ${opponentGames}`}>{opponentGames}</td><td data-label="Unique opponents" aria-label={`Unique opponents: ${variety.uniqueOpponents}`}>{variety.uniqueOpponents}</td><td data-label="Repeat meetings" aria-label={`Repeat meetings: ${variety.repeatMeetings}`}>{variety.repeatMeetings}</td>{courtNumbers.map((court) => <td data-label={`Court ${court}`} aria-label={`Court ${court}: ${courtCounts.get(court) ?? 0}`} key={court}>{courtCounts.get(court) ?? 0}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <section className="repeat-opponent-report" aria-labelledby="repeat-opponent-heading">
@@ -805,10 +769,10 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
           <p>Each row shows players who met as opponents more than once. Meetings is their total number of games against each other.</p>
           {repeatedPairings.length > 0 ? (
             <div className="table-scroll" role="region" aria-label="Scrollable repeated opponent pairings" tabIndex={0}>
-              <table>
+              <table className="repeat-opponent-table">
                 <caption>Repeated opponent pairings</caption>
                 <thead><tr><th scope="col">Player</th><th scope="col">Player Number</th><th scope="col">Opponent</th><th scope="col">Opponent Number</th><th scope="col">Meetings</th></tr></thead>
-                <tbody>{repeatedPairings.map((pair) => <tr key={`${pair.playerAId}:${pair.playerBId}`}><th scope="row">{pair.playerA.playerName}</th><td>{pair.playerA.bibNumber ?? '—'}</td><td>{pair.playerB.playerName}</td><td>{pair.playerB.bibNumber ?? '—'}</td><td>{pair.meetings}</td></tr>)}</tbody>
+                <tbody>{repeatedPairings.map((pair) => <tr key={`${pair.playerAId}:${pair.playerBId}`}><th scope="row">{pair.playerA.playerName}</th><td data-label="Player Number" aria-label={`Player Number: ${pair.playerA.bibNumber ?? '—'}`}>{pair.playerA.bibNumber ?? '—'}</td><td data-label="Opponent" aria-label={`Opponent: ${pair.playerB.playerName}`}>{pair.playerB.playerName}</td><td data-label="Opponent Number" aria-label={`Opponent Number: ${pair.playerB.bibNumber ?? '—'}`}>{pair.playerB.bibNumber ?? '—'}</td><td data-label="Meetings" aria-label={`Meetings: ${pair.meetings}`}>{pair.meetings}</td></tr>)}</tbody>
               </table>
             </div>
           ) : <p>No repeat opponent pairings in this plan.</p>}
@@ -844,7 +808,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   }
 
   const roundsToRender = !availablePlan || viewMode === 'statistics' || viewMode === 'reference' ? []
-    : viewMode === 'position' || editing ? [selectedRound]
+    : editing ? [selectedRound]
       : suffixEditing || teamViewRound === 'all' ? Array.from({ length: availablePlan.rounds }, (_, index) => index + 1)
         : [teamViewRound];
   const viewLabel = GAME_VIEWS.find((view) => view.id === viewMode)?.label ?? 'Full Game List';
@@ -931,14 +895,6 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                       }}
                     >
                       <option value="all">All rounds</option>
-                      {Array.from({ length: availablePlan.rounds }, (_, index) => <option key={index + 1} value={index + 1}>Round {index + 1}</option>)}
-                    </select>
-                  </label>
-                </div>
-              ) : viewMode === 'position' ? (
-                <div className="full-game-round-filter">
-                  <label className="full-game-round-filter-label" htmlFor="position-round">Round for position view
-                    <select id="position-round" aria-label="Round for position view" value={selectedRound} disabled={editing || suffixEditing} onChange={(changeEvent) => setSelectedRound(Number(changeEvent.target.value))}>
                       {Array.from({ length: availablePlan.rounds }, (_, index) => <option key={index + 1} value={index + 1}>Round {index + 1}</option>)}
                     </select>
                   </label>
@@ -1070,11 +1026,9 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                 </section>
               ) : null}
 
-              {viewMode === 'statistics' ? renderPlayerStatistics() : viewMode === 'reference' ? renderPlayerReference() : viewMode === 'position'
-                ? roundsToRender.map(renderPositionRound)
-                : roundsToRender.map(renderTeamRound)}
+              {viewMode === 'statistics' ? renderPlayerStatistics() : viewMode === 'reference' ? renderPlayerReference() : roundsToRender.map(renderTeamRound)}
 
-              {viewMode === 'team' || viewMode === 'position' ? <section className="game-resting-list" aria-labelledby="resting-players-heading" data-game-resting-drop-zone={editing && !stalePlan ? 'true' : undefined} data-drop-target={dropTarget === 'bench' ? 'true' : undefined}>
+              {viewMode === 'team' ? <section className="game-resting-list" aria-labelledby="resting-players-heading" data-game-resting-drop-zone={editing && !stalePlan ? 'true' : undefined} data-drop-target={dropTarget === 'bench' ? 'true' : undefined}>
                 <h2 id="resting-players-heading">Resting players</h2>
                 {editing ? <p>Drop a player here to leave them out of round {selectedRound}.</p> : null}
                 {restingPlayers.length ? <ul>{restingPlayers.map((player) => {

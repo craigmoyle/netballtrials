@@ -32,6 +32,18 @@ describe('measureOpponentVariety', () => {
     expect(result.repeatedPairings).toEqual([]);
   });
 
+  it('reconciles opponent games as unique opponents plus repeat meetings', () => {
+    const result = measureOpponentVariety([
+      ...game(1, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'm', 'n']),
+      ...game(2, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'm', 'o']),
+      ...game(3, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'o', 'p']),
+      ...game(4, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'm', 'n']),
+    ]);
+    const ada = result.byPlayer.get('a')!;
+    expect(ada).toEqual({ uniqueOpponents: 9, repeatMeetings: 19 });
+    expect(ada.uniqueOpponents + ada.repeatMeetings).toBe(28);
+  });
+
   it('does not report single-meeting opponent pairs as repeats', () => {
     const result = measureOpponentVariety(game(1, ['a', 'b'], ['c', 'd']));
     expect(result.repeatedPairings).toEqual([]);

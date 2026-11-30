@@ -705,6 +705,7 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   await expectAccessible(reviewPage);
   await openEventTool(reviewPage, 'Player Statistics');
   expect(await reviewPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await reviewPage.locator('.player-statistics-table tbody tr').first().evaluate((element) => getComputedStyle(element).display)).toBe('grid');
   await expectAccessible(reviewPage);
   await openEventTool(reviewPage, 'Player Reference');
   expect(await reviewPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -722,8 +723,8 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   await openEventTool(page, 'Player Statistics');
   const statistics = page.getByRole('table', { name: 'Player Statistics' });
   await expect(statistics.getByRole('columnheader', { name: 'Position 1' })).toBeVisible();
-  await statistics.getByRole('button', { name: 'Games' }).click();
-  await expect(statistics.getByRole('columnheader', { name: /Games/ })).toHaveAttribute('aria-sort', 'ascending');
+  await statistics.getByRole('button', { name: 'Games', exact: true }).click();
+  await expect(statistics.getByRole('columnheader', { name: 'Games', exact: true })).toHaveAttribute('aria-sort', 'ascending');
   await openEventTool(page, 'Player Reference');
   await expect(page.getByRole('button', { name: 'Print player reference / PDF' })).toBeVisible();
   const frozenPlayer = await page.locator('.player-reference-table tbody tr').first().locator('th').evaluate((element) => getComputedStyle(element).position);
@@ -775,6 +776,8 @@ test('Round handouts print one sheet per round and preview both orientations', a
   await expect(page.getByRole('heading', { name: 'Round handouts' })).toBeVisible();
   const sheets = page.locator('.round-print-sheet');
   await expect(sheets).toHaveCount(publishedRounds);
+  await expect(sheets.first().getByRole('heading', { name: 'Not playing this round' })).toBeVisible();
+  await expect(sheets.first().getByRole('region', { name: 'Not playing this round' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Landscape' })).toBeChecked();
   await page.screenshot({ path: testInfo.outputPath('round-handouts-landscape.png'), fullPage: true });
   await page.emulateMedia({ media: 'print' });

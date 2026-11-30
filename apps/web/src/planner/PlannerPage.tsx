@@ -197,6 +197,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
         <legend>Selector sheet position order</legend>
         <label><input type="radio" name="selector-position-order" value="MIRRORED" checked={selectorPositionOrder === 'MIRRORED'} disabled={busy} onChange={() => setSelectorPositionOrder('MIRRORED')} /> Team A GS–GK, Team B GK–GS (default)</label>
         <label><input type="radio" name="selector-position-order" value="REVERSED" checked={selectorPositionOrder === 'REVERSED'} disabled={busy} onChange={() => setSelectorPositionOrder('REVERSED')} /> Team A GK–GS, Team B GS–GK</label>
+        <label><input type="radio" name="selector-position-order" value="SAME" checked={selectorPositionOrder === 'SAME'} disabled={busy} onChange={() => setSelectorPositionOrder('SAME')} /> Both teams GS–GK</label>
       </fieldset>
       <p><button type="button" onClick={onGenerate} disabled={busy}>{busy ? 'Working...' : 'Generate draft'}</button></p>
       {plan?.status === 'DRAFT' ? <p><button type="button" onClick={onPublish} disabled={busy}>{busy ? 'Working...' : 'Publish revision'}</button></p> : null}

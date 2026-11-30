@@ -72,6 +72,8 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
           <style>{`@media print { @page { size: A4 ${orientation}; margin: 8mm; } }`}</style>
           {Array.from({ length: plan.rounds }, (_, index) => {
             const round = index + 1;
+            const playingIds = new Set(plan.slots.filter((slot) => slot.round === round).map((slot) => slot.registrationId));
+            const notPlaying = plan.players.filter((player) => player.active && !playingIds.has(player.registrationId));
             return (
               <article className="round-print-sheet" aria-labelledby={`round-sheet-title-${round}`} key={round}>
                 <header className="round-print-heading">
@@ -103,6 +105,10 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
                     );
                   })}
                 </div>
+                <section className="round-print-not-playing" aria-labelledby={`round-${round}-not-playing`}>
+                  <h3 id={`round-${round}-not-playing`}>Not playing this round</h3>
+                  {notPlaying.length ? <ul>{notPlaying.map((player) => <li key={player.registrationId}>{player.playerName} <span>Number {player.bibNumber ?? '—'}</span></li>)}</ul> : <p>Everyone is scheduled this round.</p>}
+                </section>
               </article>
             );
           })}

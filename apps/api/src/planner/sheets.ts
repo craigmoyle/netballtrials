@@ -39,9 +39,9 @@ function renderTeam(input: SheetInput, team: 0 | 1, players: Map<string, RoundPl
   const color = colorFor(input.courtColors, input.court, team);
   const colorName = color?.name ?? 'Color not assigned';
   const slots = new Map(input.slots.filter((slot) => slot.team === team).map((slot) => [slot.position, slot]));
-  const positions = input.selectorPositionOrder === 'MIRRORED'
-    ? (team === 0 ? COURT_POSITIONS : [...COURT_POSITIONS].reverse())
-    : (team === 0 ? [...COURT_POSITIONS].reverse() : COURT_POSITIONS);
+  const reverse = input.selectorPositionOrder === 'REVERSED' && team === 0
+    || input.selectorPositionOrder === 'MIRRORED' && team === 1;
+  const positions = reverse ? [...COURT_POSITIONS].reverse() : COURT_POSITIONS;
   const rows = positions.map((position) => {
     const slot = slots.get(position);
     const player = slot ? players.get(slot.registrationId) : undefined;
