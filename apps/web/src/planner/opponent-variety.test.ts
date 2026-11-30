@@ -2,50 +2,52 @@ import { describe, expect, it } from 'vitest';
 import type { RoundSlotDTO } from '@netball-trials/types';
 import { measureOpponentVariety } from './opponent-variety';
 
-function game(round: number, team0: string[], team1: string[]): RoundSlotDTO[] {
+function matchup(round: number, position: 'GS' | 'GA' | 'WA' | 'C' | 'WD' | 'GD' | 'GK', team0: string, team1: string, opponentPosition = position): RoundSlotDTO[] {
+  const opposing = { GS: 'GK', GA: 'GD', WA: 'WD', C: 'C', WD: 'WA', GD: 'GA', GK: 'GS' } as const;
   return [
-    ...team0.map((registrationId, index) => ({ id: `${round}-a-${index}`, round, court: 1, position: 'GS' as const, team: 0, registrationId, playerName: registrationId, bibNumber: index + 1 })),
-    ...team1.map((registrationId, index) => ({ id: `${round}-b-${index}`, round, court: 1, position: 'GA' as const, team: 1, registrationId, playerName: registrationId, bibNumber: index + 10 })),
+    { id: `${round}-0`, round, court: 1, position, team: 0, registrationId: team0, playerName: team0, bibNumber: 1 },
+    { id: `${round}-1`, round, court: 1, position: opponentPosition === position ? opposing[position] : opponentPosition, team: 1, registrationId: team1, playerName: team1, bibNumber: 2 },
   ];
 }
 
 describe('measureOpponentVariety', () => {
-  it('lists only opponent pairs that meet more than once and includes their total meetings', () => {
+  it('counts only the direct opposing position', () => {
     const result = measureOpponentVariety([
-      ...game(1, ['a', 'b'], ['c', 'd']),
-      ...game(2, ['a', 'b'], ['c', 'd']),
-      ...game(3, ['a', 'b'], ['e', 'f']),
+      ...matchup(1, 'WA', 'ada', 'keeper'),
+      { id: 'other-team-player', round: 1, court: 1, position: 'GS', team: 1, registrationId: 'other', playerName: 'other', bibNumber: 3 },
     ]);
-    expect(result.byPlayer.get('a')).toEqual({ uniqueOpponents: 4, repeatMeetings: 2 });
-    expect(result.repeatedPairings).toEqual([
-      { playerAId: 'a', playerBId: 'c', meetings: 2 },
-      { playerAId: 'a', playerBId: 'd', meetings: 2 },
-      { playerAId: 'b', playerBId: 'c', meetings: 2 },
-      { playerAId: 'b', playerBId: 'd', meetings: 2 },
-    ]);
+    expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
+    expect(result.byPlayer.get('other')).toBeUndefined();
   });
 
-  it('counts a player pair no more than once in the same game', () => {
-    const slots = game(1, ['a', 'a'], ['b', 'b']);
-    const result = measureOpponentVariety(slots);
-    expect(result.byPlayer.get('a')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
-    expect(result.repeatedPairings).toEqual([]);
-  });
-
-  it('reconciles opponent games as unique opponents plus repeat meetings', () => {
+  it('uses GS-GK, GA-GD and WA-WD pairings', () => {
     const result = measureOpponentVariety([
-      ...game(1, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'm', 'n']),
-      ...game(2, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'm', 'o']),
-      ...game(3, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'o', 'p']),
-      ...game(4, ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['h', 'i', 'j', 'k', 'l', 'm', 'n']),
+      ...matchup(1, 'GS', 'a', 'b'),
+      ...matchup(2, 'GA', 'a', 'c'),
+      ...matchup(3, 'WA', 'a', 'd'),
+      ...matchup(4, 'C', 'a', 'a-opponent'),
     ]);
-    const ada = result.byPlayer.get('a')!;
-    expect(ada).toEqual({ uniqueOpponents: 9, repeatMeetings: 19 });
-    expect(ada.uniqueOpponents + ada.repeatMeetings).toBe(28);
+    expect(result.byPlayer.get('a')).toEqual({ uniqueOpponents: 4, repeatMeetings: 0 });
   });
 
-  it('does not report single-meeting opponent pairs as repeats', () => {
-    const result = measureOpponentVariety(game(1, ['a', 'b'], ['c', 'd']));
+  it('lists repeated direct matchups and reconciles games as unique plus repeats', () => {
+    const result = measureOpponentVariety([
+      ...matchup(1, 'C', 'ada', 'b'),
+      ...matchup(2, 'C', 'ada', 'c'),
+      ...matchup(3, 'C', 'ada', 'b'),
+      ...matchup(4, 'C', 'ada', 'b'),
+    ]);
+    expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 2, repeatMeetings: 2 });
+    expect(result.byPlayer.get('ada')!.uniqueOpponents + result.byPlayer.get('ada')!.repeatMeetings).toBe(4);
+    expect(result.repeatedPairs).toBe(2);
+    expect(result.repeatedPairings).toEqual([{ playerAId: 'ada', playerBId: 'b', meetings: 3 }]);
+  });
+
+  it('does not report unfilled direct-opponent seats', () => {
+    const result = measureOpponentVariety([
+      { id: 'solo', round: 1, court: 1, position: 'GS', team: 0, registrationId: 'a', playerName: 'a', bibNumber: 1 },
+    ]);
+    expect(result.byPlayer.has('a')).toBe(false);
     expect(result.repeatedPairings).toEqual([]);
   });
 });

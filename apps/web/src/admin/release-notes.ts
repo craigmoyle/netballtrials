@@ -12,7 +12,7 @@ export const releaseNotes: ReleaseNote[] = [
       'Selector sheets support mirrored GS–GK / GK–GS, reverse or GS–GK on both sides, and bib colors retain their printed swatches and written names.',
       'Player Statistics labels Position 1/2/3, shows chosen positions beside each player, supports sorting on every column and clarifies repeat-opponent counts.',
       'Player Reference keeps Player and Number visible while scrolling and can be printed or saved to PDF. Round handouts list players not playing in each round.',
-      'Player Statistics uses readable phone layouts and shows Opponent games so Unique opponents + Repeat meetings can be checked. Redundant Position View was removed.',
+      'Player Statistics measures direct position opponents only (GS–GK, GA–GD, WA–WD, C–C), so a four-game player has at most four opponent games. Redundant Position View was removed.',
       'The Club Admin menu now includes an audit log across retained events with an event filter.',
     ],
   },
