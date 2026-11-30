@@ -39,7 +39,7 @@ for (const [count, courts, windowMinutes] of [[56, 4, 38], [60, 4, 48], [84, 6, 
 }
 
 const mixed = inputFor(100, 6, true);
-const WORKER_LIMIT_MS = Number(process.env.PLANNER_WORKER_BENCHMARK_LIMIT_MS ?? 15_000);
+const WORKER_LIMIT_MS = Number(process.env.PLANNER_WORKER_BENCHMARK_LIMIT_MS ?? 100);
 if (!Number.isFinite(WORKER_LIMIT_MS) || WORKER_LIMIT_MS <= 0) throw new Error('PLANNER_WORKER_BENCHMARK_LIMIT_MS must be a positive number');
 for (const mode of ['mixed-sync', 'mixed-worker']) {
   let ticks = 0;
