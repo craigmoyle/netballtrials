@@ -406,7 +406,7 @@ describe('FullGameListPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'View revision 1' }));
     await screen.findByText('Viewing revision 1 — read-only');
 
-    const resting = within(screen.getByRole('region', { name: 'Resting players' }));
+    const resting = within(screen.getByRole('region', { name: 'Not playing / resting players' }));
     expect(resting.getByText('Unnumbered Player').closest('li')).toHaveTextContent('Unnumbered Player Number —');
     expect(resting.queryByText('Number 0')).not.toBeInTheDocument();
   });
@@ -476,7 +476,7 @@ describe('FullGameListPage', () => {
     makeMove('late-player', '1:1:GS:0');
 
     expect(screen.getByText('Late Arrival')).toBeInTheDocument();
-    expect(screen.getByText('Resting players')).toBeInTheDocument();
+    expect(screen.getByText('Not playing / resting players')).toBeInTheDocument();
     expect(client.saveManualRound).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel changes' }));
     expect(within(screen.getByRole('table', { name: 'Round 1, Court 1, Team A' })).queryByText('Late Arrival')).not.toBeInTheDocument();
@@ -526,6 +526,26 @@ describe('FullGameListPage', () => {
     expect(client.saveManualRound).not.toHaveBeenCalled();
   });
 
+  it('supports dropping an assigned player into the not-playing zone', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Full Game List' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
+    const source = screen.getByRole('button', { name: 'Move Player 1, Number 1' });
+    const zone = screen.getByRole('region', { name: 'Not playing in round 1' });
+    const original = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn(() => zone) });
+    try {
+      fireEvent.pointerDown(source, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 10, clientY: 10 });
+      fireEvent.pointerMove(source, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 20 });
+      expect(zone).toHaveAttribute('data-drop-target', 'true');
+      fireEvent.pointerUp(source, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 20 });
+    } finally {
+      if (original) Object.defineProperty(document, 'elementFromPoint', original);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+    }
+    expect(screen.getByRole('row', { name: /GS.*replacement needed/i })).toBeInTheDocument();
+  });
+
   it('supports dropping an assigned player onto a resting player to substitute them', async () => {
     const lateArrival: GamePlayerDTO = {
       registrationId: 'late-player', playerName: 'Late Arrival', bibNumber: 99, rank1Position: 'GS',
@@ -550,7 +570,7 @@ describe('FullGameListPage', () => {
     const teamA = screen.getByRole('table', { name: 'Round 1, Court 1, Team A' });
     expect(within(teamA).getByText('Late Arrival')).toBeInTheDocument();
     expect(within(teamA).queryByText('Player 1')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Resting players' })).getByText('Player 1')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Not playing / resting players' })).getByText('Player 1')).toBeInTheDocument();
   });
 
   it('lets an assigned player rest for the round, then fills the vacancy from resting players', async () => {
@@ -563,9 +583,10 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
     const table = screen.getByRole('table', { name: 'Round 1, Court 1, Team A' });
     const source = within(table).getByRole('button', { name: 'Move Player 1, Number 1' });
-    const restingZone = screen.getByRole('region', { name: 'Resting players' });
+    const restingZone = screen.getByRole('region', { name: 'Not playing / resting players' });
+    const benchZone = screen.getByRole('region', { name: 'Not playing in round 1' });
     const original = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
-    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn(() => restingZone) });
+    Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: vi.fn(() => benchZone) });
     try {
       fireEvent.pointerDown(source, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 10, clientY: 10 });
       fireEvent.pointerMove(source, { pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 20 });

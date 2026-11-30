@@ -424,7 +424,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     if (slot?.dataset.gameSlotKey) return `slot:${slot.dataset.gameSlotKey}`;
     const resting = target?.closest<HTMLElement>('[data-game-resting-id]');
     if (resting?.dataset.gameRestingId) return `resting:${resting.dataset.gameRestingId}`;
-    return target?.closest<HTMLElement>('[data-game-resting-drop-zone]') ? 'bench' : null;
+    return target?.closest<HTMLElement>('[data-game-bench-drop-zone]') ? 'bench' : null;
   }
 
   function selectPlayerForMove(registrationId: string) {
@@ -1027,9 +1027,15 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
 
               {viewMode === 'statistics' ? renderPlayerStatistics() : viewMode === 'reference' ? renderPlayerReference() : roundsToRender.map(renderTeamRound)}
 
-              {viewMode === 'team' ? <section className="game-resting-list" aria-labelledby="resting-players-heading" data-game-resting-drop-zone={editing && !stalePlan ? 'true' : undefined} data-drop-target={dropTarget === 'bench' ? 'true' : undefined}>
-                <h2 id="resting-players-heading">Resting players</h2>
-                {editing ? <p>Drop a player here to leave them out of round {selectedRound}.</p> : null}
+              {viewMode === 'team' ? <section className="game-resting-list" aria-labelledby="resting-players-heading">
+                <h2 id="resting-players-heading">Not playing / resting players</h2>
+                {editing ? <>
+                  <p>Drag onto a named resting player to swap, or onto the zone below to make this player not play.</p>
+                  <div className="game-not-playing-zone" data-game-bench-drop-zone="true" data-drop-target={dropTarget === 'bench' ? 'true' : undefined} role="region" aria-label={`Not playing in round ${selectedRound}`}>
+                    <strong>Not playing in round {selectedRound}</strong>
+                    <span>Drop here to mark the player not playing; the open position still needs a replacement before saving.</span>
+                  </div>
+                </> : null}
                 {restingPlayers.length ? <ul>{restingPlayers.map((player) => {
                   const wasAssigned = editing && originalRoundPlayerIds.has(player.registrationId);
                   return (
