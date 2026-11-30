@@ -36,6 +36,7 @@ const SiteCommunicationsPage = lazy(() => import('./admin/SiteCommunicationsPage
 const SettingsPage = lazy(() => import('./admin/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const RegistrationOverviewPage = lazy(() => import('./admin/RegistrationOverviewPage').then((module) => ({ default: module.RegistrationOverviewPage })));
 const AdminHelpPage = lazy(() => import('./admin/AdminHelpPage').then((module) => ({ default: module.AdminHelpPage })));
+const AuditLogPage = lazy(() => import('./admin/AuditLogPage').then((module) => ({ default: module.AuditLogPage })));
 const PublicHomePage = lazy(() => import('./routes/PublicHomePage').then((module) => ({ default: module.PublicHomePage })));
 const ParentAccessPage = lazy(() => import('./routes/ParentAccessPage').then((module) => ({ default: module.ParentAccessPage })));
 
@@ -62,6 +63,7 @@ const TITLES: Array<[RegExp, string]> = [
   [/^\/admin\/communications$/, 'Communications'],
   [/^\/admin\/registrations$/, 'Registration overview'],
   [/^\/admin\/help$/, 'Admin help'],
+  [/^\/admin\/audit-log$/, 'Club audit log'],
   [/^\/admin\/settings$/, 'Settings'],
   [/^\/admin\/associations$/, 'Member associations'],
   [/^\/admin\/bib-colors$/, 'Bib colors'],
@@ -306,6 +308,7 @@ export function App() {
         <Route path="communications" element={<SiteCommunicationsPage client={client} />} />
         <Route path="registrations" element={<RegistrationOverviewPage client={client} />} />
         <Route path="help" element={<AdminHelpPage />} />
+        <Route path="audit-log" element={<AuditLogPage client={client} />} />
         <Route path="settings" element={<SettingsPage client={client} />} />
         <Route path="associations" element={<AssociationsPage client={client} />} />
         <Route path="bib-colors" element={<BibColorsPage client={client} />} />

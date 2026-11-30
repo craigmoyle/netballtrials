@@ -1,0 +1,2 @@
+ALTER TABLE "RoundPlan"
+  ADD COLUMN "selectorPositionOrder" TEXT NOT NULL DEFAULT 'MIRRORED';

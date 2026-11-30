@@ -31,6 +31,7 @@ function selectorInput(options: { courts?: number; rounds?: number; eventName?: 
     slots: generated.plan.slots,
     players,
     courtColors: colors,
+    selectorPositionOrder: 'MIRRORED' as const,
   };
 }
 
@@ -55,8 +56,17 @@ describe('renderSelectorSheets', () => {
     expect(html).toContain('.selector-print th:nth-child(4) { width: 17mm; }');
     expect(html).toContain('height: 17mm;');
     expect(html).toContain('font-size: 12px;');
+    expect(html).toContain('print-color-adjust: exact');
+    expect(html).toContain('Bib color: White');
     expect(html).toContain('.sheet:not(:last-child)');
     expect(html).not.toContain('.sheet { page-break-after: always; }');
+  });
+
+  it('mirrors position order so Team A and Team B align by row', () => {
+    const mirrored = renderSelectorSheets(selectorInput());
+    expect(mirrored.indexOf('<th scope="row">GS</th>')).toBeLessThan(mirrored.indexOf('<th scope="row">GK</th>'));
+    const reversed = renderSelectorSheets({ ...selectorInput(), selectorPositionOrder: 'REVERSED' });
+    expect(reversed.indexOf('<th scope="row">GK</th>')).toBeLessThan(reversed.indexOf('<th scope="row">GS</th>'));
   });
 
   it('escapes event, player and color names and rejects unsafe swatch values', () => {

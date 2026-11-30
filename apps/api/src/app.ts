@@ -34,6 +34,7 @@ import { IntegrationSettings } from './integrations/settings';
 import type { IntegrationCredentials } from './integrations/infisical';
 import { registerIntegrationRoutes } from './integrations/routes';
 import { requireAdmin } from './auth/guard';
+import { registerAuditRoutes } from './audit/routes';
 
 export type AppDeps = {
   prisma: PrismaClient;
@@ -301,6 +302,7 @@ export function createApp(overrides: Partial<AppDeps> = {}, options: AppOptions 
   registerSiteAssociationRoutes(app, deps);
   registerPlayerHistoryRoutes(app, deps);
   registerRosterRoutes(app, deps);
+  registerAuditRoutes(app, deps);
   registerParentAccessRoutes(app, deps);
 
   return app;

@@ -306,6 +306,7 @@ async function createPublishedRevision(
       rank1Min: source.rank1Min,
       rank2Min: source.rank2Min,
       rank3Min: source.rank3Min,
+      selectorPositionOrder: source.selectorPositionOrder,
       eventName: source.eventName,
       eventDate: source.eventDate,
       venue: source.venue,

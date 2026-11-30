@@ -8,6 +8,7 @@ const areaLinks = [
   { label: 'Registrations', path: '/admin/registrations' },
   { label: 'Communications', path: '/admin/communications' },
   { label: 'Player history', path: '/admin/player-history' },
+  { label: 'Club audit log', path: '/admin/audit-log' },
 ];
 
 const setupLinks = [

@@ -202,6 +202,8 @@ export interface AuditEventDTO {
   afterState: unknown | null;
   metadata: unknown | null;
   createdAt: string;
+  actorEmail?: string | null;
+  eventName?: string;
 }
 
 export interface TicketDTO {
@@ -280,6 +282,8 @@ export interface ManualSuffixInputDTO {
   overrideWarnings: boolean;
 }
 
+export type SelectorPositionOrder = 'MIRRORED' | 'REVERSED';
+
 export interface RoundPlanDTO {
   id: string;
   eventId: string;
@@ -296,6 +300,7 @@ export interface RoundPlanDTO {
   rank1Min: number;
   rank2Min: number;
   rank3Min: number;
+  selectorPositionOrder?: SelectorPositionOrder;
   eventName: string;
   eventDate: string;
   venue: string;

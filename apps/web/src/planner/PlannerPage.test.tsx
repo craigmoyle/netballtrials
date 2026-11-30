@@ -47,7 +47,9 @@ describe('PlannerPage', () => {
     expect(screen.getByText(/minimum round lower bound: 2/i)).toBeInTheDocument();
     expect(screen.getByText(/18 minutes.*180-minute window/i)).toBeInTheDocument();
     expect(screen.getByText(/2 courts.*8-minute games.*rank minimums 1\/0\/0.*playing window 09:00–12:00/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Team A GK–GS/ }));
     fireEvent.click(screen.getByRole('button', { name: /generate draft/i }));
+    expect(client.generatePlan).toHaveBeenCalledWith('e1', 'REVERSED');
     expect(await screen.findByRole('alert')).toHaveTextContent(/cannot fill 2 courts/i);
     expect(screen.getByText(/adjust event settings or the checked-in roster/i)).toBeInTheDocument();
   });
@@ -151,7 +153,7 @@ describe('PlannerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: action === 'publish' ? 'Publish revision' : 'Regenerate suffix' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/newer revision/i);
     if (action === 'publish') expect(client.publishPlan).toHaveBeenCalledWith('e1', 'displayed-draft');
-    else expect(client.regeneratePlan).toHaveBeenCalledWith('e1', 1, 'displayed-published');
+    else expect(client.regeneratePlan).toHaveBeenCalledWith('e1', 1, 'displayed-published', undefined, 'MIRRORED');
     expect(screen.getByText('Draft revision 3 · 2 rounds')).toBeInTheDocument();
     expect(client.getPlan).toHaveBeenCalledTimes(1);
     expect(client.getPublishedPlan).toHaveBeenCalledTimes(1);
@@ -175,7 +177,7 @@ describe('PlannerPage', () => {
     expect(screen.getByText('Draft revision 2 · 2 rounds')).toBeInTheDocument();
     expect(screen.getByText('Active published revision 2 · 2 rounds')).toBeInTheDocument();
     if (action === 'publish') expect(client.publishPlan).toHaveBeenCalledWith('e1', 'plan-1');
-    else expect(client.regeneratePlan).toHaveBeenCalledWith('e1', 1, 'published-1');
+    else expect(client.regeneratePlan).toHaveBeenCalledWith('e1', 1, 'published-1', undefined, 'MIRRORED');
     expect(client.getPlan).toHaveBeenCalledTimes(1);
   });
 

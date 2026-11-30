@@ -27,7 +27,9 @@ export function AdminHelpPage() {
         <h2 id="planning-help-heading">Planning and printing</h2>
         <p>Only checked-in players are available to the planner. Generate a draft, review its warnings and preview, then publish it to make it the active schedule.</p>
         <p><Link to="/admin/events">Open event planning tools</Link></p>
-        <p>Player Statistics shows games, ranked-position assignments and appearances on each court. Repeated opponent pairings list the two players and how many games they faced each other. Player Reference shows each player’s court and position by round.</p>
+        <p>Choose the selector-sheet position order when generating a draft. The default mirrors GS–GK down Team A and GK–GS down Team B so opponents line up; the reverse order is also available.</p>
+        <p>Player Statistics shows Position 1/2/3 assignments and chosen positions beside each player, with sortable columns. Unique opponents counts distinct players faced; Repeat meetings counts extra games beyond the first meeting. Player Reference keeps Player and Number visible while scrolling and has a dedicated print/PDF view.</p>
+        <p><Link to="/admin/audit-log">Open Club audit log</Link> to review attributable changes across retained events. Filter by event to trace Admin, registration, payment review, communication and planner actions.</p>
         <p>Use <strong>Round handouts</strong> for one complete round per printed sheet so players can find their court, position and team. Choose portrait or landscape to fit your court count. Selector sheets are different: they are for selectors and print one court per page.</p>
       </section>
 

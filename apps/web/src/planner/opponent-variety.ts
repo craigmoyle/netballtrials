@@ -12,8 +12,10 @@ export function measureOpponentVariety(slots: RoundSlotDTO[]) {
   const pairMeetings = new Map<string, { playerAId: string; playerBId: string; meetings: number }>();
   const meetingsByPlayer = new Map<string, Map<string, number>>();
   for (const { team0, team1 } of games.values()) {
-    for (const playerId of team0) {
-      for (const opponentId of team1) {
+    const players0 = [...new Set(team0)];
+    const players1 = [...new Set(team1)];
+    for (const playerId of players0) {
+      for (const opponentId of players1) {
         const [playerAId, playerBId] = playerId < opponentId ? [playerId, opponentId] : [opponentId, playerId];
         const pairKey = JSON.stringify([playerAId, playerBId]);
         const pair = pairMeetings.get(pairKey);

@@ -376,6 +376,11 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   const invitedAdminVerify = await request.post(`${API_ORIGIN}/api/auth/verify`, { data: { token: invitedAdminToken } });
   expect(invitedAdminVerify.status()).toBe(200);
   await expectAccessible(page);
+  await adminNav.getByRole('link', { name: 'Club audit log', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Club audit log' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Event' })).toHaveValue('');
+  await expect(page.getByRole('table', { name: 'Most recent attributable Admin and system actions' })).toBeVisible();
+  await expectAccessible(page);
   await adminNav.getByRole('link', { name: 'Events', exact: true }).click();
   await page.getByRole('link', { name: 'E2E 15/U Ladies' }).click();
   await expect(page.getByLabel('Arrival time')).toHaveValue('08:30');
@@ -663,7 +668,7 @@ test('Admin can edit automatic email copy while the fixed reminder lead time sta
   await expectAccessible(page);
 });
 
-test('Full Game List supports the 390px viewport and accessible round editing', async ({ page, request }) => {
+test('Full Game List supports the 390px viewport and accessible round editing', async ({ page, request }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, request);
   await page.getByRole('link', { name: 'E2E 15/U Ladies' }).click();
@@ -698,6 +703,14 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   expect(await reviewPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await reviewPage.screenshot({ path: `${reviewDirectory}/editor-mobile.png`, fullPage: true });
   await expectAccessible(reviewPage);
+  await openEventTool(reviewPage, 'Player Statistics');
+  expect(await reviewPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expectAccessible(reviewPage);
+  await openEventTool(reviewPage, 'Player Reference');
+  expect(await reviewPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const mobileReferenceSticky = await reviewPage.locator('.player-reference-table tbody tr').first().locator('th').evaluate((element) => getComputedStyle(element).position);
+  expect(mobileReferenceSticky).toBe('sticky');
+  await expectAccessible(reviewPage);
   await reviewPage.close();
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -705,6 +718,21 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
   await page.screenshot({ path: `${reviewDirectory}/desktop.png`, fullPage: true });
   await expectAccessible(page);
+
+  await openEventTool(page, 'Player Statistics');
+  const statistics = page.getByRole('table', { name: 'Player Statistics' });
+  await expect(statistics.getByRole('columnheader', { name: 'Position 1' })).toBeVisible();
+  await statistics.getByRole('button', { name: 'Games' }).click();
+  await expect(statistics.getByRole('columnheader', { name: /Games/ })).toHaveAttribute('aria-sort', 'ascending');
+  await openEventTool(page, 'Player Reference');
+  await expect(page.getByRole('button', { name: 'Print player reference / PDF' })).toBeVisible();
+  const frozenPlayer = await page.locator('.player-reference-table tbody tr').first().locator('th').evaluate((element) => getComputedStyle(element).position);
+  expect(frozenPlayer).toBe('sticky');
+  await page.emulateMedia({ media: 'print' });
+  const referencePdf = await page.pdf({ path: testInfo.outputPath('player-reference.pdf'), preferCSSPageSize: true, printBackground: true });
+  expect(referencePdf.length).toBeGreaterThan(1000);
+  await page.emulateMedia({ media: 'screen' });
+  await openEventTool(page, 'Full Game List');
 
   const publishedBefore = await adminGet(page, request, `${API_ORIGIN}/api/admin/events/${fixtures.mainEventId}/plan?published=true`).then((response) => response.json());
   const leavers = publishedBefore.players.filter((player: { active: boolean; registrationId: string }) =>
@@ -1070,6 +1098,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   await expectAccessible(page);
 
   await page.emulateMedia({ media: 'print' });
+  expect(await page.locator('.selector-print__color-swatch').first().evaluate((element) => getComputedStyle(element).printColorAdjust)).toBe('exact');
   expect(await page.locator('.app-header').evaluate((element) => getComputedStyle(element).visibility)).toBe('hidden');
   expect(await page.locator('.sheets-page > header').evaluate((element) => getComputedStyle(element).display)).toBe('none');
   const selectorPdf = await page.pdf({ path: '/tmp/netball-e2e-selector-sheets.pdf', preferCSSPageSize: true, printBackground: true, displayHeaderFooter: false });

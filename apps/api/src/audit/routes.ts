@@ -1,0 +1,38 @@
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { AppDeps } from '../app';
+import { requireAdmin } from '../auth/guard';
+
+export function registerAuditRoutes(app: FastifyInstance, deps: AppDeps): void {
+  app.get('/api/admin/audit-log', { preHandler: requireAdmin(deps) }, async (req, reply) => {
+    const parsed = z.object({ eventId: z.string().min(1).optional(), limit: z.coerce.number().int().min(1).max(500).default(250) }).strict().safeParse(req.query ?? {});
+    if (!parsed.success) return reply.code(400).send({ error: 'validation_failed' });
+    const events = await deps.prisma.event.findMany({ select: { id: true, name: true }, orderBy: [{ competitionYear: 'desc' }, { eventDate: 'desc' }, { name: 'asc' }] });
+    const eventNames = new Map(events.map((event) => [event.id, event.name]));
+    const records = await deps.prisma.auditEvent.findMany({
+      where: parsed.data.eventId ? { eventId: parsed.data.eventId } : undefined,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: parsed.data.limit,
+    });
+    return {
+      events,
+      records: records.map((record) => ({
+        id: record.id,
+        eventId: record.eventId,
+        eventName: record.eventId ? eventNames.get(record.eventId) ?? 'Former event' : 'Club administration',
+        registrationId: record.registrationId,
+        actorType: record.actorType,
+        actorUserId: record.actorUserId,
+        actorEmail: record.actorEmailSnapshot,
+        action: record.action,
+        entityType: record.entityType,
+        entityId: record.entityId,
+        reason: record.reason,
+        beforeState: null,
+        afterState: null,
+        metadata: null,
+        createdAt: record.createdAt.toISOString(),
+      })),
+    };
+  });
+}

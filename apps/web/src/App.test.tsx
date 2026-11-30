@@ -12,6 +12,7 @@ const apiMocks = vi.hoisted(() => ({
   removeStaff: vi.fn(),
   logout: vi.fn(),
   listEvents: vi.fn(),
+  listAuditLog: vi.fn(),
   getRegistrationOverview: vi.fn(),
   listAssociations: vi.fn(),
   getIntegrationSettings: vi.fn(),
@@ -350,6 +351,15 @@ describe('App route boundaries', () => {
     const adminNav = screen.getByRole('navigation', { name: 'Administration' });
     expect(within(adminNav).getByRole('link', { name: 'Help' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(document.title).toBe('Admin help | Chisholm Netball Trials'));
+  });
+
+  it('opens the Club audit log from global Admin navigation', async () => {
+    apiMocks.me.mockResolvedValue({ user: { id: 'admin-1', email: 'admin@example.com' } });
+    apiMocks.listAuditLog.mockResolvedValue({ events: [], records: [] });
+    renderApp('/admin/events');
+    const nav = await screen.findByRole('navigation', { name: 'Administration' });
+    fireEvent.click(within(nav).getByRole('link', { name: 'Club audit log' }));
+    expect(await screen.findByRole('heading', { name: 'Club audit log' })).toBeInTheDocument();
   });
 
   it('loads the all-open-events registration overview for an Admin', async () => {
