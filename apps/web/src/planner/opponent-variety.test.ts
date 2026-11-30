@@ -30,16 +30,15 @@ describe('measureOpponentVariety', () => {
     expect(result.byPlayer.get('a')).toEqual({ uniqueOpponents: 4, repeatMeetings: 0 });
   });
 
-  it('lists repeated direct matchups and reconciles games as unique plus repeats', () => {
+  it('counts how many direct opponents were faced repeatedly', () => {
     const result = measureOpponentVariety([
       ...matchup(1, 'C', 'ada', 'b'),
       ...matchup(2, 'C', 'ada', 'c'),
       ...matchup(3, 'C', 'ada', 'b'),
       ...matchup(4, 'C', 'ada', 'b'),
     ]);
-    expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 2, repeatMeetings: 2 });
-    expect(result.byPlayer.get('ada')!.uniqueOpponents + result.byPlayer.get('ada')!.repeatMeetings).toBe(4);
-    expect(result.repeatedPairs).toBe(2);
+    expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 2, repeatMeetings: 1 });
+    expect(result.repeatedPairs).toBe(1);
     expect(result.repeatedPairings).toEqual([{ playerAId: 'ada', playerBId: 'b', meetings: 3 }]);
   });
 

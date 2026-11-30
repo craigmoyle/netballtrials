@@ -728,8 +728,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       for (const slot of slots) courtCounts.set(slot.court, (courtCounts.get(slot.court) ?? 0) + 1);
       const variety = opponentStats.byPlayer.get(player.registrationId) ?? { uniqueOpponents: 0, repeatMeetings: 0 };
       const chosenPositions = [player.rank1Position, player.rank2Position, player.rank3Position].filter(Boolean).join(', ');
-      const opponentGames = variety.uniqueOpponents + variety.repeatMeetings;
-      return { player, slots, counts, courtCounts, variety, opponentGames, chosenPositions };
+      return { player, slots, counts, courtCounts, variety, chosenPositions };
     });
     const valueFor = (row: typeof rows[number], key: string): string | number => key === 'player' ? row.player.playerName
       : key === 'number' ? row.player.bibNumber ?? Number.MAX_SAFE_INTEGER
@@ -738,7 +737,6 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       : key === 'position2' ? row.counts.rank2
       : key === 'position3' ? row.counts.rank3
       : key === 'other' ? row.counts.other
-      : key === 'opponent-games' ? row.opponentGames
       : key === 'unique' ? row.variety.uniqueOpponents
       : key === 'repeat' ? row.variety.repeatMeetings
       : row.courtCounts.get(Number(key.replace('court', ''))) ?? 0;
@@ -754,14 +752,14 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     return (
       <section className="player-report" aria-labelledby="player-statistics-heading">
         <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Direct opponent meetings">The direct opponent is the corresponding opposing position: GS–GK, GA–GD, WA–WD or C–C. Other opposing-team players do not count.</HelpTip></div>
-        <p>Other counts assignments outside a player's recorded choices. Opponent games counts direct position matchups only: GS–GK, GA–GD, WA–WD or C–C. A player has at most one direct opponent per game. Unique opponents + Repeat meetings = Opponent games.</p>
-        <p>Total repeat games beyond the first meeting: {opponentStats.repeatedPairs}.</p>
+        <p>Other counts assignments outside a player's recorded choices. Direct opponents are GS–GK, GA–GD, WA–WD or C–C. Unique opponents counts distinct direct opponents; Repeat meetings counts how many of those opponents were faced more than once.</p>
+        <p>Total repeated direct-opponent pairings: {opponentStats.repeatedPairs}.</p>
         <p className="player-report-scroll-note">Scroll horizontally to view all columns.</p>
         <div className="table-scroll" role="region" aria-label="Scrollable player statistics" tabIndex={0}>
           <table className="player-statistics-table">
             <caption>Player Statistics</caption>
-            <thead><tr>{sortableHeader('player', 'Player')}{sortableHeader('number', 'Number')}{sortableHeader('games', 'Games')}{sortableHeader('position1', 'Position 1')}{sortableHeader('position2', 'Position 2')}{sortableHeader('position3', 'Position 3')}{sortableHeader('other', 'Other')}{sortableHeader('opponent-games', 'Opponent games')}{sortableHeader('unique', 'Unique opponents')}{sortableHeader('repeat', 'Repeat meetings')}{courtNumbers.map((court) => <Fragment key={court}>{sortableHeader(`court${court}`, `Court ${court}`)}</Fragment>)}</tr></thead>
-            <tbody>{sortedRows.map(({ player, slots, counts, courtCounts, variety, opponentGames, chosenPositions }) => <tr key={player.registrationId}><th scope="row">{player.playerName} <span className="player-chosen-positions">({chosenPositions})</span></th><td data-label="Number" aria-label={`Number: ${player.bibNumber ?? '—'}`}>{player.bibNumber ?? '—'}</td><td data-label="Games" aria-label={`Games: ${slots.length}`}>{slots.length}</td><td data-label="Position 1" aria-label={`Position 1: ${counts.rank1}`}>{counts.rank1}</td><td data-label="Position 2" aria-label={`Position 2: ${counts.rank2}`}>{counts.rank2}</td><td data-label="Position 3" aria-label={`Position 3: ${counts.rank3}`}>{counts.rank3}</td><td data-label="Other" aria-label={`Other: ${counts.other}`}>{counts.other}</td><td data-label="Opponent games" aria-label={`Opponent games: ${opponentGames}`}>{opponentGames}</td><td data-label="Unique opponents" aria-label={`Unique opponents: ${variety.uniqueOpponents}`}>{variety.uniqueOpponents}</td><td data-label="Repeat meetings" aria-label={`Repeat meetings: ${variety.repeatMeetings}`}>{variety.repeatMeetings}</td>{courtNumbers.map((court) => <td data-label={`Court ${court}`} aria-label={`Court ${court}: ${courtCounts.get(court) ?? 0}`} key={court}>{courtCounts.get(court) ?? 0}</td>)}</tr>)}</tbody>
+            <thead><tr>{sortableHeader('player', 'Player')}{sortableHeader('number', 'Number')}{sortableHeader('games', 'Games')}{sortableHeader('position1', 'Position 1')}{sortableHeader('position2', 'Position 2')}{sortableHeader('position3', 'Position 3')}{sortableHeader('other', 'Other')}{sortableHeader('unique', 'Unique opponents')}{sortableHeader('repeat', 'Repeat meetings')}{courtNumbers.map((court) => <Fragment key={court}>{sortableHeader(`court${court}`, `Court ${court}`)}</Fragment>)}</tr></thead>
+            <tbody>{sortedRows.map(({ player, slots, counts, courtCounts, variety, chosenPositions }) => <tr key={player.registrationId}><th scope="row">{player.playerName} <span className="player-chosen-positions">({chosenPositions})</span></th><td data-label="Number" aria-label={`Number: ${player.bibNumber ?? '—'}`}>{player.bibNumber ?? '—'}</td><td data-label="Games" aria-label={`Games: ${slots.length}`}>{slots.length}</td><td data-label="Position 1" aria-label={`Position 1: ${counts.rank1}`}>{counts.rank1}</td><td data-label="Position 2" aria-label={`Position 2: ${counts.rank2}`}>{counts.rank2}</td><td data-label="Position 3" aria-label={`Position 3: ${counts.rank3}`}>{counts.rank3}</td><td data-label="Other" aria-label={`Other: ${counts.other}`}>{counts.other}</td><td data-label="Unique opponents" aria-label={`Unique opponents: ${variety.uniqueOpponents}`}>{variety.uniqueOpponents}</td><td data-label="Repeat meetings" aria-label={`Repeat meetings: ${variety.repeatMeetings}`}>{variety.repeatMeetings}</td>{courtNumbers.map((court) => <td data-label={`Court ${court}`} aria-label={`Court ${court}: ${courtCounts.get(court) ?? 0}`} key={court}>{courtCounts.get(court) ?? 0}</td>)}</tr>)}</tbody>
           </table>
         </div>
         <section className="repeat-opponent-report" aria-labelledby="repeat-opponent-heading">
