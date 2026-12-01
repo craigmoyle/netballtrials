@@ -322,6 +322,9 @@ describe('App route boundaries', () => {
     expect(screen.getByRole('link', { name: 'Trials home' })).toHaveAttribute('href', '/');
     const adminNavigation = screen.getByRole('navigation', { name: 'Administration' });
     expect(within(adminNavigation).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/admin/events');
+    const areasMenu = within(adminNavigation).getByText('Admin areas');
+    expect(areasMenu.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(areasMenu);
     expect(within(adminNavigation).getByRole('link', { name: 'Registrations' })).toHaveAttribute('href', '/admin/registrations');
     expect(within(adminNavigation).getByRole('link', { name: 'Communications' })).toHaveAttribute('href', '/admin/communications');
     expect(within(adminNavigation).getByRole('link', { name: 'Player history' })).toHaveAttribute('href', '/admin/player-history');
@@ -368,6 +371,8 @@ describe('App route boundaries', () => {
 
     expect(await screen.findByRole('heading', { name: 'Registration overview' })).toBeInTheDocument();
     const adminNav = screen.getByRole('navigation', { name: 'Administration' });
+    expect(within(adminNav).getByText('Admin areas')).toBeInTheDocument();
+    fireEvent.click(within(adminNav).getByText('Admin areas'));
     expect(within(adminNav).getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(document.title).toBe('Registration overview | Chisholm Netball Trials'));
   });
@@ -543,7 +548,7 @@ describe('App route boundaries', () => {
     expect(screen.getByText('White')).toBeInTheDocument();
     expect(apiMocks.me).toHaveBeenCalledTimes(1);
     expect(apiMocks.listBibColors).toHaveBeenCalledTimes(1);
-    const setupSummary = screen.getByText('Club setup: Bib colors');
+    const setupSummary = screen.getByText('Club setup');
     fireEvent.click(setupSummary);
     expect(screen.getByRole('link', { name: 'Bib colors' })).toHaveAttribute('href', '/admin/bib-colors');
   });
