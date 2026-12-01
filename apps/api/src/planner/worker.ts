@@ -89,6 +89,10 @@ function ensureWorker(): Promise<void> {
 // benchmarks perform their fast synchronous cases. The first job reuses it.
 void ensureWorker().catch(() => undefined);
 
+export function warmPlannerWorker(): Promise<void> {
+  return ensureWorker();
+}
+
 export async function runGeneration(job: GenerationJob): Promise<PlannerResult> {
   if (running) return { ok: false, gaps: [{ code: 'no_solution', message: 'The planner is busy. Please try again after the current generation finishes.' }] };
   running = true;
