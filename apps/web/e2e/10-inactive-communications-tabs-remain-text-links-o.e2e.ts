@@ -7,7 +7,7 @@ test.beforeEach(async ({ request }) => h.resetE2eFixtures(request));
 
 test('inactive Communications tabs remain text links on hover', async ({ page, request }) => {
   await h.signIn(page, request);
-  await page.getByRole('link', { name: 'Communications', exact: true }).click();
+  await h.openAdminArea(page, 'Communications');
   await expect(page.getByRole('heading', { name: 'Events to include' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 

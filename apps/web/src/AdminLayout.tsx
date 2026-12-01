@@ -22,10 +22,6 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
   const setupMenu = useRef<HTMLDetailsElement>(null);
   const areasMenu = useRef<HTMLDetailsElement>(null);
   const pending = useRef(false);
-  const currentSetup = setupLinks.find((item) => item.path === pathname);
-  const currentArea = areaLinks.find((item) => item.path === pathname);
-  const inEventWorkspace = /^\/admin\/events\/[^/]+(?:\/|$)/.test(pathname) && pathname !== '/admin/events/new';
-
   useEffect(() => {
     if (setupMenu.current) setupMenu.current.open = false;
     if (areasMenu.current) areasMenu.current.open = false;
@@ -62,17 +58,15 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
         <ClubLogoLink />
         <nav className="app-nav admin-nav" aria-label="Administration">
           <Link to="/admin/events" aria-current={pathname.startsWith('/admin/events') ? 'page' : undefined}>Events</Link>
-          {inEventWorkspace ? (
-            <details ref={areasMenu} className="admin-nav-menu">
-              <summary>{currentArea ? `Admin areas: ${currentArea.label}` : 'Admin areas'}</summary>
-              <div className="admin-nav-menu-links">
-                {areaLinks.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
-              </div>
-            </details>
-          ) : areaLinks.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
+          <details ref={areasMenu} className="admin-nav-menu">
+            <summary>Admin areas</summary>
+            <div className="admin-nav-menu-links">
+              {areaLinks.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
+            </div>
+          </details>
           <Link to="/admin/help" aria-current={pathname === '/admin/help' ? 'page' : undefined}>Help</Link>
           <details ref={setupMenu} className="admin-nav-menu admin-setup-menu">
-            <summary>{currentSetup ? `Club setup: ${currentSetup.label}` : 'Club setup'}</summary>
+            <summary>Club setup</summary>
             <div className="admin-nav-menu-links">
               {setupLinks.map((item) => (
                 <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>

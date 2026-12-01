@@ -96,7 +96,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   const invitedAdminVerify = await request.post(`${h.API_ORIGIN}/api/auth/verify`, { data: { token: invitedAdminToken } });
   expect(invitedAdminVerify.status()).toBe(200);
   await h.expectAccessible(page);
-  await adminNav.getByRole('link', { name: 'Club audit log', exact: true }).click();
+  await h.openAdminArea(page, 'Club audit log');
   await expect(page.getByRole('heading', { name: 'Club audit log' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Event' })).toHaveValue('');
   await expect(page.getByRole('table', { name: 'Most recent attributable Admin and system actions' })).toBeVisible();
