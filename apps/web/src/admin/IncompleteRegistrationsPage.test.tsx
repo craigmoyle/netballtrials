@@ -72,7 +72,7 @@ describe('IncompleteRegistrationsPage', () => {
     fireEvent.change(within(row).getByLabelText('Corrected parent email for Grace Hopper'), { target: { value: 'grace.correct@example.test' } });
     const sendLink = within(row).getByRole('button', { name: 'Send verification link' });
     expect(sendLink).toBeDisabled();
-    const familyConfirmation = within(row).getByLabelText('I confirmed this shared address with the family');
+    const familyConfirmation = within(row).getByLabelText('The family confirmed this shared address');
     fireEvent.click(familyConfirmation);
     expect(sendLink).toBeEnabled();
     fireEvent.change(within(row).getByLabelText('Corrected parent email for Grace Hopper'), { target: { value: 'another@example.test' } });
@@ -93,7 +93,7 @@ describe('IncompleteRegistrationsPage', () => {
     render(<IncompleteRegistrationsPage client={client} eventId="event-1" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('No incomplete registrations in the last 30 days.')).toBeInTheDocument();
+    expect(await screen.findByText('No incomplete registrations from the last 30 days.')).toBeInTheDocument();
     expect(listIncompleteRegistrations).toHaveBeenCalledTimes(2);
   });
 });

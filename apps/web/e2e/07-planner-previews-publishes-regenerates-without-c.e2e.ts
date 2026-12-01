@@ -29,7 +29,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   expect(publishedBeforeResponse.status()).toBe(200);
   const publishedBefore = await publishedBeforeResponse.json();
   await page.getByLabel('Regenerate from round').fill('2');
-  await page.getByRole('button', { name: 'Regenerate suffix' }).click();
+  await page.getByRole('button', { name: 'Regenerate future rounds' }).click();
   await expect(page.getByText(/Draft revision 2/)).toBeVisible();
   const draftResponse = await h.adminGet(page, request, `${h.API_ORIGIN}/api/admin/events/${h.fixtures.mainEventId}/plan`);
   expect(draftResponse.status()).toBe(200);
@@ -68,7 +68,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   expect(Number(selectorMediaBox?.[2])).toBeCloseTo(595, 0);
 
   await page.emulateMedia({ media: 'screen' });
-  await page.getByRole('link', { name: 'Download Blank Sheet' }).click();
+  await page.getByRole('link', { name: 'Open blank sheet' }).click();
   await expect(page.getByRole('heading', { name: 'Blank game sheet' })).toBeVisible();
   await expect(page.locator('.sheet-preview .sheet')).toHaveCount(1);
   const blankText = await page.locator('.sheet-preview').innerText();

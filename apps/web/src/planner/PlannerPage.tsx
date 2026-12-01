@@ -51,7 +51,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
         setFromRound(Math.max(1, (loadedPublishedPlan?.frozenThroughRound ?? 0) + 1));
         setSelectorPositionOrder(loadedPlan?.selectorPositionOrder ?? loadedPublishedPlan?.selectorPositionOrder ?? 'MIRRORED');
       })
-      .catch(() => { if (active) setLoadError('Could not load event planning details. Retry or return to event settings.'); })
+      .catch(() => { if (active) setLoadError("The planner details couldn't be loaded. Try again, or return to event settings."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [client, eventId, retry]);
@@ -75,7 +75,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       const result = await client.generatePlan(eventId, selectorPositionOrder);
       if (mounted.current) applyAction(result);
     } catch {
-      if (mounted.current) setActionError('Could not generate a draft. Event settings and the last valid plan are unchanged.');
+      if (mounted.current) setActionError("The draft couldn't be generated. Event settings and the last valid plan haven't changed.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -92,8 +92,8 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
     } catch (error) {
       if (!mounted.current) return;
       setActionError(error instanceof ApiError && error.status === 409
-        ? 'Another Admin changed the plan. Reload and review the newer revision before publishing.'
-        : 'Could not publish this revision. The last published plan is unchanged.');
+        ? 'Another Admin published a newer revision. Reload and review it before publishing.'
+        : "This revision couldn't be published. The last published plan hasn't changed.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -102,7 +102,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
   async function onCompleteRound() {
     if (!publishedPlan || publishedPlan.frozenThroughRound >= publishedPlan.rounds || busy) return;
     const round = publishedPlan.frozenThroughRound + 1;
-    if (!window.confirm(`Complete round ${round}? That round will be frozen and cannot be edited afterward.`)) return;
+    if (!window.confirm(`Complete round ${round} and freeze it? Frozen rounds can't be edited.`)) return;
     setBusy(true);
     setActionError(null);
     setGaps([]);
@@ -114,7 +114,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
     } catch (error) {
       if (mounted.current) setActionError(error instanceof ApiError && error.status === 409
         ? 'Another Admin changed the plan. Reload before completing this round.'
-        : 'Could not complete this round. The published plan is unchanged.');
+        : "This round couldn't be completed. The published plan hasn't changed.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -129,7 +129,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       const result = await client.reconcilePlan(eventId);
       if (mounted.current) applyAction(result);
     } catch {
-      if (mounted.current) setActionError('Could not reconcile roster changes. The saved attendance and published plan are unchanged.');
+      if (mounted.current) setActionError("The roster changes couldn't be reconciled. Saved attendance and the published plan haven't changed.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -147,7 +147,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       if (!mounted.current) return;
       setActionError(error instanceof ApiError && error.status === 409
         ? 'Another Admin published a newer revision. Reload and review it before regenerating.'
-        : 'Could not regenerate from this round. The published plan is unchanged.');
+        : "The rounds from this point couldn't be regenerated. The published plan hasn't changed.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -162,22 +162,22 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
 
   return (
     <section>
-      <div className="admin-page-title-row"><h1>Round planner</h1><HelpTip label="Drafts and publishing">Generate creates a draft for review. The live schedule changes only when you publish that revision.</HelpTip></div>
+      <div className="admin-page-title-row"><h1>Round planner</h1><HelpTip label="Drafts and publishing">Generate a draft to review it. The live schedule changes only when you publish that revision.</HelpTip></div>
       <p>{event.name} · {event.division} {event.section}</p>
       <p>
-        Current settings: {event.courts} courts, {event.playMinutes}-minute games, {event.changeoverMinutes}-minute changeover; rank minimums {event.rank1Min}/{event.rank2Min}/{event.rank3Min}; playing window {event.gameStartTime}–{event.endTime}.
+        Settings: {event.courts} courts, {event.playMinutes}-minute games, {event.changeoverMinutes}-minute changeover, rank minimums {event.rank1Min}/{event.rank2Min}/{event.rank3Min}, playing window {event.gameStartTime}–{event.endTime}.
       </p>
       <p>
-        {preview.checkedInPlayers} checked-in players. Minimum round lower bound: {preview.minimumRounds}. At this lower bound, play requires {preview.requiredMinutes} minutes of the {preview.windowMinutes}-minute window.
+        {preview.checkedInPlayers} checked-in players. Minimum round lower bound: {preview.minimumRounds}. At that lower bound, the games need {preview.requiredMinutes} minutes of the {preview.windowMinutes}-minute window.
       </p>
-      <p>The lower bound is an estimate; the planner may need extra rounds to satisfy every court, position and fairness rule.</p>
-      {!preview.fitsTimeWindow ? <p role="alert">The lower bound does not fit the playing window. Adjust settings before generating.</p> : null}
+      <p>The lower bound is an estimate. The planner may need more rounds to meet every court, position and fairness rule.</p>
+      {!preview.fitsTimeWindow ? <p role="alert">The lower bound does not fit the playing window. Adjust the settings before generating.</p> : null}
       <p><Link to={`/admin/events/${eventId}`}>Adjust event settings</Link></p>
 
       {publishedPlan ? (
         <p>{plan?.id === publishedPlan.id ? 'Published' : 'Active published'} revision {publishedPlan.revision} · {publishedPlan.rounds} rounds</p>
       ) : <p>No published revision yet.</p>}
-      {plan && plan.id !== publishedPlan?.id ? <p>Draft revision {plan.revision} · {plan.rounds} rounds</p> : !plan ? <p>No draft plan yet.</p> : null}
+      {plan && plan.id !== publishedPlan?.id ? <p>Draft revision {plan.revision} · {plan.rounds} rounds</p> : !plan ? <p>No draft yet.</p> : null}
       {plan && plan.slots.length > 0 ? (
         <div className="table-scroll" role="region" aria-label="Schedule preview" tabIndex={0}>
           <table className="schedule-preview">
@@ -188,9 +188,9 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
             </tbody>
           </table>
         </div>
-      ) : plan ? <p>No schedule slots in this revision.</p> : <p>Generate a draft to preview the schedule.</p>}
+      ) : plan ? <p>No player assignments in this revision.</p> : <p>Generate a draft to preview the schedule.</p>}
 
-      {gaps.length > 0 ? <div role="alert"><h2>Plan needs attention</h2><ul>{gaps.map((gap) => <li key={`${gap.code}-${gap.message}`}>{gap.message}</li>)}</ul><p>Adjust event settings or the checked-in roster, then generate a new draft.</p></div> : null}
+      {gaps.length > 0 ? <div role="alert"><h2>Plan needs attention</h2><ul>{gaps.map((gap) => <li key={`${gap.code}-${gap.message}`}>{gap.message}</li>)}</ul><p>Adjust the event settings or checked-in roster, then generate a new draft.</p></div> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
 
       <fieldset className="selector-position-order">
@@ -214,9 +214,9 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
             <p>
               <label htmlFor="fromRound">Regenerate from round</label>
               <input id="fromRound" type="number" min={Math.max(1, publishedPlan.frozenThroughRound + 1)} max={publishedPlan.rounds} value={fromRound} onChange={(eventChange) => setFromRound(Number(eventChange.target.value))} />
-              <button type="button" onClick={onRegenerate} disabled={busy || fromRound < Math.max(1, publishedPlan.frozenThroughRound + 1) || fromRound > publishedPlan.rounds}>{busy ? 'Working...' : 'Regenerate suffix'}</button>
+              <button type="button" onClick={onRegenerate} disabled={busy || fromRound < Math.max(1, publishedPlan.frozenThroughRound + 1) || fromRound > publishedPlan.rounds}>{busy ? 'Working...' : 'Regenerate future rounds'}</button>
             </p>
-          ) : <p>All rounds in the published revision are frozen; there is no suffix to regenerate.</p>}
+          ) : <p>All rounds in the published revision are frozen. There are no later rounds to regenerate.</p>}
         </>
       ) : null}
     </section>

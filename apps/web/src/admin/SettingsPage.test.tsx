@@ -43,7 +43,7 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Admin access' })).toBeInTheDocument();
     expect(await screen.findByText('2 of 5 Admin accounts in use.')).toBeInTheDocument();
-    expect(screen.getByText(/Inviting a committee member creates their Admin account and sends a sign-in link/i)).toBeInTheDocument();
+    expect(screen.getByText(/Invite a committee member once\. This creates their Admin account and sends a sign-in link/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove colleague@example.com' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Remove current@example.com' })).not.toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Automatic payment reminders' })).toBeInTheDocument();
     expect(screen.getByText(/24 hours and 1 hour before event start/i)).toBeInTheDocument();
-    expect(screen.getByText(/one reminder per stage and per household/i)).toBeInTheDocument();
+    expect(screen.getByText(/one reminder per stage and household/i)).toBeInTheDocument();
   });
 
   it('edits automatic message copy and reminder lead time with a sample preview', async () => {
@@ -155,7 +155,7 @@ describe('SettingsPage', () => {
     }), getAutomaticEmailSettings: vi.fn().mockResolvedValue(automaticEmail) });
 
     expect(await screen.findByText(/uses fake payment and email providers/i)).toBeInTheDocument();
-    expect(screen.getByText(/Infisical settings are intentionally disabled here/i)).toBeInTheDocument();
+    expect(screen.getByText(/Infisical settings are disabled here/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('New Stripe secret key')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('New Gmail OAuth refresh token')).not.toBeInTheDocument();
   });

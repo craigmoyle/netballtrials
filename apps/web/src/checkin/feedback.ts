@@ -1,22 +1,20 @@
 import type { CheckInResult } from '@netball-trials/types';
 
 export function resultLabel(result: CheckInResult): { tone: 'ok' | 'warn' | 'error'; text: string } {
-  if (result.referToCommittee) {
-    const player = result.playerName
-      ? `${result.playerName}, Number ${result.bibNumber ?? '?'}`
-      : result.bibNumber !== undefined ? `Number ${result.bibNumber}` : '';
-    return { tone: 'warn', text: player ? `${player} — Refer to committee` : 'Refer to committee' };
-  }
+  const player = result.playerName
+    ? `${result.playerName}${result.bibNumber !== undefined ? `, Number ${result.bibNumber}` : ''}`
+    : result.bibNumber !== undefined ? `Number ${result.bibNumber}` : 'Player';
   if (result.result === 'checked_in') {
-    return { tone: 'ok', text: `${result.playerName ?? 'Player'}, Number ${result.bibNumber ?? '?'}` };
+    return { tone: result.referToCommittee ? 'warn' : 'ok', text: `${player}${result.referToCommittee ? ' — Refer to committee' : ''}` };
   }
   if (result.result === 'already') {
-    return { tone: 'warn', text: `${result.playerName ?? 'Player'}, Number ${result.bibNumber ?? '?'} (already checked in)` };
+    return { tone: 'warn', text: `${player} (already checked in)${result.referToCommittee ? ' — Refer to committee' : ''}` };
   }
+  if (result.referToCommittee) return { tone: 'warn', text: `${player} — Refer to committee` };
   if (result.reason === 'not_paid') {
-    return { tone: 'error', text: 'Not paid. Send to the desk.' };
+    return { tone: 'error', text: 'Payment not confirmed. Refer to the desk.' };
   }
-  return { tone: 'error', text: 'Unknown code. Try manual lookup.' };
+  return { tone: 'error', text: 'We couldn’t read this code. Look up the player by name.' };
 }
 
 export function announceResult(

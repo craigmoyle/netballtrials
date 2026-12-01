@@ -20,7 +20,7 @@ export function AdminCheckInPage({ client, eventId }: { client: Client; eventId:
         if (!active) return;
         if (reason.status === 401) setError('Your Admin session has expired. Sign in again to start check-in.');
         else if (reason.status === 409) setError('Check-in is closed for this event.');
-        else setError('Could not start Admin check-in. Try again or return to event controls.');
+        else setError('Could not start Admin check-in. Try again or return to Event operations.');
       });
     return () => { active = false; };
   }, [client, eventId, navigate, retry]);
@@ -30,9 +30,9 @@ export function AdminCheckInPage({ client, eventId }: { client: Client; eventId:
       <h1>Admin check-in</h1>
       <p role="alert">{error}</p>
       <button type="button" onClick={() => setRetry((count) => count + 1)}>Try again</button>{' '}
-      <Link to={`/admin/events/${eventId}`}>Event controls</Link>
+      <Link to={`/admin/events/${eventId}/operations`}>Event operations</Link>
     </section>
   ) : (
-    <p role="status">Starting Admin check-in...</p>
+    <p role="status">Starting Admin check-in…</p>
   );
 }

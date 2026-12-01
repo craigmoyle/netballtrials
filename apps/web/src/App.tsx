@@ -68,7 +68,7 @@ const TITLES: Array<[RegExp, string]> = [
   [/^\/admin\/audit-log$/, 'Club audit log'],
   [/^\/admin\/settings$/, 'Settings'],
   [/^\/admin\/associations$/, 'Member associations'],
-  [/^\/admin\/bib-colors$/, 'Bib colors'],
+  [/^\/admin\/bib-colors$/, 'Bib colours'],
   [/^\/admin\/staff$/, 'Settings'],
   [/^\/admin\/player-history$/, 'Player history'],
   [/^\/admin\/events\/[^/]+\/plan$/, 'Trial planner'],
@@ -257,8 +257,8 @@ export function App() {
     document.title = pageTitle(location.pathname, location.search);
   }, [location.pathname, location.search]);
 
-  if (!runtimeLoaded) return <p role="status">Checking application environment…</p>;
-  if (runtimeLoadFailed) return <p role="alert">Unable to verify application environment. Refresh the page or contact an operator before continuing.</p>;
+  if (!runtimeLoaded) return <p role="status">Checking site environment…</p>;
+  if (runtimeLoadFailed) return <p role="alert">We couldn’t verify the application environment. Refresh the page or contact an operator before continuing.</p>;
   if (testAccessRequired && !['/admin/login', '/admin/verify'].includes(location.pathname)) {
     if (testAdminAccess === null) return <p role="status">Checking test access…</p>;
     if (!testAdminAccess) return <Navigate to="/admin/login" replace />;

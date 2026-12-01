@@ -4,7 +4,7 @@ export function AdminHelpPage() {
   return (
     <article className="admin-help-page">
       <h1>Admin help</h1>
-      <p>Use this guide to run trials from setup through the day. Each section links to the relevant screen.</p>
+      <p>Run a trial from setup through trial day. Each section links to the screen you need.</p>
       <nav aria-label="Help topics">
         <a href="#events-and-registrations">Events and registrations</a>
         <a href="#planning-and-printing">Planning and printing</a>
@@ -19,16 +19,16 @@ export function AdminHelpPage() {
         <p>Set the event date, arrival time, game start, finish, courts and position minimums before opening registration. Arrival time is when players should get there; game start is when rounds begin.</p>
         <p><Link to="/admin/events">Open events</Link> · <Link to="/admin/registrations">View registration totals</Link></p>
         <p>The registration overview compares paid totals with previous events in the same division and section at the same time before each trial. Current paid withdrawals are shown separately; historical totals include payments from players who later withdrew. A low count against that history can help decide whether to promote the event.</p>
-        <p>Use the event roster and Needs attention queue to check registrations, messages and planner exceptions. A registration is complete after the parent email is verified and payment is confirmed. Email verification confirms access to the inbox, not guardianship.</p>
+        <p>Use the event roster and Needs attention queue to check registrations, messages and planner exceptions. Registration is complete after an authorised person confirms the details, the parent email is verified and payment is confirmed. Email verification proves control of the inbox, not guardianship.</p>
       </section>
 
       <section id="planning-and-printing" aria-labelledby="planning-help-heading">
         <h2 id="planning-help-heading">Planning and printing</h2>
         <p>Only checked-in players are available to the planner. Generate a draft, review its warnings and preview, then publish it to make it the active schedule.</p>
         <p><Link to="/admin/events">Open event planning tools</Link></p>
-        <p>Choose the selector-sheet position order when generating a draft. The default mirrors GS–GK down Team A and GK–GS down Team B, with the reverse or GS–GK on both sides also available. Round handouts list players not playing in that round.</p>
-        <p>When editing a round, dragging uses different target colors: green for a court position, amber for replacing a resting player and red for the explicit Not playing zone. Use the player and destination menus if drag is not available.</p>
-        <p>Player Statistics shows Position 1/2/3 assignments and chosen positions beside each player, with sortable columns and readable player cards on phones. Direct opponents pair GS–GK, GA–GD, WA–WD and C–C only. Repeat meetings is the number of those opponents faced more than once and matches the player's repeated-pairing rows. Player Reference keeps Player and Number visible while scrolling and has a dedicated print/PDF view.</p>
+        <p>Choose the selector-sheet position order when generating a draft. The default runs GS–GK down Team A and GK–GS down Team B. You can reverse that order or use GS–GK on both sides. Round handouts list players who are not playing that round.</p>
+        <p>When editing a round, dragging uses different target colours: green for a court position, amber for replacing a resting player and red for the explicit Not playing zone. Use the player and destination menus if drag is not available.</p>
+        <p>Player Statistics shows Position 1/2/3 assignments and chosen positions beside each player. Columns are sortable and phone layouts use readable player cards. Direct opponents pair GS–GK, GA–GD, WA–WD and C–C only. Unique opponent games counts appearances against opponents faced once. Repeat-opponent games counts every appearance against opponents faced more than once. Together they equal Games. Player Reference keeps Player and Number visible while scrolling and has a dedicated print/PDF view.</p>
         <p><Link to="/admin/audit-log">Open Club audit log</Link> to review attributable changes across retained events. Filter by event to trace Admin, registration, payment review, communication and planner actions.</p>
         <p>Use <strong>Round handouts</strong> for one complete round per printed sheet so players can find their court, position and team. Choose portrait or landscape to fit your court count. Selector sheets are different: they are for selectors and print one court per page.</p>
       </section>
@@ -37,7 +37,7 @@ export function AdminHelpPage() {
         <h2 id="communications-help-heading">Communications</h2>
         <p>Choose the audience and filters, select recipients, then preview the final list before sending or scheduling. The preview is the last chance to check who will receive the message.</p>
         <p><Link to="/admin/communications">Open Communications</Link></p>
-        <p>Templates can use the fields shown beside the message editor. Use <code>{'{{playerNames}}'}</code> when one parent may have more than one registered player. Scheduled times use Australia/Melbourne time; cancel a message before it starts if plans change.</p>
+        <p>Templates use the fields beside the message editor. Use <code>{'{{playerNames}}'}</code> when one parent may have more than one registered player. Schedules use Australia/Melbourne time. Cancel a scheduled message before it starts if plans change.</p>
       </section>
 
       <section id="settings-and-access" aria-labelledby="settings-help-heading">

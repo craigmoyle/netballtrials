@@ -285,7 +285,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
 
   async function removeEvent() {
     if (!id || busy) return;
-    const confirmed = window.confirm(`Delete "${savedEventName}"? This permanently removes the event, its plans, court colors, policy document, check-in sessions and email history. Events with registrations or association communication history cannot be deleted.`);
+    const confirmed = window.confirm(`Delete "${savedEventName}"? This permanently removes the event, its plans, court colours, policy document, check-in sessions and email history. Events with registrations or association communication history cannot be deleted.`);
     if (!confirmed) return;
     setBusy(true);
     setError(null);
@@ -378,7 +378,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
       {id && loadedEventId === id ? (
         <section aria-labelledby="delete-event-heading">
           <h2 id="delete-event-heading">Delete event</h2>
-          <p>Deleting an event removes its settings, plans, court colors, policy document, check-in sessions and email history. Any registration record, including withdrawn or pending, blocks deletion.</p>
+          <p>Deleting an event removes its settings, plans, court colours, policy document, check-in sessions and email history. Any registration record, including withdrawn or pending, blocks deletion.</p>
           <button type="button" className="button-secondary" disabled={busy} onClick={() => void removeEvent()}>{busy ? 'Deleting...' : 'Delete event'}</button>
         </section>
       ) : null}

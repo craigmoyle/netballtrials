@@ -20,7 +20,7 @@ describe('TestEmailOutboxPanel', () => {
     };
     render(<TestEmailOutboxPanel client={client as any} />);
 
-    expect(await screen.findByText(/Messages to addresses not in the Admin roster are simulated here; current Admins receive real email from the TEST mailbox/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Messages to addresses outside the Admin roster appear here\. Current Admins receive real email from the TEST mailbox/i)).toBeInTheDocument();
     expect(await screen.findByText(/Your Admin sign-in link — nicole@example.test/)).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'https://attacker.example/' })).not.toBeInTheDocument();
@@ -29,7 +29,7 @@ describe('TestEmailOutboxPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Copy test email link' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/admin/verify#token=short-lived`));
-    expect(await screen.findByText('Test email link copied. Share it directly with the intended recipient.')).toBeInTheDocument();
+    expect(await screen.findByText('Test email link copied. Send it directly to the intended recipient.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear simulated outbox' }));
     await waitFor(() => expect(client.clearTestEmailOutbox).toHaveBeenCalledOnce());

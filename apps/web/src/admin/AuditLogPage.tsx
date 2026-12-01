@@ -32,7 +32,7 @@ export function AuditLogPage({ client }: { client: Client }) {
   return (
     <section className="audit-log-page">
       <h1>Club audit log</h1>
-      <p>Attributable changes across all retained events. This view does not show payment identifiers or read-only page views.</p>
+      <p>Changes to retained events, with who made them. Payment identifiers and read-only page views are excluded.</p>
       <p>
         <label htmlFor="audit-event-filter">Event</label>
         <select id="audit-event-filter" value={eventId} onChange={(event) => setEventId(event.target.value)}>
@@ -42,11 +42,11 @@ export function AuditLogPage({ client }: { client: Client }) {
       </p>
       {loading ? <p role="status">Loading audit events...</p> : null}
       {error ? <p role="alert">{error} <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button></p> : null}
-      {!loading && !error && records.length === 0 ? <p>No audit events found for this filter.</p> : null}
+      {!loading && !error && records.length === 0 ? <p>No audit events match this filter.</p> : null}
       {!loading && !error && records.length > 0 ? (
         <div className="table-scroll" role="region" aria-label="Audit log" tabIndex={0}>
           <table className="audit-log-table">
-            <caption>Most recent attributable Admin and system actions</caption>
+            <caption>Recent Admin and system actions</caption>
             <thead><tr><th scope="col">When</th><th scope="col">Event</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Reason</th></tr></thead>
             <tbody>{records.map((record) => (
               <tr key={record.id}>

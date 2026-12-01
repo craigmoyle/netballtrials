@@ -19,7 +19,7 @@ describe('StaffAccessPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send invitation' }));
 
     await waitFor(() => expect(inviteStaff).toHaveBeenCalledWith('New.Admin@example.com'));
-    expect(await screen.findByText(/Invitation sent\. They can request their own sign-in links from Admin sign-in whenever they need one/i)).toBeInTheDocument();
+    expect(await screen.findByText('Invitation sent.')).toBeInTheDocument();
     expect(screen.getByLabelText(/committee member email/i)).toHaveValue('');
   });
 
@@ -62,7 +62,7 @@ describe('StaffAccessPage', () => {
     render(<StaffAccessPage client={{ listStaff: vi.fn().mockResolvedValue({ admins, maxAdmins: 5 }) } as any} />);
 
     expect(await screen.findByText('5 of 5 Admin accounts in use.')).toBeInTheDocument();
-    expect(screen.getByText(/Remove an Admin before inviting another/i)).toBeInTheDocument();
+    expect(screen.getByText(/Remove an Admin to free a place/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/committee member email/i)).not.toBeInTheDocument();
   });
 

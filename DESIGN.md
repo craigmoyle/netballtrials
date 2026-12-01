@@ -134,22 +134,22 @@ components:
 
 **Creative North Star: "The Sideline Clipboard"**
 
-The interface is a calm, practical clipboard for match day: committee members can scan registrations, court assignments and player numbers quickly, while families get clear next steps on a phone. The Chisholm wordmark and blue-and-plum palette provide recognition; the rest of the interface stays straightforward so trial information leads.
+Treat the interface like a calm, practical match-day clipboard. Committee members should scan registrations, court assignments and player numbers quickly, while families get clear next steps on a phone. The Chisholm wordmark and blue-and-plum palette provide recognition. Keep the rest straightforward so the trial information leads.
 
-Public pages are welcoming and reassuring. Admin pages favor clear status, compact workflows and explainable data. Printed selectors carry the same hierarchy onto paper, with strong grids, writable fields and team-color names that remain useful in grayscale.
+Public pages should feel welcoming and reassuring. Admin pages favour clear status, compact workflows and data that is easy to explain. Printed selectors carry the same hierarchy onto paper, with strong grids, writable fields and team-colour names that remain useful in greyscale.
 
 **Key Characteristics:**
-- Operational, task-first layouts with familiar controls.
-- Blue surfaces identify the club shell; plum identifies actions and links.
-- Data tables and print sheets prioritize legibility over decoration.
-- A single system sans-serif voice across screens and forms.
+- Keep layouts operational, task-first and built from familiar controls.
+- Use blue for the club shell and plum for actions and links.
+- Prioritise legibility in data tables and print sheets, not decoration.
+- Use one system sans-serif stack across screens and forms.
 
-## Colors
+## Colours
 
-The palette uses Chisholm Blue for the shell, Deep Plum for actions, and Light Blue to distinguish data surfaces. Ink and paper do most of the reading work; state colors are reserved for feedback.
+Use Chisholm Blue for the shell, Deep Plum for actions and Light Blue to distinguish data surfaces. Ink and paper do most of the reading work. Reserve state colours for feedback.
 
 ### Primary
-- **Deep Plum** — the primary action and link color; use the darker plum for hover and pressed emphasis.
+- **Deep Plum** — the primary action and link colour; use the darker plum for hover and pressed emphasis.
 
 ### Secondary
 - **Chisholm Blue** — the application header and public home banner.
@@ -163,10 +163,10 @@ The palette uses Chisholm Blue for the shell, Deep Plum for actions, and Light B
 - **Canvas** — the page background.
 - **Line** — dividers and control borders.
 
-**Focus and status:** Focus uses Focus Amber; invalid controls use Invalid Border. Placeholder Ink keeps hint text readable, and Camera Background sits behind the scanner feed. Success, warning and error messages use separate green, ochre and red text/surface pairs; they communicate state, not decoration. The browser theme-color metadata is a legacy exception; the CSS palette and Deep Plum token are the visual source of truth.
+**Focus and status:** Use Focus Amber for focus and Invalid Border for invalid controls. Placeholder Ink keeps hint text readable. Camera Background sits behind the scanner feed. Use separate green, ochre and red text/surface pairs for success, warning and error messages. They communicate state, not decoration. Browser theme-color metadata is a legacy exception; the CSS palette and Deep Plum token are the visual source of truth.
 
 ### Named Rules
-**The Written Color Rule.** A team-color swatch always appears with its written name. Grayscale printing must not remove the distinction between teams.
+**The Written Colour Rule.** Always pair a team-colour swatch with its written name. Greyscale printing must preserve the distinction between teams.
 
 **The One Accent Rule.** Deep Plum carries the main action; Chisholm Blue belongs to the shell and broad club surfaces. Keep both purposeful.
 
@@ -178,7 +178,7 @@ The palette uses Chisholm Blue for the shell, Deep Plum for actions, and Light B
 
 **Label/Mono Font:** No separate label or monospaced family; labels use the same sans-serif voice.
 
-**Character:** Familiar and neutral, with firm weights for labels and headings. Typography supports quick scanning rather than adding a separate editorial voice.
+**Character:** Familiar and neutral, with firm weights for labels and headings. Type should support quick scanning, not add a separate editorial voice.
 
 ### Hierarchy
 - **Display** — the oversized public-home headline.
@@ -192,40 +192,40 @@ The palette uses Chisholm Blue for the shell, Deep Plum for actions, and Light B
 - **Game table** — compact game data, with a smaller mobile position-table scale.
 - **Consequence note** — compact explanatory copy beside consequential Admin actions.
 
-Use the display scale only on the public home page. Admin screens keep a tighter hierarchy. Prose is kept to a readable measure where practical; data tables may run wider and scroll within their own region.
+Use the display scale only on the public home page. Keep the hierarchy tighter in Admin screens. Limit prose to a readable measure where practical. Let data tables run wider and scroll within their own region.
 
 ### Named Rules
 **The Single Voice Rule.** Do not introduce a display font or an unrelated type family; the interface uses one system sans-serif stack.
 
 ## Layout
 
-The app shell centers content within a responsive container with a one-rem minimum side gutter and a 76-rem maximum width. Standard pages cap their content at 62rem; the public page container is 52rem, forms cap at 44rem, and public reading copy stays near 70ch. The public trial list presents details in two columns, then stacks them on narrow screens.
+Centre the app shell in a responsive container with a one-rem minimum side gutter and a 76-rem maximum width. Cap standard pages at 62rem, the public page container at 52rem and forms at 44rem. Keep public reading copy near 70ch. Present public trial details in two columns, then stack them on narrow screens.
 
-Admin pages keep global navigation at the top. The Full Game List uses a desktop sidebar and collapses it at or below the 56-rem breakpoint. At or below 38rem, the header and data tables adapt for phones; wide reports scroll inside their own table region instead of widening the page. Printed schedules are A4 landscape, one court per page.
+Keep global Admin navigation at the top. The Full Game List uses a desktop sidebar, which collapses at or below the 56-rem breakpoint. At or below 38rem, adapt the header and data tables for phones. Wide reports scroll inside their own table region rather than widening the page. Print schedules in A4 landscape, with one court per page.
 
 ## Elevation & Depth
 
-The system is flat: there is no box-shadow vocabulary. Hierarchy comes from blue and white surfaces, restrained plum accents, borders and spacing. Focus rings and status panels communicate state rather than floating the interface above the page.
+Keep the system flat. It has no box-shadow vocabulary. Build hierarchy with blue and white surfaces, restrained plum accents, borders and spacing. Use focus rings and status panels to communicate state rather than making the interface float above the page.
 
 ### Named Rules
 **The Flat Surface Rule.** Use borders and tonal surfaces for structure; do not add shadows to controls or panels.
 
 ## Shapes
 
-Most surfaces are square-edged. Inputs and information panels use a small radius; buttons are only slightly softer, while tables and print grids stay square. Borders are thin in the app and darker in paper layouts so handwriting fields remain clear.
+Keep most surfaces square-edged. Give inputs and information panels a small radius, and make buttons only slightly softer. Keep tables and print grids square. Use thin borders in the app and darker borders in paper layouts so handwriting fields stay clear.
 
 ## Components
 
 ### Buttons
-Primary buttons use a solid plum fill and white text. Secondary buttons use a white surface, plum text and plum outline. Hover darkens the plum; disabled actions visibly recede. All controls retain a high-contrast keyboard focus ring.
+Use a solid plum fill and white text for primary buttons. Secondary buttons use a white surface with plum text and outline. Darken plum on hover and make disabled actions visibly recede. Keep a high-contrast keyboard focus ring on every control.
 
 ### Inputs and fields
-Labels sit above native inputs and selects. Fields use a white surface, ink text and a line border; invalid fields add a red border and a concise message. Keep fields full-width within their form, then let the form itself set the measure.
+Place labels above native inputs and selects. Use a white field surface, ink text and a line border. Add a red border and concise message for invalid fields. Keep fields full-width within the form, then let the form set the measure.
 
 ### Navigation
-The app bar is Chisholm Blue with dark links, a plum lower rule and the club wordmark on a white panel. Navigation text links remain underlined; the wordmark and button-style calls to action are exceptions. The mobile header wraps rather than shrinking its controls.
+Use Chisholm Blue for the app bar, with dark links, a plum lower rule and the club wordmark on a white panel. Keep navigation text underlined, except for the wordmark and button-style calls to action. Wrap the mobile header instead of shrinking its controls.
 
-The three Full Game List views—Full Game List, Player Statistics and Player Reference—are navigation items, not a native select. Keep them visible and directly selectable on desktop and mobile, with a clear active state and keyboard operation. Do not hide these core views behind a dropdown. Player Statistics include Games, Position 1/2/3, Other, Unique opponents and Repeat meetings, with chosen positions beside each player name. Every column is sortable. On narrow screens each player becomes a readable summary card rather than a shrunken table. Direct opponents are GS–GK, GA–GD, WA–WD and C–C; Repeat meetings is the count of direct opponents faced more than once, matching that player's repeated-pairing rows.
+The three Full Game List views—Full Game List, Player Statistics and Player Reference—are navigation items, not a native select. Keep them visible and directly selectable on desktop and mobile, with a clear active state and keyboard operation. Do not hide these core views behind a dropdown. Player Statistics include Games, Position 1/2/3, Other, Unique opponent games and Repeat-opponent games, with chosen positions beside each player name. Every column is sortable. On narrow screens, each player becomes a readable summary card rather than a shrunken table. Direct opponents are GS–GK, GA–GD, WA–WD and C–C. Unique opponent games counts appearances against opponents faced once; Repeat-opponent games counts every appearance against opponents faced more than once. Their sum equals Games, while repeated-pairing rows show meetings for each pair.
 
 Player Reference is a full-width report on wide screens: event/revision context sits above the table, the sidebar is removed from the report topology, and round columns consume available width. Player and Number remain frozen while scrolling, and the dedicated print/PDF presentation is preserved.
 
@@ -242,27 +242,27 @@ Public trial entries are separated by rules, not cards. Tables use a Light Blue 
 Manage the association name and its primary contact name and email together. Keep contact details clearly labelled and restricted to the Admin workspace; they are not part of parent registration or volunteer check-in views. Deactivating an association does not erase its contact; retain the contact until an Admin changes or clears it.
 
 ### Communications workspace
-Use one Communications workspace for event participants and member-association contacts. Make the audience choice explicit, then show searchable, filterable recipients in a readable list with a selection control. Participant rows include Number when assigned, player name, association and relevant registration/check-in context. Filters and individual include/exclude controls must let an Admin reach the intended audience without exposing one family's contacts to another.
+Use one Communications workspace for event participants and member-association contacts. Make the audience choice explicit, then show searchable, filterable recipients in a readable list with a selection control. Include Number when assigned, player name, association and relevant registration/check-in context in participant rows. Let filters and individual include/exclude controls get the Admin to the intended audience without exposing one family's contacts to another.
 
 Keep reusable templates, send scheduling and delivery history inside the Communications workspace. Before sending or scheduling, show the selected audience and recipient count. Scheduled sends use Australia/Melbourne time and expose their next-send time, status, edit/cancel action and delivery outcome. Failed or ambiguous delivery recovery stays with its message history; retrying an ambiguous result requires confirmation because it may duplicate email.
 
 ### Feedback panels
-Validation summaries use a plain white panel with a plum outline; invalid controls and scan errors use red treatments. Warnings use ochre text on pale yellow, while successful updates use green. These treatments are restrained and always include words, not color alone.
+Put validation summaries in a plain white panel with a plum outline. Use red for invalid controls and scan errors, ochre text on pale yellow for warnings, and green for successful updates. Keep these treatments restrained and always include words, not colour alone.
 
 ### Printed selectors
-Selectors and the blank game sheet are landscape paper forms. Team A and Team B sit side by side with swatches and written bib-color names; player rows show Number, choices, Rating and Notes/Feedback. Selector rows offer mirrored GS–GK/GK–GS order, the reverse, or GS–GK on both sides. Round handouts add a Not playing this round list with Number. Preserve swatches in print/PDF with `print-color-adjust`, while the written names remain readable in grayscale. Keep the grid and writing areas printable.
+Selectors and the blank game sheet are landscape paper forms. Put Team A and Team B side by side with swatches and written bib-colour names. Player rows show Number, choices, Rating and Notes/Feedback. Offer mirrored GS–GK/GK–GS selector-row order, the reverse, or GS–GK on both sides. Add a Not playing this round list with Number to round handouts. Preserve swatches in print/PDF with `print-color-adjust`; written names must remain readable in greyscale. Keep the grid and writing areas printable.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** preserve the supplied club wordmark and its white backing.
-- **Do** use Number for a player's assigned identifier; reserve “bib color” for team uniforms.
-- **Do** pair each team-color swatch with its written name.
+- **Do** use Number for a player's assigned identifier; reserve “bib colour” for team uniforms.
+- **Do** pair each team-colour swatch with its written name.
 - **Do** retain visible keyboard focus and text labels for statuses.
 - **Do** keep the public form calm and the Admin tables dense but readable.
 
 ### Don't:
-- **Don't** use color as the only team identifier.
+- **Don't** use colour as the only team identifier.
 - **Don't** add decorative photography, remote fonts or unprovided brand assets.
 - **Don't** add drop shadows, gradients or rounded-card scaffolding to the otherwise flat interface.
 - **Don't** treat the legacy browser theme-color metadata as the canonical plum for interface components.

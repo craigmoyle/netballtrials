@@ -14,7 +14,7 @@ describe('AuditLogPage', () => {
     expect(await screen.findByText('Event opened')).toBeInTheDocument();
     expect(screen.getByText('admin@example.test')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Event'), { target: { value: 'e2' } });
-    expect(await screen.findByText(/no audit events found/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no audit events match/i)).toBeInTheDocument();
     expect(listAuditLog).toHaveBeenLastCalledWith('e2');
   });
 });

@@ -43,7 +43,7 @@ export function LookupPanel({ client }: { client: Client }) {
         .catch((error) => {
           if (!active) return;
           if (checkInSessionEnded(error)) { navigate('/check-in', { replace: true }); return; }
-          setError('Could not search registrations. Retry the lookup.');
+          setError('We couldn’t search registrations. Try the lookup again.');
           setSearching(false);
         });
     }, 250);
@@ -70,7 +70,7 @@ export function LookupPanel({ client }: { client: Client }) {
     } catch (error) {
       if (!mounted.current) return;
       if (checkInSessionEnded(error)) navigate('/check-in', { replace: true });
-      else setError('Could not check in this player. The roster is unchanged; try again.');
+      else setError('We couldn’t check in this player. The roster is unchanged. Try again.');
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -90,7 +90,7 @@ export function LookupPanel({ client }: { client: Client }) {
     } catch (error) {
       if (!mounted.current) return;
       if (checkInSessionEnded(error)) navigate('/check-in', { replace: true });
-      else setError('Could not undo this check-in. The attendance record is unchanged; try again.');
+      else setError('We couldn’t undo this check-in. The attendance record is unchanged. Try again.');
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -104,8 +104,8 @@ export function LookupPanel({ client }: { client: Client }) {
       <p><label htmlFor="lookup">Player name</label><input id="lookup" value={query} onChange={(event) => { setQuery(event.target.value); setResults([]); setError(null); }} /></p>
       {error ? <p role="alert">{error}</p> : null}
       {error && query.trim().length >= 2 ? <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry lookup</button> : null}
-      {searching ? <p role="status">Searching registrations...</p> : null}
-      {!searching && !error && query.trim().length >= 2 && results.length === 0 ? <p role="status">No players found matching that name.</p> : null}
+      {searching ? <p role="status">Searching registrations…</p> : null}
+      {!searching && !error && query.trim().length >= 2 && results.length === 0 ? <p role="status">No players match that name. Check the spelling or try another name.</p> : null}
       {label ? <p role="status" className="scan-result" data-tone={label.tone}>{label.text}</p> : null}
       {undoableId ? <button type="button" disabled={busy} onClick={undo}>Undo last check-in</button> : null}
       <ul className="lookup-results" aria-label="Lookup results" aria-live="polite">
@@ -117,7 +117,7 @@ export function LookupPanel({ client }: { client: Client }) {
               {row.checkedIn ? <span className="lookup-result-status">Already checked in</span> : null}
             </div>
             <button type="button" disabled={busy || row.checkedIn} onClick={() => checkIn(row.id)}>
-              {row.checkedIn ? `Checked in${row.bibNumber === null ? '' : ` — Number ${row.bibNumber}`}` : busy ? 'Working...' : 'Check in'}
+              {row.checkedIn ? `Checked in${row.bibNumber === null ? '' : ` — Number ${row.bibNumber}`}` : busy ? 'Checking in…' : 'Check in'}
             </button>
           </li>
         ))}

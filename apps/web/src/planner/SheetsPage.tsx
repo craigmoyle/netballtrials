@@ -27,8 +27,8 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
       } catch (reason) {
         if (!active) return;
         if (reason instanceof ApiError && reason.status === 409 && reason.message === 'court_colors_unassigned') {
-          setError('Team A and Team B colors must be set for every court in Event operations before printing selector sheets.');
-        } else setError('Could not load selector sheets. Try again.');
+          setError('Team A and Team B colours must be set for every court in Event operations before printing selector sheets.');
+        } else setError("The selector sheets couldn't be loaded. Try again.");
       }
     })();
     return () => { active = false; };
@@ -52,10 +52,10 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
         <p role="alert">{error}</p>
         {error.includes('Publish a plan')
           ? <Link to={`/admin/events/${eventId}/plan`}>Review the round plan</Link>
-          : error.startsWith('Team A and Team B colors')
-            ? <Link to={`/admin/events/${eventId}/operations`}>Event operations and court colors</Link>
+          : error.startsWith('Team A and Team B colours')
+            ? <Link to={`/admin/events/${eventId}/operations`}>Event operations and court colours</Link>
             : <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button>}
-        {' '}<Link to={`/admin/events/${eventId}/sheets/blank`}>Download Blank Sheet</Link>
+        {' '}<Link to={`/admin/events/${eventId}/sheets/blank`}>Open blank sheet</Link>
       </section>
     );
   }
@@ -66,7 +66,7 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
       <header className="no-print">
         <h1>Selector sheets</h1>
         <Link to={`/admin/events/${eventId}/plan`}>Back to round plan</Link>{' '}
-        <Link to={`/admin/events/${eventId}/sheets/blank`}>Download Blank Sheet</Link>{' '}
+        <Link to={`/admin/events/${eventId}/sheets/blank`}>Open blank sheet</Link>{' '}
         <button type="button" onClick={() => window.print()}>Print selector sheets</button>
         <nav className="sheet-page-controls" aria-label="Selector sheet pages"><button type="button" className="button-secondary" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous sheet</button><span>Sheet {page} of {pageCount}</span><button type="button" className="button-secondary" disabled={page === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next sheet</button></nav>
       </header>

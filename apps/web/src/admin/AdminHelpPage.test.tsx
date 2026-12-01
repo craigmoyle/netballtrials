@@ -27,7 +27,7 @@ describe('AdminHelpPage', () => {
     expect(screen.getByRole('heading', { name: 'Release notes', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Admin help' })).toHaveAttribute('href', '/admin/help');
     expect(screen.getByRole('heading', { name: releaseNotes[0].title })).toBeInTheDocument();
-    expect(screen.getByText(/grouped by release/i)).toBeInTheDocument();
+    expect(screen.getByText(/Recent changes that affect how you run trials/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /#35/ })).not.toBeInTheDocument();
   });
 });

@@ -105,7 +105,7 @@ describe('Deployment environment banner', () => {
     apiMocks.getRuntimeEnvironment.mockRejectedValue(new Error('offline'));
     renderApp('/');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/unable to verify application environment/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t verify the application environment/i);
     expect(screen.queryByText(/production/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Upcoming trials' })).not.toBeInTheDocument();
   });
@@ -149,10 +149,10 @@ describe('Public home page', () => {
     expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
     expect(screen.getByRole('banner')).toContainElement(screen.getByRole('link', { name: 'Trials home' }));
     const accessNav = screen.getByRole('navigation', { name: 'Parent, staff and volunteer access' });
-    expect(within(accessNav).getByRole('link', { name: 'Manage Registrations' })).toHaveAttribute('href', '/manage-registration');
+    expect(within(accessNav).getByRole('link', { name: 'Manage registrations' })).toHaveAttribute('href', '/manage-registration');
     expect(within(accessNav).getByText('Staff & volunteers')).toBeInTheDocument();
     expect(within(accessNav).getByRole('link', { name: 'Admin sign-in' })).toHaveAttribute('href', '/admin');
-    expect(within(accessNav).getByRole('link', { name: 'Check-in login' })).toHaveAttribute('href', '/check-in');
+    expect(within(accessNav).getByRole('link', { name: 'Volunteer check-in' })).toHaveAttribute('href', '/check-in');
     expect(within(accessNav).getAllByRole('link')).toHaveLength(3);
     expect(await screen.findByRole('heading', { name: '15/U State Titles Trial' })).toBeInTheDocument();
     expect(screen.getByText(/35\.00/)).toBeInTheDocument();
@@ -166,8 +166,8 @@ describe('Public home page', () => {
     expect(screen.getByText('Registration closed')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View details for 17/U State Titles Trial' })).toHaveAttribute('href', '/register/closed-trial');
     expect(screen.queryByRole('link', { name: 'Register for 17/U State Titles Trial' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'After you register' })).toBeInTheDocument();
-    expect(screen.getByText(/confirm the parent or guardian email, then complete secure checkout/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
+    expect(screen.getByText(/check the parent or guardian email and follow the confirmation link.*finish secure checkout/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Chisholm Netball website' })).toHaveAttribute('href', 'https://chisholmnetball.com/');
     expect(apiMocks.me).not.toHaveBeenCalled();
   });
@@ -175,7 +175,7 @@ describe('Public home page', () => {
   it('shows the no-trials message and club link when the public list is empty', async () => {
     renderApp('/');
 
-    expect(await screen.findByText('No trials currently scheduled.')).toBeInTheDocument();
+    expect(await screen.findByText('No trials are scheduled right now.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Chisholm Netball website' })).toBeInTheDocument();
   });
 
@@ -185,7 +185,7 @@ describe('Public home page', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByText('No trials currently scheduled.')).toBeInTheDocument();
+    expect(await screen.findByText('No trials are scheduled right now.')).toBeInTheDocument();
     expect(apiMocks.listPublicEvents).toHaveBeenCalledTimes(2);
   });
 });
@@ -335,7 +335,7 @@ describe('App route boundaries', () => {
     const setupMenu = within(adminNavigation).getByText('Club setup');
     fireEvent.click(setupMenu);
     expect(within(adminNavigation).getByRole('link', { name: 'Member associations' })).toHaveAttribute('href', '/admin/associations');
-    expect(within(adminNavigation).getByRole('link', { name: 'Bib colors' })).toHaveAttribute('href', '/admin/bib-colors');
+    expect(within(adminNavigation).getByRole('link', { name: 'Bib colours' })).toHaveAttribute('href', '/admin/bib-colors');
     expect(within(adminNavigation).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/settings');
     expect(within(adminNavigation).queryByRole('link', { name: 'Staff access' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
@@ -425,7 +425,7 @@ describe('App route boundaries', () => {
     expect(await screen.findByRole('heading', { name: 'E2E Check-in' })).toBeInTheDocument();
     expect(apiMocks.openAdminCheckIn).toHaveBeenCalledWith('check-in-event');
     expect(screen.getByLabelText('Current path')).toHaveTextContent('/check-in/scan');
-    expect(screen.getByRole('link', { name: 'Look up by name instead' })).toHaveAttribute('href', '/check-in/lookup');
+    expect(screen.getByRole('link', { name: 'Find the player by name instead' })).toHaveAttribute('href', '/check-in/lookup');
     expect(screen.queryByLabelText('Event PIN')).not.toBeInTheDocument();
   });
 
@@ -481,7 +481,7 @@ describe('App route boundaries', () => {
     apiMocks.getPublishedPlan.mockResolvedValue(null);
     renderApp('/admin/events/event-1/round-sheets');
 
-    expect(await screen.findByText(/publish a round plan before printing handouts/i)).toBeInTheDocument();
+    expect(await screen.findByText(/publish the round plan before printing handouts/i)).toBeInTheDocument();
     const eventNav = screen.getByRole('navigation', { name: 'Event workflows' });
     expect(within(eventNav).getByRole('link', { name: 'Round handouts' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(document.title).toBe('Round handouts | Chisholm Netball Trials'));
@@ -559,13 +559,13 @@ describe('App route boundaries', () => {
     apiMocks.listBibColors.mockResolvedValue([{ id: 'white', name: 'White', hex: '#FFFFFF', archivedAt: null }]);
     renderApp('/admin/bib-colors');
 
-    expect(await screen.findByRole('heading', { name: 'Bib colors' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Bib colours' })).toBeInTheDocument();
     expect(screen.getByText('White')).toBeInTheDocument();
     expect(apiMocks.me).toHaveBeenCalledTimes(1);
     expect(apiMocks.listBibColors).toHaveBeenCalledTimes(1);
     const setupSummary = screen.getByText('Club setup');
     fireEvent.click(setupSummary);
-    expect(screen.getByRole('link', { name: 'Bib colors' })).toHaveAttribute('href', '/admin/bib-colors');
+    expect(screen.getByRole('link', { name: 'Bib colours' })).toHaveAttribute('href', '/admin/bib-colors');
   });
 
   it('loads the Admin-assisted day-of registration through the protected Admin route', async () => {
@@ -664,7 +664,7 @@ describe('App route boundaries', () => {
     expect(screen.getByRole('navigation', { name: 'Parent, staff and volunteer access' })).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: /17\/u state titles trial.*chisholm netball centre/i })).toBeInTheDocument();
     expect(screen.getByLabelText('Event PIN')).toHaveAttribute('type', 'password');
-    expect(screen.getByText(/choose your trial, then enter the event pin/i)).toBeInTheDocument();
+    expect(screen.getByText(/choose the trial, then enter the event pin/i)).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Parent, staff and volunteer access' })).toBeInTheDocument();
     expect(apiMocks.listPublicEvents).toHaveBeenCalledTimes(1);
     expect(apiMocks.me).not.toHaveBeenCalled();
@@ -691,7 +691,7 @@ describe('App route boundaries', () => {
     await waitFor(() => expect(start).toBeEnabled());
     fireEvent.click(start);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a trial.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Choose a trial before starting check-in.');
     expect(apiMocks.openCheckIn).not.toHaveBeenCalled();
   });
 

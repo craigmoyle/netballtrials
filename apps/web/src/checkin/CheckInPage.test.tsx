@@ -76,7 +76,7 @@ describe('CheckInPage', () => {
   it('explains when there are no upcoming trials to choose', async () => {
     renderCheckIn({ listPublicEvents: vi.fn().mockResolvedValue([]) });
 
-    expect(await screen.findByText(/no upcoming trials are available/i)).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(/no trials are available/i)).toHaveAttribute('role', 'status');
     expect(screen.getByRole('button', { name: /start check-in/i })).toBeDisabled();
   });
 
@@ -90,7 +90,7 @@ describe('CheckInPage', () => {
       .mockResolvedValueOnce([event]);
     renderCheckIn({ listPublicEvents });
 
-    expect(await screen.findByText(/could not load upcoming trials/i)).toHaveAttribute('role', 'alert');
+    expect(await screen.findByText(/couldn’t load upcoming trials/i)).toHaveAttribute('role', 'alert');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByRole('option', { name: /17\/u state titles trial/i })).toBeInTheDocument();
@@ -121,14 +121,14 @@ describe('CheckInPage', () => {
     fireEvent.change(screen.getByLabelText('Event ID'), { target: { value: 'event-99' } });
 
     expect(screen.queryByText(/17\/U State Titles Trial/)).not.toBeInTheDocument();
-    expect(screen.getByText(/confirm the event id with your coordinator/i)).toHaveAttribute('role', 'status');
+    expect(screen.getByText(/confirm it with your coordinator/i)).toHaveAttribute('role', 'status');
     expect(listPublicEvents).toHaveBeenCalledTimes(1);
   });
 
   it('shows a non-blocking verification message when the ID is not publicly listed', async () => {
     renderCheckIn({ listPublicEvents: vi.fn().mockResolvedValue([]) }, '/check-in?eventId=event-42');
 
-    expect(await screen.findByText(/confirm the event id with your coordinator/i)).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(/confirm it with your coordinator/i)).toHaveAttribute('role', 'status');
     expect(screen.getByLabelText('Event PIN')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /start check-in/i })).toBeEnabled();
   });
@@ -136,7 +136,7 @@ describe('CheckInPage', () => {
   it('shows a non-blocking verification message when the public lookup fails', async () => {
     renderCheckIn({ listPublicEvents: vi.fn().mockRejectedValue(new Error('offline')) }, '/check-in?eventId=event-42');
 
-    expect(await screen.findByText(/confirm the event id with your coordinator/i)).toHaveAttribute('role', 'status');
+    expect(await screen.findByText(/confirm it with your coordinator/i)).toHaveAttribute('role', 'status');
     expect(screen.getByLabelText('Event PIN')).toHaveAttribute('type', 'password');
   });
 });

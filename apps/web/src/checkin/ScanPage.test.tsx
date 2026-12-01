@@ -39,7 +39,7 @@ describe('ScanPage', () => {
   it('explains what to do while the camera starts and when it is ready', async () => {
     render(<MemoryRouter><ScanPage client={{ scan: vi.fn() } as any} /></MemoryRouter>);
 
-    expect(screen.getByRole('status')).toHaveTextContent(/starting camera.*allow access if prompted/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/starting the camera.*allow access if prompted/i);
     await waitForDecoder();
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/camera ready.*hold the player's qr code steady in the frame/i));
   });
@@ -52,7 +52,7 @@ describe('ScanPage', () => {
     render(<MemoryRouter><ScanPage client={client as any} /></MemoryRouter>);
     await waitForDecoder();
     await act(async () => { decoded!({ getText: () => 'same-qr-token' }); });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/scan failed/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t complete the scan/i);
     fireEvent.click(screen.getByRole('button', { name: /retry scan/i }));
     expect(await screen.findByRole('status')).toHaveTextContent('Ada Lovelace, Number 7 — Refer to committee');
     expect(client.scan.mock.calls.map(([token]) => token)).toEqual(['same-qr-token', 'same-qr-token']);
@@ -126,7 +126,7 @@ describe('ScanPage', () => {
     render(<MemoryRouter><ScanPage client={client as any} /></MemoryRouter>);
     await waitForDecoder();
     await act(async () => { decoded!({ getText: () => 'unpaid-token' }); });
-    expect(await screen.findByRole('status')).toHaveTextContent('Not paid. Send to the desk.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Payment not confirmed. Refer to the desk.');
 
     await act(async () => { decoded!({ getText: () => 'unpaid-token' }); });
     expect(client.scan).toHaveBeenCalledTimes(1);
@@ -146,10 +146,10 @@ describe('ScanPage', () => {
       scan: vi.fn().mockResolvedValue(result({ referToCommittee: false })),
     };
     render(<MemoryRouter><CheckInLayout client={client as any} /><ScanPage client={client as any} /></MemoryRouter>);
-    expect(await screen.findByText('0 of 1 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('0 of 1 checked in')).toBeInTheDocument();
     await waitForDecoder();
     await act(async () => { decoded!({ getText: () => 'qr-arrival' }); });
-    expect(await screen.findByText('1 of 1 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 1 checked in')).toBeInTheDocument();
   });
 
   it('refreshes the arrival count periodically for changes made on another device', async () => {
@@ -161,18 +161,18 @@ describe('ScanPage', () => {
     };
     render(<MemoryRouter><CheckInLayout client={client as any} /></MemoryRouter>);
     await act(async () => { await Promise.resolve(); });
-    expect(screen.getByText('0 of 2 arrived')).toBeInTheDocument();
+    expect(screen.getByText('0 of 2 checked in')).toBeInTheDocument();
 
     await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
-    expect(screen.getByText('1 of 2 arrived')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 checked in')).toBeInTheDocument();
     expect(client.checkInSummary).toHaveBeenCalledTimes(2);
   });
 
   it('reports camera permission failure and provides the manual fallback', async () => {
     scanner.decode.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
     render(<MemoryRouter><ScanPage client={{ scan: vi.fn() } as any} /></MemoryRouter>);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/camera unavailable/i);
-    expect(screen.getByRole('link', { name: /look up by name/i })).toHaveAttribute('href', '/check-in/lookup');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/camera access isn’t available/i);
+    expect(screen.getByRole('link', { name: /find the player by name/i })).toHaveAttribute('href', '/check-in/lookup');
   });
 
   it('closes its audio context after feedback and stops camera controls on unmount', async () => {

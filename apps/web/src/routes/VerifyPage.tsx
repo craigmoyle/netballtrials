@@ -52,8 +52,8 @@ export function VerifyPage({
 
   return (
     <section>
-      <h1>Link expired</h1>
-      <p>This link has expired. Request a new one.</p>
+      <h1>Sign-in link unavailable</h1>
+      <p>This link is invalid, expired, already used, or couldn’t be verified. Request a new one.</p>
       <Link to="/admin/login">Request a new link</Link>
     </section>
   );

@@ -7,7 +7,7 @@ describe('LoginPage', () => {
     const requestLink = vi.fn().mockResolvedValue({ status: 'sent' });
     render(<LoginPage client={{ requestLink } as any} />);
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'a@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /send link/i }));
+    fireEvent.click(screen.getByRole('button', { name: /send sign-in link/i }));
     expect(await screen.findByText(/check your email/i)).toBeTruthy();
     expect(requestLink).toHaveBeenCalledWith('a@example.com');
   });

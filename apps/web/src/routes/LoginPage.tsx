@@ -15,7 +15,7 @@ export function LoginPage({ client }: { client: Client }) {
       await client.requestLink(email);
       setSent(true);
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('We couldn’t request the sign-in link. Check your connection, then try again.');
     } finally {
       setBusy(false);
     }
@@ -25,7 +25,7 @@ export function LoginPage({ client }: { client: Client }) {
     return (
       <section>
         <h1>Check your email</h1>
-        <p>We sent a sign-in link. It expires in 15 minutes.</p>
+        <p>If this email belongs to an Admin, a sign-in link will arrive shortly. It expires in 15 minutes.</p>
         <button type="button" onClick={() => setSent(false)}>
           Use a different email
         </button>
@@ -51,7 +51,7 @@ export function LoginPage({ client }: { client: Client }) {
         </p>
         {error ? <p role="alert">{error}</p> : null}
         <button type="submit" disabled={busy}>
-          {busy ? 'Sending...' : 'Send link'}
+          {busy ? 'Sending…' : 'Send sign-in link'}
         </button>
       </form>
       <p>We will email a one-time sign-in link. It expires in 15 minutes.</p>

@@ -42,7 +42,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
     await page.getByRole('button', { name: `Edit round ${round}` }).click();
     await page.getByText('Use player and destination menus instead').click();
     await page.getByLabel('Player to move').selectOption(registrationId);
-    await page.getByLabel('Destination slot').selectOption(keyFor(slot));
+    await page.getByLabel('Destination position').selectOption(keyFor(slot));
     await page.getByRole('button', { name: 'Move or substitute' }).click();
   };
 
@@ -156,7 +156,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
 
   await page.goto(`/admin/events/${h.fixtures.mainEventId}/operations`);
   await h.openEventTool(page, 'Admin check-in');
-  await page.getByRole('link', { name: 'Look up by name instead' }).click();
+  await page.getByRole('link', { name: 'Find the player by name instead' }).click();
   await page.getByLabel('Player name').fill('Late Arrival Trial');
   await page.getByRole('button', { name: 'Check in' }).click();
   await expect(page.getByText(/Late Arrival Trial, Number 70/)).toBeVisible();
@@ -182,7 +182,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await page.getByRole('button', { name: 'Remove early leaver' }).click();
   await page.getByLabel('Remove future assignments from round').selectOption('2');
   await page.getByLabel(`Remove ${playerOneName} from round 2 onward`).check();
-  await page.getByRole('button', { name: 'Rebuild fixtures from round' }).click();
+  await page.getByRole('button', { name: 'Rebuild future rounds' }).click();
   await expect(page.getByText('Draft revision 4 is ready for review.')).toBeVisible();
   const activeDuringDraft = await h.adminGet(page, request, `${planUrl}?published=true`).then((response) => response.json());
   const draft = await h.adminGet(page, request, planUrl).then((response) => response.json());

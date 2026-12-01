@@ -75,8 +75,8 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expect(page.getByRole('heading', { name: 'Test Region Club — Active' })).toBeVisible();
   await h.expectAccessible(page);
   const adminNav = page.locator('nav[aria-label="Administration"]');
-  await h.openAdminSetup(page, 'Bib colors');
-  await expect(page.getByRole('heading', { name: 'Bib colors' })).toBeVisible();
+  await h.openAdminSetup(page, 'Bib colours');
+  await expect(page.getByRole('heading', { name: 'Bib colours' })).toBeVisible();
   await h.expectAccessible(page);
   await h.openAdminSetup(page, 'Settings');
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
@@ -84,7 +84,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expect(page.getByText(new RegExp(`${h.fixtures.adminEmail} — Admin since`))).toBeVisible();
   await page.getByLabel('Committee member email').fill('committee@example.test');
   await page.getByRole('button', { name: 'Send invitation' }).click();
-  await expect(page.getByText(/Invitation sent\. They can request their own sign-in links from Admin sign-in whenever they need one/)).toBeVisible();
+  await expect(page.getByText('Invitation sent.')).toBeVisible();
   await expect(page.getByText(/committee@example\.test — Admin since/)).toBeVisible();
   const selfServiceRequest = await request.post(`${h.API_ORIGIN}/api/auth/request-link`, { data: { email: 'committee@example.test' } });
   expect(selfServiceRequest.status()).toBe(202);
@@ -99,7 +99,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await h.openAdminArea(page, 'Club audit log');
   await expect(page.getByRole('heading', { name: 'Club audit log' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Event' })).toHaveValue('');
-  await expect(page.getByRole('table', { name: 'Most recent attributable Admin and system actions' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Recent Admin and system actions' })).toBeVisible();
   await h.expectAccessible(page);
   await adminNav.getByRole('link', { name: 'Events', exact: true }).click();
   await page.getByRole('link', { name: 'E2E 15/U Ladies' }).click();
@@ -111,7 +111,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await h.openEventTool(page, 'Roster and export');
   await expect(page.getByRole('heading', { name: 'Event roster' })).toBeVisible();
   await expect(page.getByText(/Arielle Ashford/)).toBeVisible();
-  await expect(page.getByText('Scroll horizontally to view all roster details.')).toBeVisible();
+  await expect(page.getByText('Scroll sideways to see all roster details.')).toBeVisible();
   const rosterScrollHeight = await page.locator('.roster-page .table-scroll').evaluate((element) => element.getBoundingClientRect().height);
   expect(rosterScrollHeight).toBeLessThanOrEqual(844 * 0.65 + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -138,14 +138,14 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
 
   await page.setViewportSize({ width: 390, height: 844 });
   await h.openEventTool(page, 'Event communications');
-  await expect(page.getByText('Scroll horizontally to review all recipient details.')).toBeVisible();
+  await expect(page.getByText('Scroll sideways to see all recipient details.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole('button', { name: 'Select visible eligible' }).click();
   await page.getByRole('button', { name: 'Continue to compose' }).click();
   await page.getByLabel('Subject').fill('Trial day update');
   await page.getByLabel('Message', { exact: true }).fill('Please arrive at the usual time.');
   await page.getByRole('button', { name: 'Preview recipients' }).click();
-  await expect(page.getByText(/69 distinct email recipients will receive this message/i)).toBeVisible();
+  await expect(page.getByText(/This will send to 69 distinct email addresses in the selected participant audience/i)).toBeVisible();
   await h.expectAccessible(page);
   await page.getByRole('button', { name: 'Send now to 69' }).click();
   await expect(page.getByText('0 sent, 69 simulated, 0 failed.')).toBeVisible();

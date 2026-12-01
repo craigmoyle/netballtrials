@@ -74,14 +74,13 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
   return (
     <section className="incomplete-registrations-page">
       <h1>Incomplete registrations</h1>
-      <p>Submitted registrations that have not completed email confirmation and payment. Records are shown for 30 days.</p>
-      <p>For an unconfirmed address, verify the corrected address with the family through the club. The verified email can manage all registrations linked to it.</p>
+      <p>Submitted registrations stay here for 30 days while email confirmation or payment is incomplete. If you correct an unconfirmed address, verify it with the family through the club first. The verified email can manage every registration linked to it.</p>
       {error ? <p role="alert">{error} <button type="button" className="button-secondary" onClick={() => setRetry((count) => count + 1)}>Retry</button></p> : null}
       {notice ? <p role="status">{notice}</p> : null}
-      {!error && registrations?.length === 0 ? <p>No incomplete registrations in the last 30 days.</p> : null}
+      {!error && registrations?.length === 0 ? <p>No incomplete registrations from the last 30 days.</p> : null}
       {registrations && registrations.length > 0 ? (
         <>
-          <p className="scroll-region-note">Scroll horizontally to review all follow-up details.</p>
+          <p className="scroll-region-note">Scroll sideways to see all follow-up details.</p>
           <div className="table-scroll" role="region" aria-label="Incomplete registrations" tabIndex={0}>
             <table className="incomplete-registrations-table">
               <caption>Registration attempts for the last 30 days</caption>
@@ -104,7 +103,7 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
                           setEmailDrafts((current) => ({ ...current, [registration.id]: event.target.value }));
                           setFamilyConfirmed((current) => ({ ...current, [registration.id]: false }));
                         }} />
-                        <label><input type="checkbox" checked={familyConfirmed[registration.id] ?? false} onChange={(event) => setFamilyConfirmed((current) => ({ ...current, [registration.id]: event.target.checked }))} /> I confirmed this shared address with the family</label>
+                        <label><input type="checkbox" checked={familyConfirmed[registration.id] ?? false} onChange={(event) => setFamilyConfirmed((current) => ({ ...current, [registration.id]: event.target.checked }))} /> The family confirmed this shared address</label>
                         <button type="submit" className="button-secondary" disabled={busyEmailId === registration.id || !familyConfirmed[registration.id]}>{busyEmailId === registration.id ? 'Sending...' : 'Send verification link'}</button>
                       </form>
                     ) : registration.followUpSentAt ? 'Reminder sent' : '—'}</td>

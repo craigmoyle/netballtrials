@@ -27,7 +27,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         setPlan(loadedPlan?.status === 'PUBLISHED' ? loadedPlan : null);
         setSelectedRound(1);
       })
-      .catch(() => { if (active) setError('Could not load the event and published rounds. Try again.'); })
+      .catch(() => { if (active) setError("The event and published rounds couldn't be loaded. Try again."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [client, eventId, retry]);
@@ -42,7 +42,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         <p>Print one sheet per round so players can find their court, position and team.</p>
         {plan ? (
           <>
-            <div className="round-sheet-help">One round prints on each sheet. <HelpTip label="Page orientation">Landscape places courts in three columns; portrait uses two. Both keep every court on the same round sheet.</HelpTip></div>
+            <div className="round-sheet-help">Each sheet shows one round. <HelpTip label="Page orientation">Landscape uses three court columns; portrait uses two. Both keep every court on the same round sheet.</HelpTip></div>
             <nav className="sheet-page-controls" aria-label="Round handout pages"><button type="button" className="button-secondary" disabled={selectedRound === 1} onClick={() => setSelectedRound((round) => Math.max(1, round - 1))}>Previous round</button><span>Round {selectedRound} of {plan.rounds}</span><button type="button" className="button-secondary" disabled={selectedRound === plan.rounds} onClick={() => setSelectedRound((round) => Math.min(plan.rounds, round + 1))}>Next round</button></nav>
             <fieldset className="round-sheet-orientation">
               <legend>Page orientation</legend>
@@ -62,11 +62,11 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         </nav>
       </header>
 
-      {loading ? <p role="status">Loading published rounds…</p> : null}
+      {loading ? <p role="status">Loading published rounds...</p> : null}
       {!loading && error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button></div> : null}
       {!loading && !error && !plan ? (
         <div className="round-sheet-empty">
-          <p role="status">Publish a round plan before printing handouts.</p>
+          <p role="status">Publish the round plan before printing handouts.</p>
           <Link to={`/admin/events/${eventId}/plan`}>Open Plan rounds</Link>
         </div>
       ) : null}

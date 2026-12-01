@@ -71,7 +71,7 @@ export function EventControls({
           : await client.closeEvent(eventId);
       onStatusChange(updated.status);
       onRegistrationChange(updated.registrationClosesAt, updated.registrationClosedAt);
-      setEventMessage(reopen ? 'Registration is open again.' : status === 'DRAFT' ? 'Registration is open.' : 'Registration is closed.');
+      setEventMessage(reopen ? 'Registration reopened.' : status === 'DRAFT' ? 'Registration opened.' : 'Registration closed.');
       if (reopen) setReopenDeadline(melbourneDateTimeInput(updated.registrationClosesAt));
     } catch {
       setEventError('Could not change the event status. Refresh this page and try again.');
@@ -94,7 +94,7 @@ export function EventControls({
       setPinConfigured(true);
       setPinRemovalError(null);
       setPinRemovalMessage(null);
-      setPinMessage('Check-in PIN saved. Share the displayed PIN with approved volunteers; it is stored as a hash.');
+      setPinMessage('Check-in PIN saved. Share it with approved volunteers. The app stores only its hash.');
     } catch {
       setPinError('Could not save the PIN. It has not been shown or changed; try again.');
     } finally {
@@ -138,7 +138,7 @@ export function EventControls({
   }
 
   async function closeCheckIn() {
-    if (!window.confirm('Close volunteer check-in and revoke current sessions?')) return;
+    if (!window.confirm('Close volunteer check-in and revoke current sessions? The first close also creates the initial final-roster snapshot.')) return;
     setBusy(true);
     setCheckInCloseError(null);
     setCheckInCloseMessage(null);
@@ -158,7 +158,7 @@ export function EventControls({
 
   return (
     <section className="event-controls" aria-labelledby="event-controls-heading">
-      <div className="admin-page-title-row"><h2 id="event-controls-heading">Event controls</h2><HelpTip label="Registration and check-in access">Opening registration lets families submit applications. The volunteer PIN is shared with approved volunteers and stored as a hash; closing check-in revokes their active sessions.</HelpTip></div>
+      <div className="admin-page-title-row"><h2 id="event-controls-heading">Event controls</h2><HelpTip label="Registration and check-in access">Open registration lets families apply. Approved volunteers use the check-in PIN, which the app stores as a hash. Closing check-in revokes active volunteer sessions.</HelpTip></div>
       {(pinConfigured !== null && !checkInClosedAt) || canRegisterDayOf ? (
         <nav aria-label="Event actions" className="workflow-links">
           {pinConfigured !== null && !checkInClosedAt ? <Link to={`/admin/events/${eventId}/check-in`}>Admin check-in</Link> : null}
@@ -174,14 +174,14 @@ export function EventControls({
       ) : registrationOpen ? (
         <div className="event-action-group">
           <button type="button" className="button-secondary" disabled={busy} onClick={() => void changeLifecycle()}>Close registration</button>
-          <p className="event-consequence-note">Closing registration prevents new families from registering. Existing accepted registrations can continue.</p>
+          <p className="event-consequence-note">New families cannot register after you close registration. Existing accepted registrations continue.</p>
         </div>
       ) : canReopen ? (
         <div className="event-action-group">
           <label htmlFor="reopenDeadline">New registration deadline (Melbourne time)</label>
           <input id="reopenDeadline" type="datetime-local" value={reopenDeadline} onChange={(event) => setReopenDeadline(event.target.value)} />
           <button type="button" disabled={busy || !reopenDeadline} onClick={() => void changeLifecycle(true)}>Reopen registration</button>
-          <p className="event-consequence-note">Choose a future deadline no later than arrival. Reopening requires explicit confirmation.</p>
+          <p className="event-consequence-note">Choose a future deadline no later than arrival. You'll confirm before registration reopens.</p>
         </div>
       ) : null}
       {eventError ? <p role="alert">{eventError}</p> : null}
@@ -219,14 +219,14 @@ export function EventControls({
       {pinConfigured || pinRemovalError || pinRemovalMessage ? (
         <div className="event-action-group">
           {pinConfigured ? <button type="button" className="button-secondary" disabled={busy} onClick={clearPin}>Remove PIN</button> : null}
-          {pinConfigured ? <p className="event-consequence-note">Removing the PIN revokes current volunteer sessions. You can set a new PIN later.</p> : null}
+          {pinConfigured ? <p className="event-consequence-note">Removing the PIN revokes active volunteer sessions. You can set a new PIN later.</p> : null}
           {pinRemovalError ? <p role="alert">{pinRemovalError}</p> : null}
           {pinRemovalMessage ? <p role="status">{pinRemovalMessage}</p> : null}
         </div>
       ) : null}
       <div className="event-action-group">
         {checkInClosedAt
-          ? <><button type="button" className="button-secondary" disabled={busy} onClick={reopenCheckIn}>Reopen check-in</button><p className="event-consequence-note">Reopening requires explicit Admin confirmation and makes the configured PIN usable again on the Melbourne event date.</p></>
+          ? <><button type="button" className="button-secondary" disabled={busy} onClick={reopenCheckIn}>Reopen check-in</button><p className="event-consequence-note">You'll confirm before check-in reopens. The configured PIN becomes usable again on the Melbourne event date.</p></>
           : <><button type="button" className="button-secondary" disabled={busy} onClick={closeCheckIn}>Close check-in</button><p className="event-consequence-note">Closing check-in revokes active volunteer sessions and creates the initial final-roster snapshot.</p></>}
         {checkInCloseError ? <p role="alert">{checkInCloseError}</p> : null}
         {checkInCloseMessage ? <p role="status">{checkInCloseMessage}</p> : null}

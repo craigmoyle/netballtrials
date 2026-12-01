@@ -263,7 +263,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
 
       {tab === 'associations' ? (
         <>
-          <p>Send one message to selected association contacts with details for one or more events. Scheduled messages use Melbourne time.</p>
+          <p>Send selected association contacts one message covering one or more events. Schedules use Melbourne time.</p>
           <section aria-labelledby="site-events-heading">
             <h2 id="site-events-heading">Events to include</h2>
             {events.length ? <ul className="site-selection-list">{events.map((event) => (
@@ -293,7 +293,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
           {preview ? (
             <section className="message-confirmation" aria-labelledby="site-preview-heading">
               <h2 id="site-preview-heading">Review association message</h2>
-              <p>{preview.count} distinct association contact{preview.count === 1 ? '' : 's'} will receive this message.</p>
+              <p>This will send to {preview.count} distinct association contact{preview.count === 1 ? '' : 's'}.</p>
               <p><strong>{preview.subject}</strong></p><pre>{preview.text}</pre>
               <ul>{preview.recipients.map((recipient) => <li key={recipient.id}>{recipient.name} — {recipient.email}</li>)}</ul>
               <button type="button" disabled={busy || preview.count === 0} onClick={() => void sendNow()}>{busy ? 'Sending...' : `Send now to ${preview.count}`}</button>
@@ -312,7 +312,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
             {campaigns.length ? <ul>{campaigns.map((campaign) => (
               <li key={campaign.id}>
                 <strong>{campaign.subject}</strong> — {campaign.eventNames.join(', ')} — {campaign.status.toLowerCase()}
-                <p>{campaign.deliveries.length} association contact(s) · {campaign.deliveries.filter((delivery) => delivery.status === 'SENT' && !delivery.simulated).length} sent · {campaign.deliveries.filter((delivery) => delivery.simulated).length} simulated · {campaign.deliveries.filter((delivery) => delivery.status === 'FAILED').length} failed</p>
+                <p>{campaign.deliveries.length} association contact{campaign.deliveries.length === 1 ? '' : 's'} · {campaign.deliveries.filter((delivery) => delivery.status === 'SENT' && !delivery.simulated).length} sent · {campaign.deliveries.filter((delivery) => delivery.simulated).length} simulated · {campaign.deliveries.filter((delivery) => delivery.status === 'FAILED').length} failed</p>
                 {campaign.scheduledAt && campaign.status === 'SCHEDULED' ? <p>Scheduled {new Date(campaign.scheduledAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })} <button type="button" className="button-secondary" disabled={busy} onClick={() => editCampaign(campaign)}>Edit scheduled campaign</button> <button type="button" className="button-secondary" disabled={busy} onClick={() => void cancelCampaign(campaign.id)}>Cancel scheduled message</button></p> : null}
                 {campaign.deliveries.some((delivery) => delivery.status === 'FAILED') ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void retryCampaign(campaign)}>Retry failed deliveries</button> : null}
                 {campaign.deliveries.some((delivery) => delivery.status === 'AMBIGUOUS') ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void retryCampaign(campaign, true)}>Retry outcome-unknown deliveries</button> : null}
@@ -322,7 +322,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
         </>
       ) : (
         <>
-          <p>Templates are shared between event and site-level communications. Use the audience to keep participant and association fields separate.</p>
+          <p>Templates are shared across event and site communications. Choose the audience to keep participant and association fields separate.</p>
           <form onSubmit={(event) => void saveTemplate(event)}>
             <p><label htmlFor="template-audience">Audience</label><select id="template-audience" value={templateAudience} disabled={busy} onChange={(change) => setTemplateAudience(change.target.value as Audience)}>
               <option value="associations">Member associations</option><option value="participants">Event participants</option>

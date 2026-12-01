@@ -38,7 +38,7 @@ export function RegistrationPendingPage({
         }
       } catch {
         if (!active) return;
-        setError('Could not check the payment status. You can retry here; do not pay again while the status is being checked.');
+        setError('We couldn’t check the payment status. You can retry here. Don’t pay again while we’re checking it.');
         timer = setTimeout(poll, 5000);
       }
     };
@@ -53,7 +53,7 @@ export function RegistrationPendingPage({
   if (status === 'PAID') {
     return (
       <section className="public-page">
-        <h1>Payment received</h1>
+        <h1>Payment confirmed</h1>
         <RegistrationProgress current="complete" />
         {ticket ? (
           <>
@@ -66,7 +66,7 @@ export function RegistrationPendingPage({
         ) : (
           <p>Check your email for the QR ticket and calendar invite.</p>
         )}
-        <p>Keep the QR code available for check-in. Do not share it with anyone else.</p>
+        <p>Keep the QR code ready for check-in. Don’t share it with anyone else.</p>
         <p><Link to="/manage-registration">Manage registrations</Link></p>
       </section>
     );
@@ -77,7 +77,7 @@ export function RegistrationPendingPage({
       <section className="public-page">
         <h1>Payment not completed</h1>
         <RegistrationProgress current="pay" />
-        <p>That checkout has closed. You can register again from the trial page.</p>
+        <p>That Checkout has closed. Open <Link to="/manage-registration">Manage registrations</Link> to continue this registration with a fresh Checkout link, or contact the club.</p>
       </section>
     );
   }
@@ -85,8 +85,7 @@ export function RegistrationPendingPage({
   if (status === 'WITHDRAWN' || status === 'DUPLICATE') {
     return (
       <section className="public-page">
-        <h1>Registration not active</h1>
-        <RegistrationProgress current="complete" />
+        <h1>Registration inactive</h1>
         <p>This registration is no longer active{status === 'DUPLICATE' ? ' because another event-local registration is retained' : ''}. Contact the club if you need help.</p>
       </section>
     );
@@ -94,9 +93,9 @@ export function RegistrationPendingPage({
 
   return (
     <section className="public-page">
-      <h1>Confirming your payment</h1>
+      <h1>We’re confirming your payment</h1>
       <RegistrationProgress current="pay" />
-      <p>Registration is not complete until email verification and payment are confirmed. This page updates automatically; do not start another payment while the status is pending.</p>
+      <p>Registration isn’t complete until email verification and payment are confirmed. This page updates automatically. Don’t start another payment while it’s pending.</p>
       {error ? <p role="alert">{error}</p> : null}
       <button type="button" onClick={() => { setError(null); setRetry((count) => count + 1); }}>Check payment again</button>
       <p><Link to="/manage-registration">Manage registrations</Link></p>

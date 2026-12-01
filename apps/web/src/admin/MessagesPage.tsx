@@ -23,7 +23,7 @@ function templateErrorMessage(error: unknown, fallback: string): string {
 
 function recipientStatus(recipient: CommunicationRecipientDTO): string {
   if (recipient.registrationStatus === null) return 'Association contact';
-  const attendance = recipient.checkedIn ? 'Checked in' : recipient.registrationStatus === 'PAID' ? 'No-show' : 'Not checked in';
+  const attendance = recipient.checkedIn ? 'Checked in' : 'Not checked in';
   const verification = recipient.registrationStatus === 'PAID' ? '' : ` · Email ${recipient.emailVerified ? 'verified' : 'not verified'}`;
   return `${recipient.registrationStatus} · ${attendance}${verification}`;
 }
@@ -166,7 +166,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       setSendBatchId(crypto.randomUUID());
       setScheduleBatchId(crypto.randomUUID());
       if (result.count) setCommunicationStep('review');
-      if (!result.count) setError('No eligible recipients are selected. Choose paid players or active association contacts.');
+      if (!result.count) setError('No eligible recipients selected. Choose paid players or active association contacts.');
     } catch (error) {
       setError(templateErrorMessage(error, 'Could not preview the selected recipients. Your message is still here; try again.'));
     } finally {
@@ -319,7 +319,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
 
   return (
     <section className="communications-page">
-      <header className="communications-masthead"><div><h1>Communications</h1><p>Choose who should receive the message, write it, then review the exact recipient list before anything is sent.</p></div><dl aria-label="Message selection summary"><div><dt>Selected</dt><dd>{selectedIds.length}</dd></div><div><dt>Distinct emails</dt><dd>{new Set(allRecipients.filter((recipient) => selectedIds.includes(recipient.id) && recipient.email.trim()).map((recipient) => recipient.email.trim().toLowerCase())).size}</dd></div></dl></header>
+      <header className="communications-masthead"><div><h1>Communications</h1><p>Select recipients, write the message and review the final list. Nothing sends before that review.</p></div><dl aria-label="Message selection summary"><div><dt>Selected</dt><dd>{selectedIds.length}</dd></div><div><dt>Distinct emails</dt><dd>{new Set(allRecipients.filter((recipient) => selectedIds.includes(recipient.id) && recipient.email.trim()).map((recipient) => recipient.email.trim().toLowerCase())).size}</dd></div></dl></header>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       <nav className="communications-steps" aria-label="Communication workflow"><button type="button" aria-current={communicationStep === 'recipients' ? 'step' : undefined} onClick={() => setCommunicationStep('recipients')}><strong>1</strong> Audience & recipients</button><button type="button" aria-current={communicationStep === 'compose' ? 'step' : undefined} disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}><strong>2</strong> Compose</button><button type="button" aria-current={communicationStep === 'review' ? 'step' : undefined} disabled={!previewRecipients?.length} onClick={() => setCommunicationStep('review')}><strong>3</strong> Review & send</button></nav>
@@ -330,7 +330,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
 
       <section aria-labelledby="recipient-selection-heading" hidden={communicationStep !== 'recipients'}>
         <h2 id="recipient-selection-heading">Recipients</h2>
-        <p>Choose recipients, then preview the final list before sending or scheduling.</p>
+        <p>Select people first. You'll review the final recipient list before sending or scheduling.</p>
         <p><label htmlFor="recipient-search">Search recipients</label><input id="recipient-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); invalidatePreview(); }} placeholder="Name, email or Number" /></p>
         {audience === 'participants' ? (
           <div className="communication-filters">
@@ -341,12 +341,12 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         ) : null}
         <div className="communication-recipient-actions">
           <p className="communication-selected-count" role="status" aria-live="polite">
-            {selectedIds.length} selected total · {filteredRecipients.length} shown · {eligibleVisibleRecipients.length} visible eligible
+            {selectedIds.length} selected · {filteredRecipients.length} shown · {eligibleVisibleRecipients.length} eligible here
           </p>
           <button type="button" className="button-secondary" disabled={eligibleVisibleRecipients.length === 0} onClick={() => selectVisible(true)}>Select visible eligible</button>{' '}
           <button type="button" className="button-secondary" disabled={selectedVisibleCount === 0} onClick={() => selectVisible(false)}>Clear visible selection</button>
         </div>
-        {filteredRecipients.length > 0 ? <p className="scroll-region-note">Scroll horizontally to review all recipient details.</p> : null}
+        {filteredRecipients.length > 0 ? <p className="scroll-region-note">Scroll sideways to see all recipient details.</p> : null}
         {filteredRecipients.length === 0 ? <p>No recipients match these filters.</p> : (
           <div className="table-scroll communication-recipient-list" role="region" aria-label="Selectable communication recipients" tabIndex={0}>
             <table>
@@ -366,12 +366,12 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       </section>
 
       <section aria-labelledby="compose-heading" hidden={communicationStep !== 'compose'}>
-        <div className="admin-page-title-row"><h2 id="compose-heading">Compose message</h2><HelpTip label="Template fields">Fields are filled for each recipient when you preview and send. Use playerNames when one household may have more than one registered player.</HelpTip></div>
+        <div className="admin-page-title-row"><h2 id="compose-heading">Compose message</h2><HelpTip label="Template fields">The app fills fields for each recipient when you preview and send. Use playerNames when one household may have more than one registered player.</HelpTip></div>
         <p><label htmlFor="template-select">Use a saved template</label><select id="template-select" value="" onChange={(event) => selectTemplate(event.target.value)}><option value="">Choose a template</option>{templates.filter((template) => template.audience === audience).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></p>
         <p><label htmlFor="subject">Subject</label><input id="subject" maxLength={200} value={subject} onChange={(event) => { setSubject(event.target.value); invalidatePreview(); }} /></p>
         <p><label htmlFor="message-body">Message</label><textarea id="message-body" maxLength={5000} value={text} onChange={(event) => { setText(event.target.value); invalidatePreview(); }} /></p>
         <p className="template-field-help">{audience === 'participants'
-          ? <>Available fields: <code>{'{{playerFirstName}}'}</code>, <code>{'{{playerLastName}}'}</code>, <code>{'{{playerName}}'}</code>, <code>{'{{playerNames}}'}</code>, <code>{'{{playerNumber}}'}</code>, <code>{'{{parentName}}'}</code>, <code>{'{{associationName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, and <code>{'{{venue}}'}</code>. Use <code>{'{{playerNames}}'}</code> when a household may have siblings.</>
+          ? <>Available fields: <code>{'{{playerFirstName}}'}</code>, <code>{'{{playerLastName}}'}</code>, <code>{'{{playerName}}'}</code>, <code>{'{{playerNames}}'}</code>, <code>{'{{playerNumber}}'}</code>, <code>{'{{parentName}}'}</code>, <code>{'{{associationName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, and <code>{'{{venue}}'}</code>. Use <code>{'{{playerNames}}'}</code> for households with siblings.</>
           : <>Available fields: <code>{'{{associationName}}'}</code>, <code>{'{{contactName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, <code>{'{{venue}}'}</code>, and <code>{'{{eventList}}'}</code>.</>}</p>
         <p><label htmlFor="template-name">{editingTemplateId ? 'Edit template name' : 'Save current message as template'}</label><input id="template-name" maxLength={100} value={templateName} onChange={(event) => setTemplateName(event.target.value)} /></p>
         <p><button type="button" className="button-secondary" disabled={busy || !templateName.trim() || !subject.trim() || !text.trim()} onClick={() => void saveTemplate()}>{editingTemplateId ? 'Update template' : 'Save template'}</button>{editingTemplateId ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingTemplateId(null); setTemplateName(''); }}>Stop editing template</button></> : null}</p>
@@ -382,14 +382,14 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       {previewRecipients ? (
         <section className="message-confirmation" aria-labelledby="communication-preview-heading" hidden={communicationStep !== 'review'}>
           <h2 id="communication-preview-heading">Review recipients</h2>
-          <p>{previewEmailCount} distinct email recipient{previewEmailCount === 1 ? '' : 's'} will receive this message. Paid registrations, verified incomplete registrations, and active association contacts are included.</p>
+          <p>This will send to {previewEmailCount} distinct email address{previewEmailCount === 1 ? '' : 'es'} in the selected {audience === 'participants' ? 'participant' : 'association'} audience.</p>
           <p><strong>{subject}</strong></p><p>{text}</p>
           {policyDocumentName ? <p>The event selection policy PDF, {policyDocumentName}, will be attached.</p> : null}
           <ul>{previewRecipients.map((recipient) => <li key={recipient.id}>{recipient.name} — Number {recipient.number ?? 'Not assigned'} — {recipient.email}</li>)}</ul>
           <p><button type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Sending...' : `Send now to ${previewEmailCount}`}</button></p>
           <fieldset className="form-group">
             <legend>Schedule this message</legend>
-            <div className="communication-schedule-help"><HelpTip label="Scheduled messages">The send time uses Australia/Melbourne. The delivery job checks for due messages on its next run.</HelpTip></div>
+            <div className="communication-schedule-help"><HelpTip label="Scheduled messages">Schedules use Australia/Melbourne time. The delivery job sends due messages on its next run.</HelpTip></div>
             <p><label htmlFor="scheduled-local">Send at (Australia/Melbourne)</label><input id="scheduled-local" type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} /></p>
             <button type="button" className="button-secondary" disabled={busy || !scheduleAt} onClick={() => void schedule()}>{editingScheduled ? 'Save schedule changes' : 'Schedule email'}</button>
             {editingScheduled ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingScheduled(null); invalidatePreview(); setNotice('Scheduled message edit cancelled.'); }}>Cancel schedule edit</button></> : null}

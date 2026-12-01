@@ -13,7 +13,7 @@ const areaLinks = [
 
 const setupLinks = [
   { label: 'Member associations', path: '/admin/associations' },
-  { label: 'Bib colors', path: '/admin/bib-colors' },
+  { label: 'Bib colours', path: '/admin/bib-colors' },
   { label: 'Settings', path: '/admin/settings' },
 ];
 
@@ -40,7 +40,7 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
       await client.logout();
       onSignOut();
     } catch {
-      setError('Could not sign out. Your work is still here; try again.');
+      setError("Couldn't sign out. Your work is still here. Try again.");
     } finally {
       pending.current = false;
       setSigningOut(false);

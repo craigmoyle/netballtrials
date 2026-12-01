@@ -50,7 +50,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
       setReasons((current) => { const next = { ...current }; delete next[item.id]; return next; });
       await refresh();
     } catch {
-      setError('Could not acknowledge this item.');
+      setError('Could not acknowledge or resolve this item.');
     } finally {
       setBusy(false);
     }
@@ -59,7 +59,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
   async function withdraw(item: ReviewItemDTO) {
     const withdrawalReason = withdrawalReasons[item.id] ?? '';
     const note = (reasons[item.id] ?? '').trim();
-    if (!item.registration || !withdrawalReason || (withdrawalReason === 'Other' && !note) || !window.confirm(`Withdraw ${item.registration.playerName} from this event?`)) return;
+    if (!item.registration || !withdrawalReason || (withdrawalReason === 'Other' && !note) || !window.confirm(`Withdraw ${item.registration.playerName} from this event? No automatic refund will be issued. Contact the club about the payment.`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -78,7 +78,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
   return (
     <section>
       <h1>Needs attention</h1>
-      <p>Registration, delivery, payment and planning exceptions stay here until an Admin records a short reason and acknowledges or resolves them.</p>
+      <p>Registration, delivery, payment and planning exceptions stay here until an Admin records what was checked and acknowledges or resolves them.</p>
       {error ? <p role="alert">{error} {error === 'Could not load Needs attention.' ? <button type="button" onClick={() => void refresh()}>Retry</button> : null}</p> : null}
       <p><label><input type="checkbox" checked={includeResolved} onChange={(event) => setIncludeResolved(event.target.checked)} /> Include resolved history</label></p>
       {items.length === 0 ? <p>{includeResolved ? 'No attention items found.' : 'Nothing needs attention.'}</p> : null}
@@ -96,7 +96,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
               <>
                 <p>
                   <label htmlFor={`reason-${item.id}`}>Short resolution reason</label>
-                  <input id={`reason-${item.id}`} required minLength={3} maxLength={500} value={reasons[item.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="What was checked or actioned?" />
+                  <input id={`reason-${item.id}`} required minLength={3} maxLength={500} value={reasons[item.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="What did you check or change?" />
                 </p>
                 <button type="button" disabled={busy || (reasons[item.id] ?? '').trim().length < 3} onClick={() => void resolve(item)}>Acknowledge or resolve</button>
                 {item.registration && !item.reason.startsWith('payment_') ? <>

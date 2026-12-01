@@ -4,11 +4,11 @@ Status: accepted — architecture direction; implementation not scheduled yet.
 
 ## Context
 
-The current product models one Event as one date and keeps attendance, check-in state, the active plan and planning settings on that Event. This works for a single-day trial, but cannot safely represent a screening week followed by a cut and later trial weeks.
+The current product models each Event as one date and stores attendance, check-in state, the active plan and planning settings on that Event. This works for a single-day trial, but cannot safely represent a screening week followed by a cut and later trial weeks.
 
-The feature must remain compatible with ordinary single-day trials, preserve one registration/payment and stable player Number for the series, and keep completed weekly history immutable.
+The feature must still support ordinary single-day trials. It must preserve one registration and payment, keep the player Number stable across the series, and leave completed weekly history unchanged.
 
-This decision is intentionally recorded before production cutover. Avoid a compatibility-first migration that carries the old single-date model alongside the corrected model.
+Record this before production cutover. Do not run a compatibility-first migration that carries the old single-date model alongside the corrected one.
 
 ## Decision
 
@@ -43,9 +43,9 @@ Trial Series / Event
 - New weeks begin with no attendance and no plan. Registration state is not copied into operational week records.
 - Each week may have different date, venue, arrival/game/finish times, courts and planner settings.
 
-Do not add a `TrialWeekParticipant` table. Participant eligibility should be derived from Registration and the cut-effective week unless a future requirement proves that insufficient.
+Do not add a `TrialWeekParticipant` table. Derive participant eligibility from Registration and the cut-effective week unless a future requirement proves that approach insufficient.
 
-Do not preserve the old single-date API as a parallel compatibility model. Before production, migrate TEST records directly to the new shape and update code and routes to be explicitly week-scoped where the operation is weekly.
+Do not keep the old single-date API as a parallel compatibility model. Before production, migrate TEST records directly to the new shape. Make code and routes explicitly week-scoped wherever the operation is weekly.
 
 ## Single-day trials
 
@@ -60,15 +60,15 @@ A single-day trial is a Trial Series with exactly one Trial Week.
 
 ### Linked separate Events
 
-This reuses more of the current implementation, but risks duplicate payments, tickets, reminders and roster state. It also fragments cut decisions, parent access and cross-week reporting.
+This would reuse more of the current implementation, but could duplicate payments, tickets, reminders and roster state. It would also fragment cut decisions, parent access and cross-week reporting.
 
 ### One Event with one long Plan
 
-This could add dates to rounds, but it preserves the wrong operational boundary. A shared frozen-round prefix cannot safely represent separate check-ins, cuts and independently finalised weeks.
+Adding dates to rounds would preserve the wrong operational boundary. A shared frozen-round prefix cannot safely represent separate check-ins, cuts and independently finalised weeks.
 
 ### Parallel legacy compatibility model
 
-This would reduce short-term migration pressure, but add a long-lived translation layer and leave the single-date assumptions in the product. Because Trials is not live, a direct pre-production domain correction is lower-risk and leaves a simpler system.
+This would reduce short-term migration pressure, but leave a long-lived translation layer and keep single-date assumptions in the product. Trials is not live, so a direct pre-production domain correction is lower risk and produces a simpler system.
 
 ## Consequences
 
@@ -90,4 +90,4 @@ This would reduce short-term migration pressure, but add a long-lived translatio
 5. Make reminders, parent portal, tickets, retention and history week-aware.
 6. Add end-to-end single-week and multi-week regression coverage before production cutover.
 
-Implementation is deliberately not scheduled by this ADR. The decision establishes the domain boundary so future planning can reference it without reopening the architecture discussion.
+This ADR deliberately does not schedule implementation. It fixes the domain boundary so future planning can refer to it without reopening the architecture discussion.

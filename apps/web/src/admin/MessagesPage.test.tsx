@@ -60,13 +60,13 @@ describe('CommunicationsPage', () => {
     expect(screen.getByText(/Paid · Checked in/i)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Include Pending Player' })).toBeEnabled();
     expect(screen.getByRole('checkbox', { name: 'Include Unverified Player' })).toBeDisabled();
-    expect(screen.getByText('0 selected total · 4 shown · 3 visible eligible')).toBeInTheDocument();
-    expect(screen.getByText('Scroll horizontally to review all recipient details.')).toBeInTheDocument();
+    expect(screen.getByText('0 selected · 4 shown · 3 eligible here')).toBeInTheDocument();
+    expect(screen.getByText('Scroll sideways to see all recipient details.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Selectable communication recipients' })).toHaveClass('communication-recipient-list');
     fireEvent.click(screen.getByRole('button', { name: 'Select visible eligible' }));
-    expect(screen.getByText('3 selected total · 4 shown · 3 visible eligible')).toBeInTheDocument();
+    expect(screen.getByText('3 selected · 4 shown · 3 eligible here')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Filter by payment or attendance'), { target: { value: 'PENDING' } });
-    expect(screen.getByText('3 selected total · 2 shown · 1 visible eligible')).toBeInTheDocument();
+    expect(screen.getByText('3 selected · 2 shown · 1 eligible here')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clear visible selection' })).toBeEnabled();
     fireEvent.change(screen.getByLabelText('Filter by payment or attendance'), { target: { value: 'all' } });
     expect(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' })).toBeChecked();
@@ -93,7 +93,7 @@ describe('CommunicationsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Review recipients' })).toBeInTheDocument();
     expect(client.previewCommunication).toHaveBeenCalledWith('event-1', { audience: 'participants', recipientIds: ['p1', 'p2'] });
-    expect(screen.getByText(/2 distinct email recipients will receive this message/i)).toBeInTheDocument();
+    expect(screen.getByText(/This will send to 2 distinct email addresses/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Send now to 2' }));
     await waitFor(() => expect(client.sendCommunication).toHaveBeenCalledWith('event-1', expect.objectContaining({
       audience: 'participants', recipientIds: ['p1', 'p2'], subject: 'Trial update', text: 'Bring water.', batchId: expect.any(String),
@@ -119,7 +119,7 @@ describe('CommunicationsPage', () => {
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Bring both players.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
 
-    expect(await screen.findByText(/1 distinct email recipient will receive/i)).toBeInTheDocument();
+    expect(await screen.findByText(/This will send to 1 distinct email address/i)).toBeInTheDocument();
     expect(screen.getByText(/Ada Lovelace — Number 7/i)).toBeInTheDocument();
     expect(screen.getByText(/Grace Hopper — Number 8/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Send now to 1' }));

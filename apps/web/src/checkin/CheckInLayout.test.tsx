@@ -40,14 +40,14 @@ describe('CheckInLayout', () => {
       .mockRejectedValueOnce(new ApiError(502, 'request_failed'))
       .mockRejectedValueOnce(new ApiError(0, 'network_error'));
     renderLayout({ checkInSummary });
-    expect(await screen.findByText('1 of 3 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 3 checked in')).toBeInTheDocument();
 
     await act(async () => { notifyCheckInUpdated(); });
     await act(async () => { notifyCheckInUpdated(); });
 
     expect(checkInSummary).toHaveBeenCalledTimes(3);
-    expect(screen.getByText('1 of 3 arrived')).toBeInTheDocument();
-    expect(screen.getByText(/count may be stale/i)).toBeInTheDocument();
+    expect(screen.getByText('1 of 3 checked in')).toBeInTheDocument();
+    expect(screen.getByText(/count may be out of date/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry count' })).toBeInTheDocument();
     expect(screen.queryByText('Check-in sign in')).not.toBeInTheDocument();
   });
@@ -60,9 +60,9 @@ describe('CheckInLayout', () => {
     renderLayout({ checkInSummary });
 
     await act(async () => { notifyCheckInUpdated(); });
-    expect(await screen.findByText('2 of 3 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('2 of 3 checked in')).toBeInTheDocument();
     await act(async () => { resolveFirst(summary(0)); });
 
-    expect(screen.getByText('2 of 3 arrived')).toBeInTheDocument();
+    expect(screen.getByText('2 of 3 checked in')).toBeInTheDocument();
   });
 });

@@ -25,7 +25,7 @@ export function RegistrationOverviewPage({ client }: { client: Client }) {
   return (
     <section className="registration-overview-page">
       <div className="admin-page-title-row"><h1>Registration overview</h1><HelpTip label="How the comparison works">The difference compares total payments, including paid withdrawals, with previous events at the same time before their start. The Paid column shows active registrations; withdrawals are listed separately.</HelpTip></div>
-      <p>Track paid sign-ups for open events against previous years at the same point before each trial. Pending registrations and paid withdrawals are shown separately.</p>
+      <p>Compare total payments for open events with previous years at the same point before each trial. Paid shows active registrations; pending registrations and paid withdrawals stay separate. Counts are registrations, not families.</p>
       {loading ? <p role="status">Loading registration totals…</p> : null}
       {!loading && error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button></div> : null}
       {!loading && !error && events.length === 0 ? (
@@ -33,7 +33,6 @@ export function RegistrationOverviewPage({ client }: { client: Client }) {
       ) : null}
       {!loading && !error && events.length > 0 ? (
         <>
-          <p>Counts are registrations, not families. Paid shows active players and paid withdrawals are separate. The trend compares total payments with previous years at the same point, including registrations later withdrawn.</p>
           <div className="table-scroll" role="region" aria-label="Open event registration totals" tabIndex={0}>
             <table className="registration-overview-table">
               <caption>Open event registration totals</caption>
@@ -69,7 +68,7 @@ export function RegistrationOverviewPage({ client }: { client: Client }) {
                     <tbody>{event.priorYears.map((prior) => <tr key={prior.competitionYear}><th scope="row">{prior.competitionYear}</th><td>{prior.paidRegistrationsAtSameLeadTime}</td></tr>)}</tbody>
                   </table>
                 </div>
-              ) : <p>No comparable events are available within the application’s retention period.</p>}
+              ) : <p>No comparable events remain within the retention period.</p>}
             </details>
           ))}
         </>

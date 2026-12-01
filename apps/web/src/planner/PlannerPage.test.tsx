@@ -52,7 +52,7 @@ describe('PlannerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /generate draft/i }));
     expect(client.generatePlan).toHaveBeenCalledWith('e1', 'REVERSED');
     expect(await screen.findByRole('alert')).toHaveTextContent(/cannot fill 2 courts/i);
-    expect(screen.getByText(/adjust event settings or the checked-in roster/i)).toBeInTheDocument();
+    expect(screen.getByText(/adjust the event settings or checked-in roster/i)).toBeInTheDocument();
   });
 
   it('reuses the current plan as the published plan instead of requesting it twice', async () => {
@@ -86,7 +86,7 @@ describe('PlannerPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /publish revision/i }));
     expect(await screen.findByRole('link', { name: /print selector sheets/i })).toHaveAttribute('href', '/admin/events/e1/sheets');
     expect(screen.getByText('Published revision 2 · 2 rounds')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /regenerate suffix/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /regenerate future rounds/i })).toBeInTheDocument();
     expect(client.publishPlan).toHaveBeenCalledWith('e1', 'plan-1');
   });
 
@@ -151,7 +151,7 @@ describe('PlannerPage', () => {
     };
     renderPlanner(client);
     await screen.findByText('Draft revision 3 · 2 rounds');
-    fireEvent.click(screen.getByRole('button', { name: action === 'publish' ? 'Publish revision' : 'Regenerate suffix' }));
+    fireEvent.click(screen.getByRole('button', { name: action === 'publish' ? 'Publish revision' : 'Regenerate future rounds' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/newer revision/i);
     if (action === 'publish') expect(client.publishPlan).toHaveBeenCalledWith('e1', 'displayed-draft');
     else expect(client.regeneratePlan).toHaveBeenCalledWith('e1', 1, 'displayed-published', undefined, 'MIRRORED');
@@ -173,7 +173,7 @@ describe('PlannerPage', () => {
     };
     renderPlanner(client);
     await screen.findByText('Draft revision 2 · 2 rounds');
-    fireEvent.click(screen.getByRole('button', { name: action === 'publish' ? 'Publish revision' : 'Regenerate suffix' }));
+    fireEvent.click(screen.getByRole('button', { name: action === 'publish' ? 'Publish revision' : 'Regenerate future rounds' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(gap.message);
     expect(screen.getByText('Draft revision 2 · 2 rounds')).toBeInTheDocument();
     expect(screen.getByText('Active published revision 2 · 2 rounds')).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('PlannerPage', () => {
     };
     const page = renderPlanner(client);
     await screen.findByText('Draft revision 2 · 2 rounds');
-    const label = action === 'generate' ? 'Generate draft' : action === 'publish' ? 'Publish revision' : 'Regenerate suffix';
+    const label = action === 'generate' ? 'Generate draft' : action === 'publish' ? 'Publish revision' : 'Regenerate future rounds';
     fireEvent.click(screen.getByRole('button', { name: label }));
     expect(request).toHaveBeenCalledTimes(1);
 

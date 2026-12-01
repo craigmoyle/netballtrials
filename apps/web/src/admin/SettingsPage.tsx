@@ -88,12 +88,12 @@ export function SettingsPage({ client }: { client: Client }) {
   return (
     <section className="site-settings-page">
       <h1>Settings</h1>
-      <p>Manage committee access and site-wide integrations. Event dates, fees and eligibility stay in each event.</p>
+      <p>Manage committee access and site integrations. Keep event dates, fees and eligibility with each event.</p>
       <StaffAccessPage client={client} />
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {settings?.mode === 'fake' ? (
-        <p className="message-confirmation">This test environment uses fake payment and email providers. Real credentials and Infisical settings are intentionally disabled here; configure them on the production API deployment.</p>
+        <p className="message-confirmation">This test environment uses fake payment and email providers. Real credentials and Infisical settings are disabled here. Configure them on the production API deployment.</p>
       ) : null}
       {settings?.mode === 'environment' ? (
         <section className="site-settings-section" aria-labelledby="infisical-integration-heading">
@@ -128,11 +128,11 @@ export function SettingsPage({ client }: { client: Client }) {
       ) : null}
       <section className="site-settings-section" aria-labelledby="payment-reminder-heading">
         <h2 id="payment-reminder-heading">Automatic payment reminders</h2>
-        <p>Verified unpaid registrations receive system-controlled reminders 24 hours and 1 hour before event start. The app groups siblings by verified parent email and keeps one reminder per stage and per household.</p>
-        <p>Paid registrations are suppressed. At one hour, Checkout failures warn the parent without a dead link and notify the configured club mailbox with safe error details.</p>
+        <p>Verified unpaid registrations receive automatic reminders 24 hours and 1 hour before event start. The app groups siblings by verified parent email and sends one reminder per stage and household.</p>
+        <p>Paid registrations do not receive these reminders. At one hour, Checkout failures warn the parent without a dead link and notify the club mailbox with safe error details.</p>
       </section>
       <section className="site-settings-section automatic-email-settings" aria-labelledby="automatic-email-heading">
-        <div className="admin-page-title-row"><h2 id="automatic-email-heading">Automatic email messages</h2><HelpTip label="Confirmation and reminder emails">These messages are sent by the app after payment and before a trial. Ticket links, the QR image and calendar attachment stay in place.</HelpTip></div>
+        <div className="admin-page-title-row"><h2 id="automatic-email-heading">Automatic email messages</h2><HelpTip label="Confirmation and reminder emails">The app sends these after payment and before a trial. Ticket links, the QR image and calendar attachment stay in place.</HelpTip></div>
         <p>Edit confirmation and reminder subjects and messages. Use the listed fields to add event and player details.</p>
         {automaticEmail ? (
           <form onSubmit={(event) => void saveAutomaticEmail(event)}>

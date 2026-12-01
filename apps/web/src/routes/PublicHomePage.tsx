@@ -33,13 +33,13 @@ export function PublicHomePage({ client }: { client: Client }) {
         <div className="public-page">
           {error ? (
             <div role="alert">
-              <p>Upcoming trials could not be loaded.</p>
+              <p>We couldn’t load upcoming trials.</p>
               <button type="button" onClick={() => { setTrials(null); setRetry((count) => count + 1); }}>Try again</button>
             </div>
           ) : trials === null ? (
-            <p role="status">Loading upcoming trials...</p>
+            <p role="status">Loading upcoming trials…</p>
           ) : trials.length === 0 ? (
-            <p>No trials currently scheduled.</p>
+            <p>No trials are scheduled right now.</p>
           ) : (
             <ul className="public-trials">
               {trials.map((trial) => (
@@ -72,8 +72,8 @@ export function PublicHomePage({ client }: { client: Client }) {
             </ul>
           )}
           <section aria-labelledby="registration-next-steps-heading">
-            <h2 id="registration-next-steps-heading">After you register</h2>
-            <p>After you submit, confirm the parent or guardian email, then complete secure Checkout. Registration is complete only after payment is confirmed. Use <Link to="/manage-registration">Manage registrations</Link> to return to sibling registrations or continue a pending payment.</p>
+            <h2 id="registration-next-steps-heading">What happens next</h2>
+            <p>After you submit, check the parent or guardian email and follow the confirmation link. Then finish secure Checkout. Registration is complete only after payment is confirmed. Use <Link to="/manage-registration">Manage registrations</Link> to view sibling registrations or continue a pending payment.</p>
           </section>
         </div>
       </div>

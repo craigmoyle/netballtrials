@@ -29,16 +29,16 @@ describe('EventCourtColors', () => {
       setCourtColors,
     });
 
-    expect(await screen.findByLabelText('Court 1 Team A color')).toHaveValue('white');
-    expect(screen.getByLabelText('Court 1 Team B color')).toHaveValue('black');
-    expect(screen.getByLabelText('Court 2 Team A color')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Court 2 Team A color'), { target: { value: 'grey' } });
-    fireEvent.change(screen.getByLabelText('Court 2 Team B color'), { target: { value: 'orange' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save court 2 colors' }));
+    expect(await screen.findByLabelText('Court 1 Team A colour')).toHaveValue('white');
+    expect(screen.getByLabelText('Court 1 Team B colour')).toHaveValue('black');
+    expect(screen.getByLabelText('Court 2 Team A colour')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Court 2 Team A colour'), { target: { value: 'grey' } });
+    fireEvent.change(screen.getByLabelText('Court 2 Team B colour'), { target: { value: 'orange' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save court 2 colours' }));
 
     await waitFor(() => expect(setCourtColors).toHaveBeenCalledWith('event-1', 2, { teamAColorId: 'grey', teamBColorId: 'orange' }));
-    expect(screen.getByLabelText('Court 2 Team A color')).toHaveValue('grey');
-    expect(screen.getByLabelText('Court 2 Team B color')).toHaveValue('orange');
+    expect(screen.getByLabelText('Court 2 Team A colour')).toHaveValue('grey');
+    expect(screen.getByLabelText('Court 2 Team B colour')).toHaveValue('orange');
   });
 
   it('keeps one to six court pairs in the grid with names and saved assignments', async () => {
@@ -59,13 +59,13 @@ describe('EventCourtColors', () => {
     expect(fieldsets.map((fieldset) => fieldset.querySelector('legend')?.textContent)).toEqual(
       Array.from({ length: 6 }, (_, index) => `Court ${index + 1}`),
     );
-    expect(screen.getByLabelText('Court 1 Team A color')).toHaveValue('white');
-    expect(screen.getByLabelText('Court 1 Team B color')).toHaveValue('black');
-    expect(screen.getAllByRole('img', { name: 'White color swatch' })).toHaveLength(6);
-    expect(screen.getAllByRole('img', { name: 'Black color swatch' })).toHaveLength(6);
+    expect(screen.getByLabelText('Court 1 Team A colour')).toHaveValue('white');
+    expect(screen.getByLabelText('Court 1 Team B colour')).toHaveValue('black');
+    expect(screen.getAllByRole('img', { name: 'White colour swatch' })).toHaveLength(6);
+    expect(screen.getAllByRole('img', { name: 'Black colour swatch' })).toHaveLength(6);
   });
 
-  it('rejects duplicate team colors and keeps an archived assigned color visible', async () => {
+  it('rejects duplicate team colours and keeps an archived assigned colour visible', async () => {
     const archived = { id: 'teal', name: 'Test Teal', hex: '#12AB34', archivedAt: '2026-10-01T00:00:00.000Z' };
     const setCourtColors = vi.fn();
     renderColors({
@@ -77,13 +77,13 @@ describe('EventCourtColors', () => {
       setCourtColors,
     });
 
-    expect(await screen.findByLabelText('Court 1 Team A color')).toHaveValue('teal');
+    expect(await screen.findByLabelText('Court 1 Team A colour')).toHaveValue('teal');
     expect(screen.getByRole('option', { name: 'Test Teal (archived)' })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Court 2 Team A color'), { target: { value: 'white' } });
-    fireEvent.change(screen.getByLabelText('Court 2 Team B color'), { target: { value: 'white' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save court 2 colors' }));
+    fireEvent.change(screen.getByLabelText('Court 2 Team A colour'), { target: { value: 'white' } });
+    fireEvent.change(screen.getByLabelText('Court 2 Team B colour'), { target: { value: 'white' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save court 2 colours' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/team a and team b colors must be different/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/team a and team b colours must be different/i);
     expect(setCourtColors).not.toHaveBeenCalled();
   });
 });

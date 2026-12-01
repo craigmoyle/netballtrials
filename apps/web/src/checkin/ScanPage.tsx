@@ -70,7 +70,7 @@ export function ScanPage({ client }: { client: Client }) {
       if (checkInSessionEnded(error)) {
         deactivateSession.current?.();
         navigate('/check-in', { replace: true });
-      } else setError('Scan failed. Check the connection, then retry this code or use manual lookup.');
+      } else setError('We couldn’t complete the scan. Check the connection, retry this code or use manual lookup.');
     } finally {
       if (isActive()) {
         busyRef.current = false;
@@ -119,7 +119,7 @@ export function ScanPage({ client }: { client: Client }) {
         controls = started;
         setCameraReady(true);
       } catch {
-        if (!stopped) setError('Camera unavailable. Check browser permission or use manual lookup.');
+        if (!stopped) setError('Camera access isn’t available. Check your browser permission or use manual lookup.');
       }
     })();
 
@@ -156,14 +156,14 @@ export function ScanPage({ client }: { client: Client }) {
       setUndoableId(null);
       setResult(null);
       setCanRescanLastToken(true);
-      setMessage('Check-in undone. The player may now be checked in again.');
+      setMessage('Check-in undone. You can check the player in again.');
       notifyCheckInUpdated();
     } catch (error) {
       if (!isActive()) return;
       if (checkInSessionEnded(error)) {
         deactivateSession.current?.();
         navigate('/check-in', { replace: true });
-      } else setError('Could not undo the check-in. Refresh and try again.');
+      } else setError('We couldn’t undo this check-in. Refresh the page, then try again.');
     } finally {
       if (isActive()) {
         busyRef.current = false;
@@ -184,15 +184,15 @@ export function ScanPage({ client }: { client: Client }) {
         <p role="status" className="scan-instruction">
           {cameraReady
             ? "Camera ready. Hold the player's QR code steady in the frame."
-            : 'Starting camera. Allow access if prompted.'}
+            : 'Starting the camera. Allow access if prompted.'}
         </p>
       ) : null}
       <video id="scan-video" muted playsInline aria-label="Camera view for scanning player QR codes" />
       {label ? <p role="status" className="scan-result" data-tone={label.tone}>{label.text}</p> : null}
-      {error && lastToken.current ? <button type="button" disabled={busy} onClick={retryScan}>{busy ? 'Retrying...' : 'Retry scan'}</button> : null}
+      {error && lastToken.current ? <button type="button" disabled={busy} onClick={retryScan}>{busy ? 'Retrying…' : 'Retry scan'}</button> : null}
       {canRescanLastToken ? <button type="button" disabled={busy} onClick={rearmLastToken}>Scan same code again</button> : null}
       {undoableId ? <button type="button" disabled={busy} onClick={undo}>Undo last check-in</button> : null}
-      <p><Link to="/check-in/lookup">Look up by name instead</Link></p>
+      <p><Link to="/check-in/lookup">Find the player by name instead</Link></p>
     </section>
   );
 }

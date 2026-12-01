@@ -51,7 +51,7 @@ describe('RoundSheetsPage', () => {
 
   it('prompts the Admin to publish a plan before printing', async () => {
     renderPage({ getEvent: vi.fn().mockResolvedValue(event), getPublishedPlan: vi.fn().mockResolvedValue(null) });
-    expect(await screen.findByText(/publish a round plan before printing handouts/i)).toBeInTheDocument();
+    expect(await screen.findByText(/publish the round plan before printing handouts/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open Plan rounds' })).toHaveAttribute('href', '/admin/events/event-1/plan');
     expect(screen.queryByRole('button', { name: 'Print round handouts' })).not.toBeInTheDocument();
   });
