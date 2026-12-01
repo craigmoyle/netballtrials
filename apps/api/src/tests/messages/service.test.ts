@@ -3,7 +3,7 @@ import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { createDevMailer } from '../../mail/dev-mailer';
 import { GmailDeliveryError } from '../../mail/gmail-mailer';
-import { deliverEventMessage, reconcileStaleDeliveries, sendEmailToRecipient, retryFailedDeliveries } from '../../messages/service';
+import { deliverEventMessage, prepareDeliveryRows, reconcileStaleDeliveries, sendEmailToRecipient, retryFailedDeliveries } from '../../messages/service';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 
 beforeEach(resetDb);
@@ -153,6 +153,26 @@ describe('sendEventMessage delivery batches', () => {
     expect(send).toHaveBeenCalledTimes(12);
     expect(peak).toBeLessThanOrEqual(5);
     expect(running).toBe(0);
+  });
+
+  it('creates one delivery row under concurrent identical batch preparation', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const registration = await paid(event.id, 'once-row@example.com', 'Ada');
+    const input = {
+      eventId: event.id,
+      registrationId: registration.id,
+      registrationIds: [registration.id],
+      batchId: 'batch-row-once',
+      to: registration.parentEmail,
+      subject: 'One row',
+      body: 'One row only',
+      kind: 'message',
+    };
+    await Promise.all([
+      prisma.$transaction((tx) => prepareDeliveryRows(tx, [input])),
+      prisma.$transaction((tx) => prepareDeliveryRows(tx, [input])),
+    ]);
+    expect(await prisma.emailLog.count({ where: { batchId: input.batchId } })).toBe(1);
   });
 
   it('atomically claims a recipient when the same batch is dispatched concurrently', async () => {

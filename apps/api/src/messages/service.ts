@@ -31,6 +31,74 @@ type OutboundContent = Omit<EmailMessage, 'to'>;
 type DeliveryOptions = { batchId?: string; senderUserId?: string; maxAttempts?: number; kind?: string };
 type DeliveryRow = Prisma.EmailLogGetPayload<{}>;
 type Recipient = { email: string; registrationId: string | null; registrationIds: string[] };
+export type DeliveryRowInput = {
+  eventId: string;
+  to: string;
+  batchId: string;
+  kind: string;
+  subject: string;
+  body: string;
+  registrationId?: string | null;
+  registrationIds?: string[];
+  associationId?: string | null;
+  siteCommunicationId?: string | null;
+  senderUserId?: string | null;
+  messagePayload?: Prisma.InputJsonValue | null;
+};
+
+function comparableRow(row: DeliveryRow | DeliveryRowInput) {
+  return JSON.stringify({
+    eventId: row.eventId,
+    to: row.to.trim().toLowerCase(),
+    batchId: row.batchId,
+    kind: row.kind,
+    subject: row.subject,
+    body: row.body,
+    registrationId: row.registrationId ?? null,
+    registrationIds: row.registrationIds ?? null,
+    associationId: row.associationId ?? null,
+    siteCommunicationId: row.siteCommunicationId ?? null,
+    senderUserId: row.senderUserId ?? null,
+    messagePayload: row.messagePayload ?? null,
+  });
+}
+
+export async function prepareDeliveryRows(
+  tx: Prisma.TransactionClient,
+  inputs: DeliveryRowInput[],
+): Promise<DeliveryRow[]> {
+  if (!inputs.length) return [];
+  const batchIds = new Set(inputs.map((input) => input.batchId));
+  if (batchIds.size !== 1) throw new Error('delivery_batch_mismatch');
+  const batchId = inputs[0].batchId;
+  const existing = await tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
+  const expected = [...inputs].sort((a, b) => a.to.localeCompare(b.to)).map(comparableRow);
+  if (existing.length) {
+    const actual = [...existing].sort((a, b) => a.to.localeCompare(b.to)).map(comparableRow);
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new EmailBatchConflictError();
+    return existing;
+  }
+  await tx.emailLog.createMany({
+    skipDuplicates: true,
+    data: inputs.map((input) => ({
+      eventId: input.eventId,
+      registrationId: input.registrationId ?? null,
+      registrationIds: input.registrationIds?.length ? input.registrationIds as Prisma.InputJsonArray : Prisma.DbNull,
+      associationId: input.associationId ?? null,
+      siteCommunicationId: input.siteCommunicationId ?? null,
+      senderUserId: input.senderUserId ?? null,
+      batchId,
+      idempotencyKey: deliveryIdempotencyKey(batchId, input.to),
+      to: input.to.trim().toLowerCase(),
+      subject: input.subject,
+      body: input.body,
+      messagePayload: input.messagePayload == null ? Prisma.DbNull : input.messagePayload,
+      kind: input.kind,
+      status: 'PENDING',
+    })),
+  });
+  return tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
+}
 type StoredPayload = {
   html?: string;
   attachments?: { filename: string; contentType: string; contentBase64: string }[];

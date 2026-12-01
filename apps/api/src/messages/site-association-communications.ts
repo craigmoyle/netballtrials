@@ -4,7 +4,7 @@ import type { CommunicationRecipientDTO, SiteAssociationCampaignDTO } from '@net
 import type { EmailProvider } from '../mail/provider';
 import { lockMailEvent } from '../mail/lifecycle';
 import { isPastRetentionCutoff } from '../retention/service';
-import { deliveryIdempotencyKey, deliveryStatusesByBatch, dispatchSelectedRows, EmailBatchConflictError, retryFailedDeliveries, type DeliverySummary } from './service';
+import { deliveryStatusesByBatch, dispatchSelectedRows, EmailBatchConflictError, prepareDeliveryRows, retryFailedDeliveries, type DeliverySummary } from './service';
 import { renderEmailTemplate } from './template-renderer';
 
 export type SiteAssociationCommunicationInput = {
@@ -267,7 +267,6 @@ async function createSiteDeliveryRows(
       if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new SiteRecipientsChangedError();
     }
     const fieldsForEvents = eventTemplateFields(orderedEvents);
-    const existing = await tx.emailLog.findMany({ where: { batchId: campaign.batchId }, orderBy: { to: 'asc' } });
     const messages = targets.map((association) => {
       const fields = { ...fieldsForEvents, associationName: association.name, contactName: association.primaryContactName ?? '' };
       return {
@@ -277,32 +276,17 @@ async function createSiteDeliveryRows(
         body: renderEmailTemplate(campaign.body, fields),
       };
     });
-    if (existing.length) {
-      if (existing.length !== messages.length) throw new EmailBatchConflictError();
-      const expected = new Map(messages.map((message) => [message.to, message]));
-      if (existing.some((row) => {
-        const message = expected.get(row.to.trim().toLowerCase());
-        return !message || row.eventId !== campaign.anchorEventId || row.siteCommunicationId !== campaign.id || row.subject !== message.subject || row.body !== message.body;
-      })) throw new EmailBatchConflictError();
-      return { anchorEventId: campaign.anchorEventId, rows: existing };
-    }
-    await tx.emailLog.createMany({
-      skipDuplicates: true,
-      data: messages.map((message) => ({
-        eventId: campaign.anchorEventId,
-        siteCommunicationId: campaign.id,
-        associationId: message.associationId,
-        senderUserId: campaign.senderUserId,
-        batchId: campaign.batchId,
-        idempotencyKey: deliveryIdempotencyKey(campaign.batchId, message.to),
-        to: message.to,
-        subject: message.subject,
-        body: message.body,
-        kind: 'association',
-        status: 'PENDING',
-      })),
-    });
-    const rows = await tx.emailLog.findMany({ where: { batchId: campaign.batchId }, orderBy: { to: 'asc' } });
+    const rows = await prepareDeliveryRows(tx, messages.map((message) => ({
+      eventId: campaign.anchorEventId,
+      siteCommunicationId: campaign.id,
+      associationId: message.associationId,
+      senderUserId: campaign.senderUserId,
+      batchId: campaign.batchId,
+      to: message.to,
+      subject: message.subject,
+      body: message.body,
+      kind: 'association',
+    })));
     return { anchorEventId: campaign.anchorEventId, rows };
   }, { timeout: 60_000 });
 }
