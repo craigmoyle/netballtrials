@@ -21,10 +21,12 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
   const { pathname } = useLocation();
   const setupMenu = useRef<HTMLDetailsElement>(null);
   const areasMenu = useRef<HTMLDetailsElement>(null);
+  const helpMenu = useRef<HTMLDetailsElement>(null);
   const pending = useRef(false);
   useEffect(() => {
     if (setupMenu.current) setupMenu.current.open = false;
     if (areasMenu.current) areasMenu.current.open = false;
+    if (helpMenu.current) helpMenu.current.open = false;
   }, [pathname]);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +66,13 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
               {areaLinks.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
             </div>
           </details>
-          <Link to="/admin/help" aria-current={pathname === '/admin/help' ? 'page' : undefined}>Help</Link>
+          <details ref={helpMenu} className="admin-nav-menu admin-help-menu">
+            <summary>Help</summary>
+            <div className="admin-nav-menu-links">
+              <Link to="/admin/help" aria-current={pathname === '/admin/help' ? 'page' : undefined}>Admin guide</Link>
+              <Link to="/admin/help/release-notes" aria-current={pathname === '/admin/help/release-notes' ? 'page' : undefined}>Release notes</Link>
+            </div>
+          </details>
           <details ref={setupMenu} className="admin-nav-menu admin-setup-menu">
             <summary>Club setup</summary>
             <div className="admin-nav-menu-links">

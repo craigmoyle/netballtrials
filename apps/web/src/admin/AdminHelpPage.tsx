@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { releaseNoteDate, releaseNotes } from './release-notes';
 
 export function AdminHelpPage() {
   return (
@@ -12,7 +11,7 @@ export function AdminHelpPage() {
         <a href="#communications">Communications</a>
         <a href="#settings-and-access">Settings and staff access</a>
         <a href="#privacy">Privacy and records</a>
-        <a href="#release-notes">Release notes</a>
+        <Link to="/admin/help/release-notes">Release notes</Link>
       </nav>
 
       <section id="events-and-registrations" aria-labelledby="events-help-heading">
@@ -52,22 +51,6 @@ export function AdminHelpPage() {
         <h2 id="privacy-help-heading">Privacy and records</h2>
         <p>Use player history only to review possible matches across event registrations. Verify a match yourself; the app does not merge people or create permanent player profiles.</p>
         <p>Incomplete unpaid submissions are anonymized after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
-      </section>
-
-      <section id="release-notes" aria-labelledby="release-notes-heading">
-        <h2 id="release-notes-heading">Release notes</h2>
-        <p>Recent operator-visible changes, compiled from the merged pull requests that introduced them.</p>
-        <ol className="release-notes-list">
-          {releaseNotes.map((release) => (
-            <li key={release.date}>
-              <article>
-                <h3>{release.title}</h3>
-                <p className="release-note-date"><time dateTime={release.date}>{releaseNoteDate(release.date)}</time></p>
-                <ul>{release.changes.map((change) => <li key={change}>{change}</li>)}</ul>
-              </article>
-            </li>
-          ))}
-        </ol>
       </section>
     </article>
   );

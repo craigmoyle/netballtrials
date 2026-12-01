@@ -6,6 +6,18 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: '2026-12-01',
+    title: 'Faster planning, safer delivery and clearer Admin navigation',
+    changes: [
+      'Player Statistics and Player Reference now include summary counts, search and player-by-player pagination, while print and PDF output still contains the full report.',
+      'Selector and round-handout previews open one page at a time for screen review; printing still produces every required sheet.',
+      'Event Communications now follows Audience and recipients, Compose, then Review and send, with selection counts kept visible.',
+      'The planner now reuses a warmed worker and completes the representative 100-player, six-court benchmark in under 100 milliseconds.',
+      'Email delivery preparation now uses one idempotent path across messages, reminders and association campaigns, with explicit concurrent conflict protection.',
+      'Admin navigation is consistent on every page: Events, Admin areas, Help, Club setup and Sign out. Release notes now have their own Help page.',
+    ],
+  },
+  {
     date: '2026-11-30',
     title: 'Selector sheets and trial reports improved for committee review',
     changes: [

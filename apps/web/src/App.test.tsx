@@ -328,7 +328,10 @@ describe('App route boundaries', () => {
     expect(within(adminNavigation).getByRole('link', { name: 'Registrations' })).toHaveAttribute('href', '/admin/registrations');
     expect(within(adminNavigation).getByRole('link', { name: 'Communications' })).toHaveAttribute('href', '/admin/communications');
     expect(within(adminNavigation).getByRole('link', { name: 'Player history' })).toHaveAttribute('href', '/admin/player-history');
-    expect(within(adminNavigation).getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/admin/help');
+    const helpMenu = within(adminNavigation).getByText('Help');
+    fireEvent.click(helpMenu);
+    expect(within(adminNavigation).getByRole('link', { name: 'Admin guide' })).toHaveAttribute('href', '/admin/help');
+    expect(within(adminNavigation).getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', '/admin/help/release-notes');
     const setupMenu = within(adminNavigation).getByText('Club setup');
     fireEvent.click(setupMenu);
     expect(within(adminNavigation).getByRole('link', { name: 'Member associations' })).toHaveAttribute('href', '/admin/associations');
@@ -352,8 +355,20 @@ describe('App route boundaries', () => {
 
     expect(await screen.findByRole('heading', { name: 'Admin help' })).toBeInTheDocument();
     const adminNav = screen.getByRole('navigation', { name: 'Administration' });
-    expect(within(adminNav).getByRole('link', { name: 'Help' })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(within(adminNav).getByText('Help'));
+    expect(within(adminNav).getByRole('link', { name: 'Admin guide' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(document.title).toBe('Admin help | Chisholm Netball Trials'));
+  });
+
+  it('loads release notes from the Help menu', async () => {
+    apiMocks.me.mockResolvedValue({ user: { id: 'admin-1', email: 'admin@example.com' } });
+    renderApp('/admin/help/release-notes');
+
+    expect(await screen.findByRole('heading', { name: 'Release notes', level: 1 })).toBeInTheDocument();
+    const helpMenu = within(screen.getByRole('navigation', { name: 'Administration' })).getByText('Help');
+    fireEvent.click(helpMenu);
+    expect(screen.getByRole('link', { name: 'Release notes' })).toHaveAttribute('aria-current', 'page');
+    await waitFor(() => expect(document.title).toBe('Release notes | Chisholm Netball Trials'));
   });
 
   it('opens the Club audit log from global Admin navigation', async () => {

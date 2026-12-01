@@ -22,9 +22,16 @@ test('registration overview compares open events and links to Admin help', async
   expect(helpTipBounds?.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: testInfo.outputPath('registration-overview-mobile.png'), fullPage: true });
   await h.expectAccessible(page);
-  await page.getByRole('link', { name: 'Help', exact: true }).click();
+  const helpMenu = page.locator('nav[aria-label="Administration"] details.admin-help-menu');
+  await helpMenu.locator('summary').click();
+  await helpMenu.getByRole('link', { name: 'Admin guide' }).click();
   await expect(page.getByRole('heading', { name: 'Admin help' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Planning and printing' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await h.expectAccessible(page);
+  await page.getByRole('link', { name: 'Release notes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Release notes', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Faster planning, safer delivery/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await h.expectAccessible(page);
 });
