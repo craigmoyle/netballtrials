@@ -72,7 +72,7 @@ afterEach(() => {
 async function editRound() {
   fireEvent.click(await screen.findByRole('button', { name: 'Edit round 1' }));
   fireEvent.change(screen.getByLabelText('Player to move'), { target: { value: 'p0' } });
-  fireEvent.change(screen.getByLabelText('Destination slot'), { target: { value: '1:1:GA:0' } });
+  fireEvent.change(screen.getByLabelText('Destination position'), { target: { value: '1:1:GA:0' } });
   fireEvent.click(screen.getByRole('button', { name: 'Move or substitute' }));
 }
 async function editSuffix() {
@@ -117,7 +117,7 @@ it('locks interaction during sign-out, including when the form was clean at the 
   fireEvent.click(screen.getByRole('link', { name: 'Events' }));
   expect(api.logout).toHaveBeenCalledTimes(1);
   await act(async () => logout.reject(new Error('offline')));
-  expect(await screen.findByRole('alert')).toHaveTextContent(/could not sign out/i);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't sign out/i);
   expect(firstName).toHaveValue('');
   expect(firstName.closest('[inert]')).toBeNull();
   fireEvent.change(firstName, { target: { value: 'Retry draft' } });
@@ -160,9 +160,9 @@ it('keeps suffix replacements correctable, unique and reflected in the preview a
   fireEvent.change(screen.getByLabelText(label), { target: { value: 'p15' } });
   expect(table().queryByText('Player 14')).not.toBeInTheDocument();
   expect(table().getByText('Player 15')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Save manual suffix' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save future-round replacements' })).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Replacement for round 2, court 1, Team A, GS'), { target: { value: 'p14' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save manual suffix' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save future-round replacements' }));
   await waitFor(() => expect(api.saveManualSuffix).toHaveBeenCalledTimes(1));
   const payload = api.saveManualSuffix.mock.calls[0][1];
   expect(payload).toMatchObject({ sourcePlanId: 'plan1', fromRound: 1, removedRegistrationIds: ['p0'] });
@@ -173,7 +173,7 @@ it('keeps suffix replacements correctable, unique and reflected in the preview a
 it.each([401, 403, 409])('ends a %s scan session after successful startup and stops the camera', async (status) => {
   api.scan.mockRejectedValue(new ApiError(status, status === 409 ? 'check_in_closed' : 'unauthorized'));
   const router = app('/check-in/scan');
-  await screen.findByText('2 of 10 arrived');
+  await screen.findByText('2 of 10 checked in');
   await waitFor(() => expect(camera.decode).toHaveBeenCalled());
   await act(async () => decoded({ getText: () => 'valid-player-token' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/check-in'));
@@ -184,7 +184,7 @@ it.each(['lookup', 'manual', 'undo'])('ends an expired session during %s after s
   const method = operation === 'lookup' ? 'lookup' : operation === 'manual' ? 'manualCheckIn' : 'undoCheckIn';
   api[method].mockRejectedValue(new ApiError(401, 'unauthorized'));
   const router = app('/check-in/lookup');
-  await screen.findByText('2 of 10 arrived');
+  await screen.findByText('2 of 10 checked in');
   fireEvent.change(screen.getByLabelText('Player name'), { target: { value: 'Player' } });
   if (operation !== 'lookup') fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
   if (operation === 'undo') fireEvent.click(await screen.findByRole('button', { name: 'Undo last check-in' }));
@@ -204,23 +204,23 @@ it('stops the camera when scan undo discovers an expired session', async () => {
 it('keeps lookup usable when undo returns registration-not-found, not session-invalid', async () => {
   api.undoCheckIn.mockRejectedValue(new ApiError(404, 'not_found'));
   const router = app('/check-in/lookup');
-  await screen.findByText('2 of 10 arrived');
+  await screen.findByText('2 of 10 checked in');
   fireEvent.change(screen.getByLabelText('Player name'), { target: { value: 'Player' } });
   fireEvent.click(await screen.findByRole('button', { name: 'Check in' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Undo last check-in' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(/could not undo/i);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t undo/i);
   expect(router.state.location.pathname).toBe('/check-in/lookup');
 });
 
 it('retains the last attendance count and retry on genuine scan network failure', async () => {
   api.scan.mockRejectedValue(new ApiError(0, 'network_error'));
   const router = app('/check-in/scan');
-  await screen.findByText('2 of 10 arrived');
+  await screen.findByText('2 of 10 checked in');
   await waitFor(() => expect(camera.decode).toHaveBeenCalled());
   await act(async () => decoded({ getText: () => 'valid-player-token' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Retry scan' }));
   await waitFor(() => expect(api.scan).toHaveBeenCalledTimes(2));
-  expect(screen.getByText('2 of 10 arrived')).toBeInTheDocument();
+  expect(screen.getByText('2 of 10 checked in')).toBeInTheDocument();
   expect(router.state.location.pathname).toBe('/check-in/scan');
   expect(stopCamera).not.toHaveBeenCalled();
 });

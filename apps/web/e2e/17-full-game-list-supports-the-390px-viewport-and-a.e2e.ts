@@ -36,7 +36,7 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   await expect(reviewPage.getByLabel('Player to move')).toBeHidden();
   await reviewPage.getByText('Use player and destination menus instead').click();
   await expect(reviewPage.getByLabel('Player to move')).toBeVisible();
-  await expect(reviewPage.getByLabel('Destination slot')).toBeVisible();
+  await expect(reviewPage.getByLabel('Destination position')).toBeVisible();
   expect(await reviewPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await reviewPage.screenshot({ path: `${reviewDirectory}/editor-mobile.png`, fullPage: true });
   await h.expectAccessible(reviewPage);
@@ -90,7 +90,7 @@ test('Full Game List supports the 390px viewport and accessible round editing', 
   for (const player of leavers as Array<{ playerName: string }>) {
     await page.getByLabel(`Remove ${player.playerName} from round 1 onward`).check();
   }
-  await page.getByRole('button', { name: 'Rebuild fixtures from round' }).click();
+  await page.getByRole('button', { name: 'Rebuild future rounds' }).click();
   await expect(page.getByRole('alert')).toContainText(/41 checked-in players cannot fill 3 courts \(need 42\)/i);
   const publishedAfter = await h.adminGet(page, request, `${h.API_ORIGIN}/api/admin/events/${h.fixtures.mainEventId}/plan?published=true`).then((response) => response.json());
   const latest = await h.adminGet(page, request, `${h.API_ORIGIN}/api/admin/events/${h.fixtures.mainEventId}/plan`).then((response) => response.json());

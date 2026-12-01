@@ -34,7 +34,7 @@ test('Admin assists a family on a closed event day and parent verifies email bef
   await page.getByLabel(/I confirm the player meets these eligibility requirements/).check();
   await page.getByRole('button', { name: 'Send next-step link' }).click();
   await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible();
-  await expect(page.getByText(/not complete until the email is verified and payment is confirmed/i)).toBeVisible();
+  await expect(page.getByText(/isn’t complete until the email is verified and payment is confirmed/i)).toBeVisible();
   await h.expectAccessible(page);
 
   const outbox = await request.get(`${h.CONTROL_ORIGIN}/__test/outbox?to=dayofparent%40example.test`).then((response) => response.json());
@@ -67,8 +67,8 @@ test('Admin assists a family on a closed event day and parent verifies email bef
 
   await page.goto(`/admin/events/${h.fixtures.mainEventId}/check-in`);
   await expect(page.getByRole('heading', { name: 'E2E 15/U Ladies' })).toBeVisible();
-  await expect(page.getByText('69 of 70 arrived')).toBeVisible();
-  await page.getByRole('link', { name: 'Look up by name instead' }).click();
+  await expect(page.getByText('69 of 70 checked in')).toBeVisible();
+  await page.getByRole('link', { name: 'Find the player by name instead' }).click();
   const lookupResponse = page.waitForResponse((response) => response.url().includes('/api/check-in/lookup?'));
   await page.getByLabel('Player name').fill('Day-of Player');
   expect(await (await lookupResponse).json()).toEqual([]);

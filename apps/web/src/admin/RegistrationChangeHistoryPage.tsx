@@ -36,7 +36,7 @@ export function RegistrationChangeHistoryPage({ client, eventId, registrationId 
   return (
     <section className="registration-change-history">
       <h1>Registration change history</h1>
-      <p>Changes made to this registration by a parent or Admin.</p>
+      <p>Changes made to this registration by the parent or an Admin.</p>
       {error ? <p role="alert">Could not load the change history. <button type="button" className="button-secondary" onClick={() => setRetry((count) => count + 1)}>Retry</button></p> : null}
       {!error && changes?.length === 0 ? <p>No recorded changes.</p> : null}
       {changes && changes.length > 0 ? (
@@ -58,7 +58,7 @@ export function RegistrationChangeHistoryPage({ client, eventId, registrationId 
                 <td><time dateTime={entry.createdAt}>{formatChangedAt(entry.createdAt)}</time></td>
                 <td>{entry.actorType}</td>
                 <th scope="row">{entry.changedFields.join(', ') || 'Change'}</th>
-                <td colSpan={2}>Earlier records do not include the old and new values.</td>
+                <td colSpan={2}>Older records do not include the before and after values.</td>
               </tr>])}</tbody>
           </table>
         </div>

@@ -40,7 +40,7 @@ export function EventOperationsPage({ client, eventId }: { client: Client; event
             : current)}
         />
       ) : loadError ? (
-        <p role="alert">Could not load event operations. <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry loading event operations</button></p>
+        <p role="alert">Could not load event operations. <button type="button" onClick={() => setRetry((count) => count + 1)}>Try again</button></p>
       ) : <p role="status">Loading event operations...</p>}
     </section>
   );

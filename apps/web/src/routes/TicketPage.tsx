@@ -13,12 +13,12 @@ export function TicketPage({ client, token }: { client: Client; token: string })
     client
       .getTicket(token)
       .then((loaded) => { if (active) setTicket(loaded); })
-      .catch(() => { if (active) setError('Ticket not found. Check the link in your confirmation email.'); });
+      .catch(() => { if (active) setError('We couldn’t find this ticket. Check the link in your confirmation email.'); });
     return () => { active = false; };
   }, [client, token]);
 
   if (error) return <p role="alert">{error}</p>;
-  if (!ticket) return <p role="status">Loading ticket...</p>;
+  if (!ticket) return <p role="status">Loading your ticket…</p>;
 
   return (
     <section className="public-page">
@@ -30,8 +30,8 @@ export function TicketPage({ client, token }: { client: Client; token: string })
       {ticket.event.venue ? <p>{ticket.event.venue}</p> : null}
       {ticket.bibNumber ? <p>Number {ticket.bibNumber}</p> : null}
       <img className="ticket-qr" src={ticket.qrCode} alt={`Check-in QR code for ${ticket.playerName}`} />
-      <p>Show this QR code to a volunteer at check-in.</p>
-      <p><a href={client.ticketCalendarUrl(token)} download>Download calendar invite</a></p>
+      <p>Show this QR code to a volunteer when you check in. It is a bearer code, so don’t share it with other people.</p>
+      <p><a href={client.ticketCalendarUrl(token)} download>Download trial calendar invite</a></p>
       <p><Link to="/manage-registration">Manage registrations</Link></p>
     </section>
   );

@@ -47,7 +47,7 @@ describe('RosterPage', () => {
     expect(screen.queryByRole('option', { name: 'Old Association' })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Player date of birth'), { target: { value: '2013-04-02' } });
     fireEvent.change(screen.getByLabelText('Member association'), { target: { value: 'Other Association' } });
-    fireEvent.change(screen.getByLabelText('Who confirmed the correction and how?'), { target: { value: 'Confirmed by guardian by phone' } });
+    fireEvent.change(screen.getByLabelText('Who confirmed the correction, and how?'), { target: { value: 'Confirmed by guardian by phone' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
 
     await waitFor(() => expect(correctRegistration).toHaveBeenCalledWith('event-1', 'reg-1', {
@@ -71,7 +71,7 @@ describe('RosterPage', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: /correct details for ada lovelace/i }));
     fireEvent.change(await screen.findByLabelText('Player date of birth'), { target: { value: '2013-04-02' } });
-    fireEvent.change(screen.getByLabelText('Who confirmed the correction and how?'), { target: { value: 'Confirmed by guardian by phone' } });
+    fireEvent.change(screen.getByLabelText('Who confirmed the correction, and how?'), { target: { value: 'Confirmed by guardian by phone' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/already an active registration/i);
@@ -86,7 +86,7 @@ describe('RosterPage', () => {
     expect(await screen.findByRole('heading', { name: /roster/i })).toBeInTheDocument();
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Event roster' })).toHaveAttribute('tabindex', '0');
-    expect(screen.getByText('Scroll horizontally to view all roster details.')).toBeInTheDocument();
+    expect(screen.getByText('Scroll sideways to see all roster details.')).toBeInTheDocument();
     expect(screen.getByText('anne@example.com')).toBeInTheDocument();
     expect(screen.getByText(/\$35\.00/)).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
@@ -116,10 +116,10 @@ describe('RosterPage', () => {
     renderPage({ getRoster: vi.fn().mockResolvedValue(roster), downloadRoster: vi.fn(), removeRegistration });
     fireEvent.click(await screen.findByRole('button', { name: 'Remove player Ada Lovelace' }));
 
-    expect(screen.getByText(/removing a paid player does not refund the payment/i)).toBeInTheDocument();
+    expect(screen.getByText(/removing a paid player does not issue a refund/i)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Removal reason'), { target: { value: 'Other' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm removal' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/note is required/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/add a note/i);
     fireEvent.change(screen.getByLabelText('Reason note'), { target: { value: 'Confirmed by the family' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm removal' }));
 

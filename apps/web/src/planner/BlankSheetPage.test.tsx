@@ -31,7 +31,7 @@ describe('BlankSheetPage', () => {
   it('provides a return link when the blank sheet cannot be loaded', async () => {
     renderBlank({ getBlankSheetHtml: vi.fn().mockRejectedValue(new Error('offline')) });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the blank game sheet/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/blank game sheet couldn't be loaded/i);
     expect(screen.getByRole('link', { name: 'Back to selector sheets' })).toHaveAttribute('href', '/admin/events/event-1/sheets');
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });

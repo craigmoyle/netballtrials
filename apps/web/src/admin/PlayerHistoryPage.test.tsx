@@ -42,7 +42,7 @@ describe('PlayerHistoryPage', () => {
     expect(under15Row).not.toHaveTextContent('15/U Ladies — 15/U Ladies');
     expect(screen.getByRole('row', { name: /2026-09-12.*17\/U Ladies — National Selection Trial/ })).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /2025-09-12/ })).toHaveTextContent('Number 12');
-    expect(screen.getByText('Scroll horizontally to compare all trial details.')).toBeInTheDocument();
+    expect(screen.getByText('Scroll sideways to compare all trial details.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Player trial history' })).toHaveAttribute('tabindex', '0');
     expect(within(under15Row).getByText('Round 1 · Court 2 · Team A · GS')).toBeInTheDocument();
     expect(within(under15Row).getByText('Round 2 · Court 3 · Team B · WA')).toBeInTheDocument();

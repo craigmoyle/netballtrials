@@ -109,8 +109,9 @@ describe('ParentAccessPage', () => {
     const api = mockClient({ listParentRegistrations: vi.fn().mockResolvedValue([failed]) });
     render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={api} /></MemoryRouter>);
 
-    expect(await screen.findByText('Payment failed. This registration is not complete.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start a new registration' })).toHaveAttribute('href', '/register/event-one');
+    expect(await screen.findByText('Payment failed. This registration isn’t complete.')).toBeInTheDocument();
+    expect(screen.getByText(/contact the club to recover checkout for this registration/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Start a new registration' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Continue to Checkout' })).not.toBeInTheDocument();
   });
 
@@ -131,7 +132,7 @@ describe('ParentAccessPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm email and continue' }));
 
-    expect(await screen.findByText(/checkout could not be prepared/i)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn’t prepare checkout/i)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace · E2E 15/U Ladies' })).toBeInTheDocument();
   });
 
@@ -143,7 +144,7 @@ describe('ParentAccessPage', () => {
     render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={api} /></MemoryRouter>);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not confirm sign-out/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t confirm that you’re signed out/i);
     expect(screen.getByRole('heading', { name: 'Ada Lovelace · E2E 15/U Ladies' })).toBeInTheDocument();
   });
 

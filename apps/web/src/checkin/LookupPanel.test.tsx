@@ -15,9 +15,9 @@ describe('LookupPanel', () => {
     fireEvent.change(screen.getByLabelText(/player name/i), { target: { value: 'Ada' } });
 
     await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-    expect(screen.getByRole('status')).toHaveTextContent('Searching registrations...');
+    expect(screen.getByRole('status')).toHaveTextContent('Searching registrations…');
     await act(async () => { resolveLookup([]); await Promise.resolve(); });
-    expect(screen.getByRole('status')).toHaveTextContent('No players found matching that name.');
+    expect(screen.getByRole('status')).toHaveTextContent('No players match that name. Check the spelling or try another name.');
   });
 
   it('clears stale results while searching a new name', async () => {
@@ -37,7 +37,7 @@ describe('LookupPanel', () => {
     fireEvent.change(input, { target: { value: 'Grace' } });
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-    expect(screen.getByRole('status')).toHaveTextContent('Searching registrations...');
+    expect(screen.getByRole('status')).toHaveTextContent('Searching registrations…');
     await act(async () => { resolveGrace([grace]); await Promise.resolve(); });
     expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
   });
@@ -50,7 +50,7 @@ describe('LookupPanel', () => {
     const input = screen.getByLabelText(/player name/i);
     fireEvent.change(input, { target: { value: 'Ada' } });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not search registrations/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t search registrations/i);
     expect(input).toHaveValue('Ada');
     fireEvent.click(screen.getByRole('button', { name: 'Retry lookup' }));
     expect(await screen.findByText(/Ada Lovelace/)).toBeInTheDocument();
@@ -81,14 +81,14 @@ describe('LookupPanel', () => {
       undoCheckIn: vi.fn().mockResolvedValue(undefined),
     };
     render(<MemoryRouter><CheckInLayout client={client as any} /><LookupPanel client={client as any} /></MemoryRouter>);
-    expect(await screen.findByText('0 of 1 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('0 of 1 checked in')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/player name/i), { target: { value: 'Ada' } });
     fireEvent.click(await screen.findByRole('button', { name: /check in/i }));
     expect(await screen.findByRole('status')).toHaveTextContent('Ada Lovelace, Number 5 — Refer to committee');
-    expect(await screen.findByText('1 of 1 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 1 checked in')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /undo last check-in/i }));
     await waitFor(() => expect(client.undoCheckIn).toHaveBeenCalledWith('r1'));
-    expect(await screen.findByText('0 of 1 arrived')).toBeInTheDocument();
+    expect(await screen.findByText('0 of 1 checked in')).toBeInTheDocument();
   });
 
   it('does not offer an action for an existing check-in', async () => {
@@ -125,7 +125,7 @@ describe('LookupPanel', () => {
     render(<MemoryRouter><LookupPanel client={client as any} /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText(/player name/i), { target: { value: 'Ada' } });
     fireEvent.click(await screen.findByRole('button', { name: /check in/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not check in/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t check in/i);
     fireEvent.click(screen.getByRole('button', { name: /check in/i }));
     expect(await screen.findByRole('status')).toHaveTextContent('Ada Lovelace, Number 5');
   });

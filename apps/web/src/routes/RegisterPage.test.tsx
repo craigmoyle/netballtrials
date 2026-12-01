@@ -124,8 +124,8 @@ describe('RegisterPage', () => {
     await fillRegistrationForm();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not prepare or send the next-step email/i);
-    expect(screen.getByRole('alert')).toHaveTextContent(/will not create a second registration or charge a payment/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t prepare or send the next-step email/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/won’t create a second registration or charge a payment/i);
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
     expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeEnabled();
   });
@@ -172,7 +172,7 @@ describe('RegisterPage', () => {
 
     render(<RegisterPage client={api} eventId="e1" />);
     expect(await screen.findByLabelText(/player first name/i)).toHaveValue('Ada');
-    expect(await screen.findByRole('status')).toHaveTextContent(/draft restored from this tab/i);
+    expect(await screen.findByRole('status')).toHaveTextContent(/restored your draft from this tab/i);
   });
 
   it.each([false, true])('expires from the last edit, not reload or metadata (edit again: %s)', async (editAgain) => {
@@ -208,7 +208,7 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByText('Privacy details'));
     fireEvent.click(screen.getByRole('button', { name: 'Clear saved draft and form' }));
 
-    expect(confirm).toHaveBeenCalledWith('Clear the saved draft and all entered details from this tab?');
+    expect(confirm).toHaveBeenCalledWith('Clear the saved draft and all details entered in this tab?');
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('');
     expect(window.sessionStorage.getItem(publicDraftKey)).toBeNull();
   });
@@ -228,7 +228,7 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
     expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not confirm that the draft was cleared/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t confirm that the draft was cleared/i);
   });
 
   it('keeps the form usable when this browser blocks session storage', async () => {
@@ -242,7 +242,7 @@ describe('RegisterPage', () => {
     const firstName = await screen.findByLabelText(/player first name/i);
     fireEvent.change(firstName, { target: { value: 'Ada' } });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not save or clear a draft/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t save or clear a draft/i);
     expect(firstName).toHaveValue('Ada');
   });
 
@@ -384,7 +384,7 @@ describe('RegisterPage', () => {
 
     const firstField = await screen.findByLabelText(/player first name/i);
     expect(summary.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const draftNotice = screen.getByText(/your draft is saved in this tab.*anyone with access.*closing the tab clears it/i);
+    const draftNotice = screen.getByText(/your draft is saved in this tab.*anyone with access.*it clears when this tab closes/i);
     expect(draftNotice.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const privacySummary = screen.getByText('Privacy details');
     expect(privacySummary.closest('details')).not.toHaveAttribute('open');
@@ -445,7 +445,7 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send next-step link' }));
 
     const confirmationHeading = await screen.findByRole('heading', { name: 'Confirm your email' });
-    expect(screen.getByText(/not complete until the email is verified and payment is confirmed/i)).toBeInTheDocument();
+    expect(screen.getByText(/isn’t complete until the email is verified and payment is confirmed/i)).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(confirmationHeading));
     expect(getEvent).toHaveBeenCalledWith('e1');
     expect(getPublicEvent).not.toHaveBeenCalled();
@@ -463,7 +463,7 @@ describe('RegisterPage', () => {
     await fillRegistrationForm();
     fireEvent.click(screen.getByRole('button', { name: 'Send next-step link' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not send the email confirmation link/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t send the email confirmation link/i);
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
     expect(screen.getByLabelText(/parent or guardian email/i)).toHaveValue('anne@example.com');
     fireEvent.click(screen.getByRole('button', { name: 'Send next-step link' }));
@@ -499,7 +499,7 @@ describe('RegisterPage', () => {
     const privacyDetails = screen.getByText('Privacy details');
     expect(privacyDetails.closest('details')).not.toHaveAttribute('open');
     fireEvent.click(privacyDetails);
-    expect(screen.getByText(/parent contact details are not shown to volunteers/i)).toBeInTheDocument();
+    expect(screen.getByText(/volunteers can’t see parent contact details/i)).toBeInTheDocument();
     expect(screen.getByText(/four calendar years after the event date.*Payment\/tax records may be kept separately for longer.*Gmail Sent copies are outside this retention schedule/i)).toBeInTheDocument();
   });
 
@@ -600,7 +600,7 @@ describe('RegisterPage', () => {
     await fillRegistrationForm();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not start registration/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t start the registration/i);
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
     expect(screen.getByLabelText(/parent or guardian email/i)).toHaveValue('anne@example.com');
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));

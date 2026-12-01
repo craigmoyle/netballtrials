@@ -79,7 +79,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
     event.preventDefault();
     if (!correction) return;
     if (correctionReason.trim().length < 3) {
-      setCorrectionError('Record who confirmed this correction and how.');
+      setCorrectionError('Record who confirmed the correction and how.');
       return;
     }
     const patch: { dateOfBirth?: string; memberAssociation?: string; reason: string } = { reason: correctionReason.trim() };
@@ -133,7 +133,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
 
   function showPlanning(planning: PlanningChangeDTO, savedMessage: string) {
     setPlanningGaps(planning.gaps);
-    setActionStatus(planning.draftPlanId ? `${savedMessage} A new future-round draft is ready for review.` : savedMessage);
+    setActionStatus(planning.draftPlanId ? `${savedMessage} Review the new draft for future rounds.` : savedMessage);
   }
 
   async function completeArrival(registration: RosterRegistrationDTO) {
@@ -161,7 +161,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
     event.preventDefault();
     if (actionMode === 'remove' && removalReason === '') return;
     if (actionMode === 'remove' && removalReason === 'Other' && !removalNote.trim()) {
-      setActionError('A note is required when the removal reason is Other.');
+      setActionError('Add a note when the removal reason is Other.');
       return;
     }
     if (actionMode === 'duplicate' && !retainedId) {
@@ -248,7 +248,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       {planningGaps.length > 0 ? <div role="alert"><h2>Future plan needs attention</h2><ul>{planningGaps.map((gap, index) => <li key={`${gap.code}-${index}`}>{gap.message}</li>)}</ul><p>Completed rounds and saved attendance were not changed.</p></div> : null}
       {roster.registrations.length === 0 ? <p>No registrations for this event.</p> : (
         <>
-          <p className="scroll-region-note">Scroll horizontally to view all roster details.</p>
+          <p className="scroll-region-note">Scroll sideways to see all roster details.</p>
           <div className="table-scroll" role="region" aria-label="Event roster" tabIndex={0}>
             <table className="roster-table">
               <caption>Registrations, payment status and trial-day attendance</caption>
@@ -261,7 +261,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                   const positions = [registration.rank1Position, registration.rank2Position, registration.rank3Position].filter(Boolean).join(', ');
                   const attendance = registration.checkedInAt ? 'Checked in'
                     : registration.bibNumber !== null ? 'Check-in undone'
-                      : registration.status === 'PAID' ? 'No-show' : 'Not checked in';
+                      : 'Not checked in';
                   const currentAssociationInactive = associations !== null && !associations.some((association) => association.name === registration.memberAssociation);
                   return (
                     <Fragment key={registration.id}>
@@ -291,7 +291,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                           <td colSpan={8}>
                             <form onSubmit={(event) => void saveRosterAction(event, registration)}>
                               <h3>{actionMode === 'remove' ? `Remove ${registration.playerName}` : `Mark ${registration.playerName} as a duplicate`}</h3>
-                              <p><strong>No automatic refund:</strong> removing a paid player does not refund the payment. The club must handle any refund separately.</p>
+                              <p><strong>No automatic refund.</strong> Removing a paid player does not issue a refund. Handle any refund separately through the club.</p>
                               {actionError ? <p role="alert">{actionError}</p> : null}
                               {actionMode === 'remove' ? <>
                                 <p><label htmlFor={`removal-reason-${registration.id}`}>Removal reason</label><select id={`removal-reason-${registration.id}`} required value={removalReason} onChange={(event) => setRemovalReason(event.target.value)}>
@@ -319,7 +319,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                           <td colSpan={8}>
                             <form className="roster-correction-form" onSubmit={(event) => saveCorrection(event, registration)}>
                               <h3>Correct registration details for {registration.playerName}</h3>
-                              <p>Payment, Number and check-in details will not change.</p>
+                              <p>Payment, Number and check-in details stay unchanged.</p>
                               {associationError ? (
                                 <p role="alert">{associationError} <button type="button" onClick={() => void loadAssociations()}>Retry</button></p>
                               ) : null}
@@ -338,7 +338,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                   {loadingAssociations ? <span>Loading active member associations...</span> : null}
                                 </p>
                               </div>
-                              <p><label htmlFor={`correction-reason-${registration.id}`}>Who confirmed the correction and how?</label><input id={`correction-reason-${registration.id}`} required minLength={3} maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} placeholder="For example: confirmed by guardian on 12 September by phone" /></p>
+                              <p><label htmlFor={`correction-reason-${registration.id}`}>Who confirmed the correction, and how?</label><input id={`correction-reason-${registration.id}`} required minLength={3} maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} placeholder="For example: guardian confirmed by phone on 12 September" /></p>
                               <p className="roster-correction-actions">
                                 <button type="submit" disabled={savingCorrection || loadingAssociations}>{savingCorrection ? 'Saving...' : 'Save correction'}</button>
                                 <button className="button-secondary" type="button" disabled={savingCorrection} onClick={() => { setEditingId(null); setCorrection(null); setCorrectionError(null); }}>Cancel</button>

@@ -17,7 +17,7 @@ describe('TicketPage', () => {
     expect(screen.getByText('Number 42')).toBeInTheDocument();
     expect(screen.queryByText(/Bib 42/i)).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: /check-in qr code for ada lovelace/i })).toHaveAttribute('src', 'data:image/png;base64,YWJj');
-    expect(screen.getByRole('link', { name: /download calendar/i })).toHaveAttribute('href', '/api/public/ticket/opaque-token/calendar');
+    expect(screen.getByRole('link', { name: 'Download trial calendar invite' })).toHaveAttribute('href', '/api/public/ticket/opaque-token/calendar');
     expect(screen.queryByText(/anne@example.com/)).not.toBeInTheDocument();
   });
 });

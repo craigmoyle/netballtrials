@@ -22,14 +22,14 @@ describe('BibColorsPage', () => {
     const createBibColor = vi.fn().mockResolvedValue({ id: 'teal', name: 'Test Teal', hex: '#12AB34', archivedAt: null });
     renderCatalog({ listBibColors: vi.fn().mockResolvedValue(colors), createBibColor });
 
-    expect(await screen.findByRole('heading', { name: 'Bib colors' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Club bib colors' })).toHaveAttribute('tabindex', '0');
+    expect(await screen.findByRole('heading', { name: 'Bib colours' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Club bib colours' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByText('White')).toBeInTheDocument();
     expect(screen.getByText('#FFFFFF')).toBeInTheDocument();
-    expect(screen.getByLabelText('White color swatch')).toHaveStyle({ backgroundColor: '#FFFFFF' });
-    fireEvent.change(screen.getByLabelText('Color name'), { target: { value: ' Test Teal ' } });
-    fireEvent.change(screen.getByLabelText('Color hex'), { target: { value: '#12AB34' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add color' }));
+    expect(screen.getByLabelText('White colour swatch')).toHaveStyle({ backgroundColor: '#FFFFFF' });
+    fireEvent.change(screen.getByLabelText('Colour name'), { target: { value: ' Test Teal ' } });
+    fireEvent.change(screen.getByLabelText('Colour hex'), { target: { value: '#12AB34' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add colour' }));
 
     expect(createBibColor).toHaveBeenCalledWith({ name: ' Test Teal ', hex: '#12AB34' });
     expect(await screen.findByText('Test Teal')).toBeInTheDocument();
@@ -47,8 +47,8 @@ describe('BibColorsPage', () => {
     });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit White' }));
-    fireEvent.change(screen.getByLabelText('Color name for White'), { target: { value: 'Snow' } });
-    fireEvent.change(screen.getByLabelText('Color hex for White'), { target: { value: '#FDFDFD' } });
+    fireEvent.change(screen.getByLabelText('Colour name for White'), { target: { value: 'Snow' } });
+    fireEvent.change(screen.getByLabelText('Colour hex for White'), { target: { value: '#FDFDFD' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save White' }));
     await waitFor(() => expect(updateBibColor).toHaveBeenCalledWith('white', { name: 'Snow', hex: '#FDFDFD' }));
     expect(await screen.findByText('Snow')).toBeInTheDocument();

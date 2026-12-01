@@ -9,23 +9,24 @@ export const releaseNotes: ReleaseNote[] = [
     date: '2026-12-01',
     title: 'Faster planning, safer delivery and clearer Admin navigation',
     changes: [
-      'Player Statistics and Player Reference now include summary counts, search and player-by-player pagination, while print and PDF output still contains the full report.',
+      'Player Statistics and Player Reference include summary counts, search and player-by-player pagination. Print and PDF output still contains the full report.',
       'Selector and round-handout previews open one page at a time for screen review; printing still produces every required sheet.',
-      'Event Communications now follows Audience and recipients, Compose, then Review and send, with selection counts kept visible.',
+      'Event Communications now runs through Audience and recipients, Compose, then Review and send. Selection counts stay visible.',
       'The planner now reuses a warmed worker and completes the representative 100-player, six-court benchmark in under 100 milliseconds.',
       'Email delivery preparation now uses one idempotent path across messages, reminders and association campaigns, with explicit concurrent conflict protection.',
-      'Admin navigation is consistent on every page: Events, Admin areas, Help, Club setup and Sign out. Release notes now have their own Help page.',
+      'Admin navigation now uses the same menus on every page: Events, Admin areas, Help, Club setup and Sign out. Release notes have their own Help page.',
+      'Public, parent, check-in and Admin wording is shorter and more direct, with the same Australian terminology across the site.',
     ],
   },
   {
     date: '2026-11-30',
     title: 'Selector sheets and trial reports improved for committee review',
     changes: [
-      'Selector sheets support mirrored GS–GK / GK–GS, reverse or GS–GK on both sides, and bib colors retain their printed swatches and written names.',
+      'Selector sheets support mirrored GS–GK / GK–GS, reverse or GS–GK on both sides, and bib colours retain their printed swatches and written names.',
       'Player Statistics labels Position 1/2/3, shows chosen positions beside each player, supports sorting on every column and clarifies repeat-opponent counts.',
-      'Player Reference now uses the full wide-screen report width, with event context above the table and Player/Number still frozen while scrolling. It remains printable/PDF-ready.',
+      'Player Reference uses the full wide-screen report width, keeps event context above the table and holds Player/Number in view while scrolling. It still prints and exports to PDF.',
       'Player Statistics uses direct position opponents only (GS–GK, GA–GD, WA–WD, C–C). Unique opponent games and Repeat-opponent games now sum to Games, and repeated pairing rows are symmetric.',
-      'The Club Admin menu now includes an audit log across retained events with an event filter.',
+      'The Club Admin menu includes an audit log for retained events, with an event filter.',
     ],
   },
   {
@@ -33,8 +34,8 @@ export const releaseNotes: ReleaseNote[] = [
     title: 'Clearer registration steps and trial-day check-in context',
     changes: [
       'Registration now shows Details, Verify email and Pay as one journey, including the confirmation and payment screens.',
-      'Admin check-in keeps its event identity and direct links to event operations and day-of registration, with clear busy and stale count feedback.',
-      'Completed lookup rows cannot be checked in again accidentally, roster summaries are easier to scan, and repeated phone links have larger touch targets.',
+      'Admin check-in keeps the event identity visible and links directly to event operations and day-of registration. Busy and stale-count states are clear.',
+      'Completed lookup rows cannot be checked in again by mistake. Roster summaries are easier to scan, and repeated phone links have larger touch targets.',
       'Closed trials remain discoverable, and Admin event pages keep unrelated global destinations out of the main work path.',
     ],
   },
@@ -45,7 +46,7 @@ export const releaseNotes: ReleaseNote[] = [
       'Registration closes automatically at the event deadline; ineligible players cannot register or pay.',
       'Admins can clone an event, complete late arrivals, remove or mark duplicates, and keep completed rounds unchanged.',
       'Pending-payment reminders run 24 hours and one hour before arrival, with clear warnings when secure Checkout cannot be prepared.',
-      'Needs attention combines payment, delivery, late-addition and planner issues; consequential Admin actions are audited.',
+      'Needs attention combines payment, delivery, late-addition and planner issues. Consequential Admin actions are audited.',
     ],
   },
   {
@@ -54,7 +55,7 @@ export const releaseNotes: ReleaseNote[] = [
     changes: [
       'Trials now deploys separately from Netball Stats on the shared VPS.',
       'Database and web health checks, timer activation and trusted-proxy boundaries are verified during deployment.',
-      'Planner completion, player history, selector sheets and TEST email simulation were hardened after the repository audit.',
+      'The repository audit led to fixes for planner completion, player history, selector sheets and TEST email simulation.',
     ],
   },
   {
@@ -63,7 +64,7 @@ export const releaseNotes: ReleaseNote[] = [
     changes: [
       'Admins can correct DOB and association details with duplicate checks and history.',
       'Scheduled messages can be edited before sending, and verified incomplete registrations can receive communications.',
-      'Volunteer PIN access, scanner camera permissions, reminder jobs and grouped email retention were tightened.',
+      'Tightened volunteer PIN access, scanner camera permissions, reminder jobs and grouped email retention.',
       'Opponent variety, repeat meetings and several code-review regressions were fixed.',
     ],
   },
@@ -73,7 +74,7 @@ export const releaseNotes: ReleaseNote[] = [
     changes: [
       'Hosted Trials TEST and public Netball Stats moved to the VPS with separate databases and roles.',
       'Admin sessions were shortened, check-in PINs were strengthened and provider credentials were kept out of the application UI.',
-      'Azure Trials deployment was retired and the operating documentation was focused on the VPS site.',
+      'Retired the Azure Trials deployment and moved the operating documentation to the VPS setup.',
     ],
   },
 ];

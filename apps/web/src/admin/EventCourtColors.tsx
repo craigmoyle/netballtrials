@@ -46,11 +46,11 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
     setError(null);
     setMessage(null);
     if (!pair.teamAColorId || !pair.teamBColorId) {
-      setError('Choose a color for Team A and Team B.');
+      setError('Choose a colour for Team A and Team B.');
       return;
     }
     if (pair.teamAColorId === pair.teamBColorId) {
-      setError('Team A and Team B colors must be different.');
+      setError('Team A and Team B colours must be different.');
       return;
     }
     setBusyCourt(court);
@@ -58,12 +58,12 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
       const saved = await client.setCourtColors(eventId, court, pair);
       setAssignments((current) => [...current.filter((row) => row.court !== court), saved].sort((a, b) => a.court - b.court));
       setDrafts((current) => ({ ...current, [court]: pairFrom(saved) }));
-      setMessage(`Court ${court} colors saved.`);
+      setMessage(`Court ${court} colours saved.`);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409 && reason.message === 'archived_color') {
-        setError('An archived color cannot be assigned to a new team. Choose an active color.');
+        setError('An archived colour cannot be assigned to a new team. Choose an active colour.');
       } else {
-        setError('Could not save these court colors. Check your connection and try again.');
+        setError('Could not save these court colours. Check your connection and try again.');
       }
     } finally {
       setBusyCourt(null);
@@ -73,19 +73,19 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
   if (loadError) {
     return (
       <section className="event-court-colors" aria-labelledby="event-court-colors-heading">
-        <h3 id="event-court-colors-heading">Team colors</h3>
-        <p role="alert">Could not load the color catalog or court assignments. Refresh this page and try again.</p>
+        <h3 id="event-court-colors-heading">Team colours</h3>
+        <p role="alert">Could not load the colour catalogue or court assignments. Refresh this page and try again.</p>
       </section>
     );
   }
-  if (!colors) return <p role="status">Loading event court colors...</p>;
+  if (!colors) return <p role="status">Loading event court colours...</p>;
 
   return (
     <section className="event-court-colors" aria-labelledby="event-court-colors-heading">
-      <h3 id="event-court-colors-heading">Team colors</h3>
-      <p>Choose distinct bib colors for Team A and Team B on each court. Written names remain visible in grayscale.</p>
+      <h3 id="event-court-colors-heading">Team colours</h3>
+      <p>Give Team A and Team B different bib colours on each court. Colour names stay visible in greyscale.</p>
       {colors.filter((color) => !color.archivedAt).length === 0
-        ? <p>No active colors. <Link to="/admin/bib-colors">Add bib colors</Link>.</p>
+        ? <p>No active colours. <Link to="/admin/bib-colors">Add bib colours</Link>.</p>
         : null}
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
@@ -99,12 +99,12 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
             const selected = colors.find((color) => color.id === currentId);
             return (
               <p key={team}>
-                <label htmlFor={`court-${court}-${team}`}>Court {court} {label} color</label>
+                <label htmlFor={`court-${court}-${team}`}>Court {court} {label} colour</label>
                 <select id={`court-${court}-${team}`} value={currentId} onChange={(event) => updateDraft(court, team, event.target.value)}>
-                  <option value="">Choose a color</option>
+                  <option value="">Choose a colour</option>
                   {choices.map((color) => <option key={color.id} value={color.id}>{color.name}{color.archivedAt ? ' (archived)' : ''}</option>)}
                 </select>
-                {selected ? <span className="bib-color-choice"><span className="bib-color-swatch" role="img" aria-label={`${selected.name} color swatch`} style={{ backgroundColor: selected.hex }} /> {selected.name}{selected.archivedAt ? ' (archived)' : ''}</span> : null}
+                {selected ? <span className="bib-color-choice"><span className="bib-color-swatch" role="img" aria-label={`${selected.name} colour swatch`} style={{ backgroundColor: selected.hex }} /> {selected.name}{selected.archivedAt ? ' (archived)' : ''}</span> : null}
               </p>
             );
           };
@@ -113,7 +113,7 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
               <legend>Court {court}</legend>
               {selection('teamAColorId', 'Team A')}
               {selection('teamBColorId', 'Team B')}
-              <button type="button" disabled={busyCourt !== null} onClick={() => save(court)}>Save court {court} colors</button>
+              <button type="button" disabled={busyCourt !== null} onClick={() => save(court)}>Save court {court} colours</button>
             </fieldset>
           );
         })}

@@ -16,20 +16,20 @@ describe('SheetsPage', () => {
     renderSheets({ getPublishedPlan: vi.fn().mockResolvedValue(null), getSheetsHtml });
     expect(await screen.findByRole('alert')).toHaveTextContent(/publish a plan before printing/i);
     expect(screen.queryByRole('button', { name: /print/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Download Blank Sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
+    expect(screen.getByRole('link', { name: 'Open blank sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
     expect(getSheetsHtml).not.toHaveBeenCalled();
   });
 
-  it('explains unassigned court colors and links to Event operations', async () => {
+  it('explains unassigned court colours and links to Event operations', async () => {
     const client = {
       getPublishedPlan: vi.fn().mockResolvedValue({ id: 'published-2', status: 'PUBLISHED' }),
       getSheetsHtml: vi.fn().mockRejectedValue(new ApiError(409, 'court_colors_unassigned')),
     };
     renderSheets(client);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/team a and team b colors.*event operations/i);
-    expect(screen.getByRole('link', { name: /event operations and court colors/i })).toHaveAttribute('href', '/admin/events/e1/operations');
-    expect(screen.getByRole('link', { name: 'Download Blank Sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/team a and team b colours.*event operations/i);
+    expect(screen.getByRole('link', { name: /event operations and court colours/i })).toHaveAttribute('href', '/admin/events/e1/operations');
+    expect(screen.getByRole('link', { name: 'Open blank sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
   });
 
   it('prints a published revision and preserves its sheet markup', async () => {
@@ -44,7 +44,7 @@ describe('SheetsPage', () => {
     expect(screen.getByText('Sheet 2 of 2')).toBeInTheDocument();
     expect(screen.getByText('Round 2 Court 1').closest('.sheet')).toHaveAttribute('data-current-sheet');
     expect(screen.getByRole('button', { name: /print selector sheets/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Download Blank Sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
+    expect(screen.getByRole('link', { name: 'Open blank sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
     fireEvent.click(screen.getByRole('button', { name: /print selector sheets/i }));
     expect(print).toHaveBeenCalledOnce();
     expect(getSheetsHtml).toHaveBeenCalledWith('e1');
@@ -53,7 +53,7 @@ describe('SheetsPage', () => {
   it('shows a recoverable error when published sheet loading fails', async () => {
     const getSheetsHtml = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('<section class="sheet">Round 2</section>');
     renderSheets({ getPublishedPlan: vi.fn().mockResolvedValue({ id: 'published-2', status: 'PUBLISHED' }), getSheetsHtml });
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load selector sheets/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/selector sheets couldn't be loaded/i);
     fireEvent.click(screen.getByRole('button', { name: /retry/i }));
     expect(await screen.findByText('Round 2')).toBeInTheDocument();
   });

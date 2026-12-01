@@ -177,8 +177,8 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
     const message = adminAssisted
       ? 'Day-of registration details are only held while this page is open. Leave and lose them?'
       : draftStorageError
-        ? 'Your browser could not save the draft. Leave and lose the details?'
-        : 'A draft is saved in this tab for up to 1 hour after your last change. Closing this tab clears it. Leave this page?';
+        ? 'Your browser couldn’t save this draft. Leave this page and lose the details?'
+        : 'Your draft is saved in this tab for up to 1 hour after your last change. It clears when this tab closes. Leave this page?';
     if (window.confirm(message)) blocker.proceed();
     else blocker.reset();
   }, [adminAssisted, blocker, draftStorageError]);
@@ -267,7 +267,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   }
 
   function clearSavedDraft() {
-    if (!window.confirm('Clear the saved draft and all entered details from this tab?')) return;
+    if (!window.confirm('Clear the saved draft and all details entered in this tab?')) return;
     setForm(EMPTY);
     setDraftRestored(false);
     setFieldErrors([]);
@@ -322,20 +322,20 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
         setSubmitError('Could not prepare or send the secure Checkout link. No payment has been taken. Your details are still here; try again.');
       } else if (status === 422 && message === 'ineligible') {
         const ineligible = err as ApiError;
-        setSubmitError(`This player is not eligible for this event. The required age at 31 December ${ineligible.competitionYear} is ${ineligible.minAge}–${ineligible.maxAge}. Check the date of birth and contact the club if the details are correct.`);
+        setSubmitError(`This player isn’t eligible for this event. The required age at 31 December ${ineligible.competitionYear} is ${ineligible.minAge}–${ineligible.maxAge}. Check the date of birth, then contact the club if the details are correct.`);
         setFieldErrors(['dateOfBirth']);
       } else if (status === 503 && message === 'email_verification_unavailable') {
-        setSubmitError('We could not send the email confirmation link. Your details are still here; retry, and do not start a second registration.');
+        setSubmitError('We couldn’t send the email confirmation link. Your details are still here. Try again without starting a second registration.');
       } else if (!adminAssisted && status === 503 && message === 'registration_follow_up_unavailable') {
-        setSubmitError('We could not prepare or send the next-step email. Retry your request; it will not create a second registration or charge a payment. If the problem continues, contact the club.');
+        setSubmitError('We couldn’t prepare or send the next-step email. Try again. This won’t create a second registration or charge a payment. If it still fails, contact the club.');
       } else if (!adminAssisted && status === 404) {
-        setSubmitError('Registration is closed. You can still review the trial details and selection policy, but new applications cannot be accepted.');
+        setSubmitError('Registration is closed. You can still view the trial details and selection policy, but we can’t accept a new application.');
       } else if (status === 429) {
         setSubmitError('Too many attempts. Wait a little while, then try again. Your details are still here.');
       } else if (status === 400) {
         setFieldErrors((err as { fields?: string[] }).fields ?? []);
       } else {
-        setSubmitError('Could not start registration. Your details are still here. Check your connection and try again.');
+        setSubmitError('We couldn’t start the registration. Your details are still here. Check your connection, then try again.');
       }
     } finally {
       setBusy(false);
@@ -345,13 +345,13 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   if (eventError) {
     return (
       <section className="public-page">
-        <h1>Could not load the trial</h1>
-        <p role="alert">Check your connection and try again.</p>
+        <h1>We couldn’t load the trial</h1>
+        <p role="alert">Check your connection, then try again.</p>
         <button type="button" onClick={() => setEventRetry((count) => count + 1)}>Try again</button>
       </section>
     );
   }
-  if (!event) return <p role="status">Loading trial details...</p>;
+  if (!event) return <p role="status">Loading trial details…</p>;
   const currency = 'currency' in event ? event.currency : 'aud';
   const fee = formatFee(event.registrationFeeCents, currency);
   const publicRegistrationOpen = adminAssisted || (event.status === 'OPEN' && !event.registrationClosedAt &&
@@ -362,12 +362,12 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       <section className="public-page">
         <h1 ref={completionHeading} tabIndex={-1}>{adminAssisted && submittedNextStep === 'checkout' ? 'Checkout link sent' : 'Confirm your email'}</h1>
         <RegistrationProgress current={adminAssisted && submittedNextStep === 'checkout' ? 'pay' : 'verify'} />
-        {!adminAssisted && draftStorageError ? <p role="alert">This browser could not confirm that the draft was cleared. Close this tab to clear any saved details.</p> : null}
+        {!adminAssisted && draftStorageError ? <p role="alert">This browser couldn’t confirm that the draft was cleared. Close this tab to clear any saved details.</p> : null}
         {adminAssisted && submittedNextStep === 'checkout'
           ? <p>A secure Checkout link was sent to the parent or guardian. The registration remains pending until payment is confirmed.</p>
           : <>
-            <p>Check the parent or guardian email for a secure confirmation link. A new registration is not complete until the email is verified and payment is confirmed.</p>
-            <p>If you entered the wrong email or the player may already be registered, <a href="https://chisholmnetball.com/">contact the club</a> so they can help. A correction to an unconfirmed email must be approved by the club and verified by its owner.</p>
+            <p>Check the parent or guardian email for a secure confirmation link. Registration isn’t complete until the email is verified and payment is confirmed.</p>
+            <p>If you entered the wrong email or the player may already be registered, <a href="https://chisholmnetball.com/">contact the club</a>. The club must approve a correction to an unconfirmed email, and the new address must then be verified.</p>
             <p><Link to="/manage-registration">Manage registrations</Link></p>
           </>}
       </section>
@@ -382,7 +382,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
         <p>Registration fee: {fee}</p>
         <div className="registration-closed" role="status">
           <h2>Registration closed</h2>
-          <p>New registrations are not being accepted. The trial details and selection policy remain available.</p>
+          <p>We aren’t accepting new registrations. You can still view the trial details and selection policy.</p>
           <p>Age eligibility: {event.minAge}–{event.maxAge} on 31 December {event.competitionYear}.</p>
           {event.policyUrl ? <p><a href={event.policyUrl} target="_blank" rel="noreferrer">Selection policy (new tab)</a></p> : null}
         </div>
@@ -403,24 +403,24 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
         </div>
         <ul>
           <li>Age: {event.minAge}–{event.maxAge} on 31 December {event.competitionYear}.</li>
-          <li>Permanent player in a domestic or representative competition at a Chisholm Region member association.</li>
-          <li>At least six association games in the date range published in the selection policy.</li>
+          <li>Registered as a permanent player in a domestic or representative competition at a Chisholm Region member association.</li>
+          <li>Played at least six association games in the date range published in the selection policy.</li>
         </ul>
       </section>
       <section className="registration-privacy-notice" aria-labelledby="privacy-notice-heading">
         <h2 id="privacy-notice-heading">How we use these details</h2>
-        <p>Chisholm Netball Region Inc (ABN 41 649 079 458) uses these details to manage registration, eligibility, payment, check-in and event communications. Stripe handles card details; they are not stored in this app. Some provider systems may process information outside Australia; see Privacy details for provider, access and retention information.</p>
-        {!adminAssisted ? <p className="registration-privacy-note">Your draft is saved in this tab for up to 1 hour after your last change. Anyone with access to this tab can see it; closing the tab clears it.</p> : null}
+        <p>Chisholm Netball Region Inc (ABN 41 649 079 458) uses these details for registration, eligibility, payment, check-in and event communications. Stripe handles card details; this app doesn’t store them. Some provider systems may process information outside Australia. See Privacy details for provider, access and retention information.</p>
+        {!adminAssisted ? <p className="registration-privacy-note">Your draft is saved in this tab for up to 1 hour after your last change. Anyone with access to this tab can see it. It clears when this tab closes.</p> : null}
         <details id="privacy-information" className="registration-privacy">
           <summary>Privacy details</summary>
-          <p>Necessary information is processed by our payment, email and hosting providers (Stripe, Google/Gmail and the VPS hosting provider). Provider systems may process data outside Australia; contact the club for current hosting-region details.</p>
-          <p>Admin users can access registration details; parent contact details are not shown to volunteers. Request access or correction, or raise a privacy concern, by emailing <a href="mailto:chisholmnetball@gmail.com?subject=Privacy%20request">chisholmnetball@gmail.com</a>.</p>
+          <p>Our payment, email and hosting providers process the information they need to provide their services: Stripe, Google/Gmail and the VPS hosting provider. Their systems may process data outside Australia. Contact the club for current hosting-region details.</p>
+          <p>Admin users can access registration details. Volunteers can’t see parent contact details. Email <a href="mailto:chisholmnetball@gmail.com?subject=Privacy%20request">chisholmnetball@gmail.com</a> to request access or a correction, or to raise a privacy concern.</p>
           <p>The app removes or anonymises personal details four calendar years after the event date. Payment/tax records may be kept separately for longer. Gmail Sent copies are outside this retention schedule.</p>
           {!adminAssisted && hasUnsavedDetails ? <p><button type="button" className="button-secondary" onClick={clearSavedDraft}>Clear saved draft and form</button></p> : null}
         </details>
       </section>
-      {draftRestored ? <p role="status">Draft restored from this tab.</p> : null}
-      {draftStorageError ? <p role="alert">This browser could not save or clear a draft. Keep this tab open; closing or refreshing may lose your details.</p> : null}
+      {draftRestored ? <p role="status">We restored your draft from this tab.</p> : null}
+      {draftStorageError ? <p role="alert">This browser couldn’t save or clear a draft. Keep this tab open. Closing or refreshing it may lose your details.</p> : null}
       <nav className="registration-sections" aria-label="Registration sections">
         <ol>
           {REGISTRATION_SECTIONS.map(([id, label]) => (
@@ -442,7 +442,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       {submitError ? <p role="alert">{submitError}</p> : null}
       {associationError ? (
         <p role="alert">
-          Member associations could not be loaded.{' '}
+          We couldn’t load the member associations.{' '}
           <button type="button" onClick={() => setAssociationRetry((count) => count + 1)}>Retry association list</button>
         </p>
       ) : null}
@@ -468,7 +468,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           <p>
             <label htmlFor="memberAssociation">Member association (required)</label>
             <select id="memberAssociation" required value={form.memberAssociation} disabled={!associations || associations.length === 0} aria-invalid={invalid('memberAssociation') || undefined} aria-describedby={describedBy('memberAssociation')} onChange={(e) => set('memberAssociation', e.target.value)}>
-              <option value="">{!associations ? 'Loading associations...' : associations.length ? 'Choose an association' : 'No active associations available'}</option>
+              <option value="">{!associations ? 'Loading associations…' : associations.length ? 'Choose an association' : 'No active associations available'}</option>
               {associations?.map((association) => <option key={association.id} value={association.name}>{association.name}</option>)}
             </select>
             {invalid('memberAssociation') ? <span id="memberAssociation-error">Choose an active member association.</span> : null}
@@ -506,8 +506,8 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
 
         <fieldset id="position-preferences" className="form-group">
           <legend>Position preferences</legend>
-          <p>Choose up to three ranked positions. The first choice is required; the other two are optional.</p>
-          <p>Each position can be chosen once. Clear a lower-ranked choice before moving it higher.</p>
+          <p>Choose up to three positions in preference order. The first choice is required; the second and third are optional.</p>
+          <p>Choose each position only once. Clear a lower-ranked choice before moving it higher.</p>
           {(['rank1Position', 'rank2Position', 'rank3Position'] as const).map((field, index) => (
             <p key={field}>
               <label htmlFor={field}>{['First', 'Second', 'Third'][index]} position{index === 0 ? ' (required)' : ' (optional)'}</label>
@@ -555,7 +555,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           <p><a href={event.policyUrl} target="_blank" rel="noreferrer">Selection policy (new tab)</a></p>
         ) : null}
         <button type="submit" disabled={busy || !associations || associations.length === 0}>
-          {busy ? (adminAssisted ? 'Sending email link...' : 'Continuing...') : adminAssisted ? 'Send next-step link' : 'Continue to email verification'}
+          {busy ? (adminAssisted ? 'Sending email link…' : 'Continuing…') : adminAssisted ? 'Send next-step link' : 'Continue to email verification'}
         </button>
       </form>
     </section>

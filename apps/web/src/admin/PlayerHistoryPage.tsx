@@ -29,7 +29,7 @@ export function PlayerHistoryPage({ client }: { client: Client }) {
   return (
     <section className="player-history-page">
       <h1>Player history</h1>
-      <p>Search past trial registrations by exact player name and date of birth. This finds possible matches across events; it does not merge records or create a permanent player profile.</p>
+      <p>Search past trials by exact player name and date of birth. Results are possible matches only. The app does not merge records or create permanent player profiles.</p>
       <form onSubmit={(event) => void search(event)}>
         <p><label htmlFor="history-player-name">Player full name</label><input id="history-player-name" required minLength={2} maxLength={160} value={playerName} onChange={(event) => setPlayerName(event.target.value)} /></p>
         <p><label htmlFor="history-date-of-birth">Date of birth</label><input id="history-date-of-birth" required type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></p>
@@ -42,8 +42,8 @@ export function PlayerHistoryPage({ client }: { client: Client }) {
         <section aria-labelledby="history-results-heading">
           <h2 id="history-results-heading">Possible matching registrations</h2>
           <p role="note">Confirm these records are for the same player before relying on this history. A matching name and date of birth is not proof of identity.</p>
-          {truncated ? <p role="note">Showing the newest 50 retained matches. Narrow the identity search if an expected event is missing.</p> : null}
-          <p className="scroll-region-note">Scroll horizontally to compare all trial details.</p>
+          {truncated ? <p role="note">Showing the newest 50 retained matches. Check the name and date of birth again if an expected event is missing.</p> : null}
+          <p className="scroll-region-note">Scroll sideways to compare all trial details.</p>
           <div className="table-scroll" role="region" aria-label="Player trial history" tabIndex={0}>
             <table className="player-history-table">
               <caption>Trial records for {history[0]?.playerName}</caption>
@@ -58,7 +58,7 @@ export function PlayerHistoryPage({ client }: { client: Client }) {
                     <th scope="row">{entry.eventDate} · {eventLabel}<br />Season {entry.competitionYear} · Number {entry.number ?? 'Not assigned'}{entry.ageFlagged ? ' · review flagged' : ''}</th>
                     <td>{entry.association || '—'}</td>
                     <td>{[entry.rank1Position, entry.rank2Position, entry.rank3Position].filter(Boolean).join(', ')}</td>
-                    <td>{entry.checkedIn ? 'Checked in' : entry.registrationStatus === 'PAID' ? 'No-show' : entry.registrationStatus}</td>
+                    <td>{entry.checkedIn ? 'Checked in' : entry.registrationStatus === 'PAID' ? 'Not checked in' : entry.registrationStatus}</td>
                     <td>{entry.games}</td>
                     <td>{entry.courtsSeen.length ? entry.courtsSeen.join(', ') : '—'}</td>
                     <td>{Object.entries(entry.positionsPlayed).map(([position, count]) => `${position}: ${count}`).join(', ') || '—'}</td>

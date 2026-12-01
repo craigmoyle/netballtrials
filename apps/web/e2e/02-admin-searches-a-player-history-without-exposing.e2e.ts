@@ -16,7 +16,7 @@ test('Admin searches a player history without exposing parent or payment details
   await expect(page.getByRole('heading', { name: 'Possible matching registrations' })).toBeVisible();
   const history = page.getByRole('table', { name: 'Trial records for Arielle Ashford' });
   await expect(history.getByRole('row', { name: /2027-09-12.*E2E 15\/U Ladies/ })).toContainText('GS');
-  await expect(page.getByText('Scroll horizontally to compare all trial details.')).toBeVisible();
+  await expect(page.getByText('Scroll sideways to compare all trial details.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(history).not.toContainText(/parent1@example\.test|paymentIntentId|amountCents/i);
   await h.expectAccessible(page);

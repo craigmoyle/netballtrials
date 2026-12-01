@@ -44,7 +44,7 @@ export function AssociationsPage({ client }: { client: Client }) {
   async function add(event: FormEvent) {
     event.preventDefault();
     if (!validContactPair(primaryContactName, primaryContactEmail)) {
-      setError('Enter both primary contact fields, or leave both blank.');
+      setError('Enter a primary contact name and email, or leave both blank.');
       return;
     }
     setError(null);
@@ -85,7 +85,7 @@ export function AssociationsPage({ client }: { client: Client }) {
     event.preventDefault();
     const draft = draftFor(association);
     if (!validContactPair(draft.name, draft.email)) {
-      setError('Enter both primary contact fields, or leave both blank.');
+      setError('Enter a primary contact name and email, or leave both blank.');
       return;
     }
     setBusyId(association.id);
@@ -98,7 +98,7 @@ export function AssociationsPage({ client }: { client: Client }) {
       });
       setAssociations((items) => items?.map((item) => item.id === updated.id ? updated : item) ?? []);
       setContactDrafts((current) => ({ ...current, [association.id]: { name: updated.primaryContactName ?? '', email: updated.primaryContactEmail ?? '' } }));
-      setMessage(`Primary contact saved for ${association.name}.`);
+      setMessage(`${association.name} primary contact saved.`);
     } catch {
       setError(`Could not save the primary contact for ${association.name}. Your changes are still here; try again.`);
     } finally {
@@ -128,7 +128,7 @@ export function AssociationsPage({ client }: { client: Client }) {
   return (
     <section>
       <h1>Member associations</h1>
-      <p>Only active associations are available to parents during registration. Primary contacts are used for association communications and are not shown to families or volunteers.</p>
+      <p>Parents can choose active associations during registration. Association communications use the primary contact details, which stay hidden from families and volunteers.</p>
       <p><Link to="/admin/events">Back to events</Link></p>
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
@@ -141,7 +141,7 @@ export function AssociationsPage({ client }: { client: Client }) {
           <button type="submit" disabled={!name.trim()}>Add association</button>
         </fieldset>
       </form>
-      {associations.length === 0 ? <p>No associations yet.</p> : (
+      {associations.length === 0 ? <p>No member associations added yet.</p> : (
         <ul className="association-list">
           {associations.map((association) => {
             const draft = draftFor(association);

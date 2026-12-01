@@ -21,7 +21,7 @@ export function BlankSheetPage({ client, eventId }: { client: Client; eventId: s
     return (
       <section className="no-print">
         <h1>Blank game sheet</h1>
-        <p role="alert">Could not load the blank game sheet. Try again.</p>
+        <p role="alert">The blank game sheet couldn't be loaded. Try again.</p>
         <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button>{' '}
         <Link to={`/admin/events/${eventId}/sheets`}>Back to selector sheets</Link>
       </section>

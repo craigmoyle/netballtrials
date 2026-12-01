@@ -9,8 +9,9 @@ describe('RouteLoadError', () => {
   it('explains the failure and offers a reload or Events route', () => {
     render(<MemoryRouter><RouteLoadError /></MemoryRouter>);
 
-    expect(screen.getByRole('heading', { name: 'This page couldn’t load' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'This page didn’t load' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Return to Events' })).toHaveAttribute('href', '/admin/events');
+    expect(screen.getByRole('link', { name: 'Upcoming trials' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Admin Events' })).toHaveAttribute('href', '/admin/events');
   });
 });

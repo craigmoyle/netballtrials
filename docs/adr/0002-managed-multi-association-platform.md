@@ -4,13 +4,13 @@ Status: parked — future architecture direction; implementation not scheduled.
 
 ## Context
 
-Trials currently assumes one Chisholm deployment: one database, Admin roster, Stripe/Gmail credential set, domain, legal identity, timezone and visual theme. A possible future requirement is to let a small number of associations use the application while keeping Admins, data, branding and bring-your-own provider credentials separate.
+Trials currently assumes one Chisholm deployment: one database, Admin roster, Stripe/Gmail credential set, domain, legal identity, timezone and visual theme. A possible future requirement is to support a small number of associations while keeping Admins, data, branding and bring-your-own provider credentials separate.
 
-The operating intent is a centrally managed white-label platform, not self-service SaaS. Logical separation is acceptable, so physical database isolation is not mandatory. This direction is parked because there is no decision yet that the product should support other associations.
+The operating intent is a centrally managed white-label platform, not self-service SaaS. Logical separation is acceptable, and physical database isolation is not mandatory. This direction is parked because there is no decision to support other associations yet.
 
 ## Decision
 
-If multi-association support is pursued, use one tenant-aware application and one shared PostgreSQL database with explicit Organization boundaries and PostgreSQL Row Level Security.
+If the product pursues multi-association support, use one tenant-aware application and one shared PostgreSQL database, with explicit Organization boundaries and PostgreSQL Row Level Security.
 
 ```text
 Organization / Association
@@ -25,44 +25,44 @@ Organization / Association
 └── retention and operational settings
 ```
 
-- A request derives its Organization from its hostname or trusted deployment routing, never from an arbitrary client-supplied organization ID.
-- Every directly tenant-owned record carries an `organizationId` or is reached through an unambiguously tenant-owned parent.
-- Every request and background job establishes an explicit Organization context before tenant data is queried.
+- A request derives its Organization from its hostname or trusted deployment routing, never from an arbitrary client-supplied organisation ID.
+- Give every directly tenant-owned record an `organizationId`, or reach it through an unambiguously tenant-owned parent.
+- Require every request and background job to establish an explicit Organization context before querying tenant data.
 - PostgreSQL RLS is a second enforcement boundary; application filters alone are not sufficient.
-- Admins, Admin sessions, parent sessions, volunteer sessions, login tokens and parent tokens are organization-bound.
+- Admins, Admin sessions, parent sessions, volunteer sessions, login tokens and parent tokens are organisation-bound.
 - A single email address may have roles in multiple organizations, but those authorities and sessions remain separate.
-- Stripe and Gmail credentials remain outside the application database, referenced through organization-specific secret-store paths.
+- Stripe and Gmail credentials remain outside the application database, referenced through organisation-specific secret-store paths.
 - Stripe webhook endpoints resolve the Organization and webhook secret before accepting payment evidence.
 - Organization and event configuration is versioned or snapshotted when existing operational records depend on it.
-- Association Admins may manage only their own organization. Cross-organization support administration requires a separate, explicit platform role if later needed.
+- Association Admins may manage only their own organisation. Cross-organisation support administration requires a separate, explicit platform role if later needed.
 
-Treat these configuration layers separately:
+Keep these configuration layers separate:
 
-- **Safety invariants:** authenticated access, auditability, payment evidence, data isolation and no silent rule relaxation. These are not customizable.
+- **Safety invariants:** authenticated access, auditability, payment evidence, data isolation and no silent rule relaxation. These are not customisable.
 - **Organization configuration:** branding, legal/privacy copy, domain, timezone, policy, eligibility, planner rules, reminder timing, provider references and templates.
 - **Event configuration:** fee, dates/weeks, venue, courts, durations, minimums and the effective policy snapshot.
 
-Use validated, bounded configuration rather than arbitrary code or fully free-form Admin-edited workflows.
+Use validated, bounded configuration. Do not allow arbitrary code or fully free-form Admin-edited workflows.
 
 ## Associations, databases and providers
 
-Logical database isolation is preferred to a fleet of dedicated instances for a small centrally managed set of associations. Each Organization still needs independent logical data, Admins, sessions and provider accounts.
+Prefer logical database isolation to a fleet of dedicated instances for a small, centrally managed set of associations. Each Organization still needs separate logical data, Admins, sessions and provider accounts.
 
-Each Organization brings its own Stripe account, Gmail/mailbox credentials, domain and privacy/policy material. Provider references should be stored as organization-specific Infisical paths; raw secrets should not be stored in the product database.
+Each Organization brings its own Stripe account, Gmail/mailbox credentials, domain and privacy/policy material. Store provider references as organisation-specific Infisical paths. Do not store raw secrets in the product database.
 
 ## Rejected alternatives
 
 ### Dedicated instance per association
 
-This gives physical isolation and simpler query scoping, but multiplies deployments, migrations, monitoring, backups, secret rotation, certificates and operational support. It remains a viable exception for a future regulated or contractually separated customer.
+This provides physical isolation and simpler query scoping, but multiplies deployments, migrations, monitoring, backups, secret rotation, certificates and operational support. Keep it as an option for a future regulated or contractually separated customer.
 
-### Shared database with manual organization filters only
+### Shared database with manual organisation filters only
 
 This is smaller initially, but one omitted filter can disclose another Organization’s personal or payment data. It does not satisfy the intended security posture.
 
 ### Self-service SaaS
 
-The proposed product is centrally managed for a small number of associations. Billing, onboarding, tenant self-provisioning, platform support roles and per-tenant subscriptions add substantial work without a current business decision to justify it.
+The proposed product is centrally managed for a small number of associations. Billing, onboarding, tenant self-provisioning, platform support roles and per-tenant subscriptions add substantial work without a current business decision to justify them.
 
 ## Consequences
 
@@ -72,7 +72,7 @@ The proposed product is centrally managed for a small number of associations. Bi
 - Payment, mail and reminder services become Organization-resolved dependencies rather than process-global providers.
 - Retention, backups, restore and deletion need Organization-aware operational procedures.
 - Cross-tenant tests become a release requirement, including direct-ID, token, search, audit and background-job cases.
-- A future requirement for physical isolation can be implemented as an operational boundary for a particular Organization rather than redefining the product model.
+- Implement a future physical-isolation requirement as an operational boundary for that Organization, rather than redefining the product model.
 
 ## Suggested order if revisited
 
@@ -84,4 +84,4 @@ The proposed product is centrally managed for a small number of associations. Bi
 6. Add managed Organization provisioning and backup/restore procedures.
 7. Migrate a second association only after isolation, recovery and provider-failure rehearsals pass.
 
-Implementation is deliberately not scheduled. This ADR records the direction to revisit without expanding current product scope.
+This ADR deliberately does not schedule implementation. It records a direction to revisit without expanding current product scope.

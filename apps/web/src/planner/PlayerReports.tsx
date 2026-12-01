@@ -79,7 +79,7 @@ export function PlayerStatisticsReport({ plan, reportPlayers, assignmentsByPlaye
 
   return <section className="player-report" aria-labelledby="player-statistics-heading">
     <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Direct opponent meetings">The direct opponent is the corresponding opposing position: GS–GK, GA–GD, WA–WD or C–C. Other opposing-team players do not count.</HelpTip></div>
-    <p>Other counts assignments outside a player's recorded choices. Direct opponents are GS–GK, GA–GD, WA–WD or C–C. Unique opponent games counts games against an opponent faced only once. Repeat-opponent games counts all games against an opponent faced more than once. Together they equal Games.</p>
+    <p>Other counts games outside a player's selected positions. Direct opponents are GS–GK, GA–GD, WA–WD or C–C. Unique opponent games counts games against opponents faced once. Repeat-opponent games counts games against opponents faced more than once. Together they equal Games.</p>
     <dl className="report-summary-strip" aria-label="Player statistics summary">
       <div><dt>Players</dt><dd>{rows.length}</dd></div>
       <div><dt>Player-games</dt><dd>{rows.reduce((total, row) => total + row.slots.length, 0)}</dd></div>
@@ -103,7 +103,7 @@ export function PlayerStatisticsReport({ plan, reportPlayers, assignmentsByPlaye
     {pageCount > 1 ? <nav className="report-pagination" aria-label="Player statistics pages"><button type="button" className="button-secondary" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous players</button><span>Page {currentPage} of {pageCount}</span><button type="button" className="button-secondary" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next players</button></nav> : null}
     <details className="repeat-opponent-report">
       <summary id="repeat-opponent-heading">Repeated opponent pairings ({opponentStats.repeatedPairs})</summary>
-      <p>Each row is a two-way direct-position pairing. Meetings is shared by both players and every meeting contributes to both players’ Repeat-opponent games.</p>
+      <p>Each row is a two-way direct-position pairing. Both players share the Meetings count, and every meeting adds to both players' Repeat-opponent games.</p>
       {repeatedPairings.length > 0 ? <div className="table-scroll" role="region" aria-label="Scrollable repeated opponent pairings" tabIndex={0}>
         <table className="repeat-opponent-table"><caption>Repeated opponent pairings</caption><thead><tr><th scope="col">Meetings</th><th scope="col">Player 1</th><th scope="col">Player 1 Number</th><th scope="col">Player 2</th><th scope="col">Player 2 Number</th></tr></thead><tbody>{repeatedPairings.map((pair) => <tr key={`${pair.playerAId}:${pair.playerBId}`}><th scope="row" data-label="Meetings" aria-label={`Meetings: ${pair.meetings}`}>{pair.meetings}</th><td data-label="Player 1" aria-label={`Player 1: ${pair.playerA.playerName}`}>{pair.playerA.playerName}</td><td data-label="Player 1 Number" aria-label={`Player 1 Number: ${pair.playerA.bibNumber ?? '—'}`}>{pair.playerA.bibNumber ?? '—'}</td><td data-label="Player 2" aria-label={`Player 2: ${pair.playerB.playerName}`}>{pair.playerB.playerName}</td><td data-label="Player 2 Number" aria-label={`Player 2 Number: ${pair.playerB.bibNumber ?? '—'}`}>{pair.playerB.bibNumber ?? '—'}</td></tr>)}</tbody></table>
       </div> : <p>No repeat opponent pairings in this plan.</p>}
@@ -141,7 +141,7 @@ export function PlayerReferenceReport({ plan, reportPlayers, assignmentsByPlayer
           const slot = assignmentsByPlayer.get(player.registrationId)?.find((assignment) => assignment.round === roundIndex + 1);
           if (!slot) return <td key={roundIndex + 1}>Not playing</td>;
           const color = colorFor(courtColors, slot.court, slot.team === 0 ? 0 : 1);
-          return <td key={roundIndex + 1}>Court {slot.court}, {slot.position}, {slot.team === 0 ? 'Team A' : 'Team B'} — {color?.name ?? 'Color not set'}</td>;
+          return <td key={roundIndex + 1}>Court {slot.court}, {slot.position}, {slot.team === 0 ? 'Team A' : 'Team B'} — {color?.name ?? 'Colour not set'}</td>;
         })}
       </tr>)}</tbody></table>
     </div>

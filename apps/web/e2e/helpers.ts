@@ -32,7 +32,7 @@ export async function signIn(page: Page, request: APIRequestContext): Promise<vo
   await page.getByRole('link', { name: 'Admin sign-in' }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
   await page.getByLabel('Email').fill(fixtures.adminEmail);
-  await page.getByRole('button', { name: /send link/i }).click();
+  await page.getByRole('button', { name: /send sign-in link/i }).click();
   await expect(page.getByRole('heading', { name: /check your email/i })).toBeVisible();
   const outbox = await request.get(`${CONTROL_ORIGIN}/__test/outbox?to=${encodeURIComponent(fixtures.adminEmail)}`).then((response) => response.json());
   const email = outbox.messages.find((message: { subject: string }) => message.subject.includes('Sign in'));
@@ -82,7 +82,7 @@ export async function submitPublicRegistration(page: Page, request: APIRequestCo
   await page.goto(verificationLink!);
   await page.getByRole('button', { name: 'Confirm email and continue' }).click();
   await expect(page.getByRole('heading', { name: 'Manage registrations' })).toBeVisible();
-  await expect(page.getByText(/Email confirmed; payment is still pending/i)).toBeVisible();
+  await expect(page.getByText(/Email confirmed. Payment is still pending/i)).toBeVisible();
 
   const checkoutResponse = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && /\/api\/parent\/registrations\/[^/]+\/checkout$/.test(new URL(candidate.url()).pathname));
   await page.getByRole('button', { name: 'Continue to Checkout' }).click();

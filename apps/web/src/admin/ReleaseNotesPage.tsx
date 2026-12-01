@@ -6,7 +6,7 @@ export function ReleaseNotesPage() {
     <article className="admin-help-page release-notes-page">
       <Link className="release-notes-back-link" to="/admin/help">Back to Admin help</Link>
       <h1>Release notes</h1>
-      <p className="release-notes-intro">Recent operator-visible changes, grouped by release and kept separate from the task guide.</p>
+      <p className="release-notes-intro">Recent changes that affect how you run trials.</p>
       <ol className="release-notes-list">
         {releaseNotes.map((release) => (
           <li key={release.date}>

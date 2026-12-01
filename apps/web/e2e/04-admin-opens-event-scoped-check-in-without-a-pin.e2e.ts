@@ -18,7 +18,7 @@ test('Admin opens event-scoped check-in without a PIN', async ({ page, request }
   await expect(page.getByRole('link', { name: 'Event operations' })).toHaveAttribute('href', `/admin/events/${h.fixtures.mainEventId}/operations`);
   await expect(page.getByRole('link', { name: 'Add day-of player' })).toHaveAttribute('href', `/admin/events/${h.fixtures.mainEventId}/day-of-registration`);
   await expect(page.getByLabel('Event PIN')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Look up by name instead' }).click();
+  await page.getByRole('link', { name: 'Find the player by name instead' }).click();
   await page.getByLabel('Player name').fill('Arielle Ashford');
   await page.getByRole('button', { name: 'Check in' }).first().click();
   await expect(page.getByRole('status')).toHaveText(/Arielle Ashford, Number 70/);

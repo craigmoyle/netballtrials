@@ -61,7 +61,7 @@ test('parent registration stays neutral, checkout return stays pending, and tick
   await h.expectAccessible(page);
   const [calendar] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('link', { name: /download calendar invite/i }).click(),
+    page.getByRole('link', { name: /download trial calendar invite/i }).click(),
   ]);
   expect(calendar.suggestedFilename()).toMatch(/^trials-.+\.ics$/);
   expect(authCalls).toEqual([]);

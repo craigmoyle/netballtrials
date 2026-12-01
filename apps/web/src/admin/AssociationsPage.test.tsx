@@ -42,6 +42,6 @@ describe('AssociationsPage', () => {
     await waitFor(() => expect(updateAssociation).toHaveBeenCalledWith('mena', {
       primaryContactName: 'Taylor Contact', primaryContactEmail: 'taylor@example.test',
     }));
-    expect(await screen.findByText(/Primary contact saved for MENA/)).toBeInTheDocument();
+    expect(await screen.findByText(/MENA primary contact saved/)).toBeInTheDocument();
   });
 });

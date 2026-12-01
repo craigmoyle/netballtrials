@@ -28,12 +28,12 @@ function checkoutClosed(registration: ParentRegistrationDTO): boolean {
 }
 
 function registrationStatus(registration: ParentRegistrationDTO): string {
-  if (registration.status === 'PAID') return 'Complete — payment confirmed.';
-  if (registration.status === 'WITHDRAWN') return 'Withdrawn. No automatic refund was issued; contact the club about the payment.';
+  if (registration.status === 'PAID') return 'Complete. Payment confirmed.';
+  if (registration.status === 'WITHDRAWN') return 'Withdrawn. No automatic refund was issued. Contact the club about the payment.';
   if (registration.status === 'DUPLICATE') return 'Duplicate registration. The retained registration is the active record.';
-  if (registration.status === 'FAILED') return 'Payment failed. This registration is not complete.';
-  if (registration.status === 'EXPIRED' || checkoutClosed(registration)) return 'Checkout expired. This registration is not complete.';
-  return 'Email confirmed; payment is still pending. This registration is not complete.';
+  if (registration.status === 'FAILED') return 'Payment failed. This registration isn’t complete.';
+  if (registration.status === 'EXPIRED' || checkoutClosed(registration)) return 'Checkout expired. This registration isn’t complete.';
+  return 'Email confirmed. Payment is still pending, so registration isn’t complete.';
 }
 
 export function ParentAccessPage({ client }: { client: Client }) {
@@ -84,7 +84,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       .catch((reason: { status?: number }) => {
         if (!active) return;
         setMode('request');
-        if (reason.status !== 401) setError('Could not load registrations. Check your connection and try again.');
+        if (reason.status !== 401) setError('We couldn’t load your registrations. Check your connection, then try again.');
       });
     return () => { active = false; };
   }, [client, location.hash, location.pathname, navigate, pendingLink]);
@@ -97,7 +97,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       await client.requestParentAccessLink(email.trim());
       setMode('sent');
     } catch {
-      setError('Could not request a sign-in link. Check your connection and try again.');
+      setError('We couldn’t request a sign-in link. Check your connection, then try again.');
     } finally {
       setBusy(false);
     }
@@ -112,7 +112,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       else {
         const verified = await client.verifyParentAccessToken(token);
         if (verified?.checkout_status === 'failed') {
-          setNotice('You are signed in, but Checkout could not be prepared. Your registration is incomplete and the club has been notified.');
+          setNotice('You’re signed in, but we couldn’t prepare Checkout. Your registration is incomplete, and the club has been notified.');
         }
       }
       setPendingLink(null);
@@ -120,10 +120,10 @@ export function ParentAccessPage({ client }: { client: Client }) {
     } catch (reason) {
       const code = (reason as { message?: string }).message;
       setError(emailChange && code === 'email_change_busy'
-        ? 'A message is still being sent to your current address. Wait a few minutes, then confirm this change again.'
+        ? 'A message is still being sent to your current address. Wait a few minutes, then confirm the change again.'
         : emailChange && code === 'email_change_unavailable'
-          ? 'The new email could not be used for these registrations. Your current email is unchanged; contact the club or request another email-change link.'
-          : 'This link is invalid, expired or already used. Request a fresh link and try again.');
+          ? 'We couldn’t use the new email for these registrations. Your current email is unchanged. Contact the club or request another email-change link.'
+          : 'This link is invalid, expired or already used. Request a fresh link, then try again.');
     } finally {
       setBusy(false);
     }
@@ -147,31 +147,31 @@ export function ParentAccessPage({ client }: { client: Client }) {
       const status = (reason as { status?: number }).status;
       const code = (reason as { message?: string }).message;
       setError(status === 409 && code === 'already_registered'
-        ? 'These player details match another registration in this event. Contact the club if they need correction.'
+        ? 'These player details match another registration in this event. Contact the club if they need correcting.'
         : status === 400 && code === 'validation_failed'
-          ? 'Position choices must be distinct, and a third choice requires a second choice. Your entries are still here.'
+          ? 'Choose a different position for each rank. A third choice also needs a second choice. Your entries are still here.'
           : status === 409
-            ? 'Registration editing has closed. Contact the club if a correction is needed.'
-            : 'Could not save these changes. Your entries are still here; try again.');
+            ? 'Registration editing has closed. Contact the club if you need to make a correction.'
+            : 'We couldn’t save these changes. Your entries are still here. Try again.');
     } finally {
       setBusyRegistration(null);
     }
   }
 
   async function withdraw(registration: ParentRegistrationDTO) {
-    if (!window.confirm(`Withdraw ${registration.playerName} from ${registration.event.name}? No automatic refund will be issued; contact the club about the payment.`)) return;
+    if (!window.confirm(`Withdraw ${registration.playerName} from ${registration.event.name}? No automatic refund will be issued. Contact the club about the payment.`)) return;
     setBusyRegistration(registration.id);
     setError(null);
     setNotice(null);
     try {
       const updated = await client.withdrawParentRegistration(registration.id);
       setRegistrations((current) => current.map((item) => item.id === registration.id ? updated : item));
-      setNotice('Registration withdrawn. No automatic refund was issued; contact the club about the payment.');
+      setNotice('Registration withdrawn. No automatic refund was issued. Contact the club about the payment.');
     } catch (reason) {
       const code = (reason as { message?: string }).message;
       setError(code === 'checkout_in_progress'
         ? 'Checkout is open or being processed. Finish it or wait for it to expire before withdrawing.'
-        : 'Could not withdraw this registration. It may have been closed; try again or contact the club.');
+        : 'We couldn’t withdraw this registration. It may have been closed. Try again or contact the club.');
     } finally {
       setBusyRegistration(null);
     }
@@ -185,7 +185,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       if ('simulationToken' in result) setSimulation({ registrationId: registration.id, token: result.simulationToken });
       else window.location.assign(result.checkoutUrl);
     } catch {
-      setError('Could not start Checkout. Your registration is not complete; try again or contact the club.');
+      setError('We couldn’t start Checkout. Your registration isn’t complete. Try again or contact the club.');
     } finally {
       setBusyRegistration(null);
     }
@@ -202,7 +202,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       setNotice('Payment confirmed. Registration complete.');
       await loadRegistrations();
     } catch {
-      setError('The test payment could not be completed. No payment was taken; retry or contact the club.');
+      setError('The test payment couldn’t be completed. No payment was taken. Try again or contact the club.');
     } finally {
       setBusy(false);
     }
@@ -226,7 +226,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       const status = (reason as { status?: number }).status;
       setError(status === 429
         ? 'Too many email-change requests. Wait a little while, then try again.'
-        : 'We could not send the confirmation link. Your current email is unchanged; try again later.');
+        : 'We couldn’t send the confirmation link. Your current email is unchanged. Try again later.');
     } finally {
       setBusy(false);
     }
@@ -239,11 +239,11 @@ export function ParentAccessPage({ client }: { client: Client }) {
       setMode('request');
       setNotice('You have signed out.');
     } catch {
-      setError('Could not confirm sign-out. Refresh the page or try again.');
+      setError('We couldn’t confirm that you’re signed out. Refresh the page or try again.');
     }
   }
 
-  if (mode === 'checking') return <p role="status">Checking registration access...</p>;
+  if (mode === 'checking') return <p role="status">Checking registration access…</p>;
 
   if (mode === 'confirm') {
     return (
@@ -253,12 +253,12 @@ export function ParentAccessPage({ client }: { client: Client }) {
         <p>{emailChange
           ? 'Confirm the new address to update it across registrations linked to your current email. Open this link in the browser where you requested the change.'
           : signInLink
-            ? 'Continue to registrations linked to this email address.'
+            ? 'Continue to the registrations linked to this email address.'
             : registrationEmailChange
-              ? 'The club has updated an unconfirmed address. Confirm this new address to continue managing the registration.'
+              ? 'The club updated an unconfirmed address. Confirm the new address to continue managing the registration.'
               : 'Confirm that you control this email address to manage the registrations linked to it.'}</p>
         {error ? <p role="alert">{error} <Link to="/manage-registration">Request a fresh link</Link></p> : null}
-        <button type="button" disabled={busy} onClick={() => void confirmLink()}>{busy ? 'Confirming...' : emailChange ? 'Confirm email change' : signInLink ? 'Sign in and continue' : 'Confirm email and continue'}</button>
+        <button type="button" disabled={busy} onClick={() => void confirmLink()}>{busy ? 'Confirming…' : emailChange ? 'Confirm email change' : signInLink ? 'Sign in and continue' : 'Confirm email and continue'}</button>
       </section>
     );
   }
@@ -269,17 +269,17 @@ export function ParentAccessPage({ client }: { client: Client }) {
         <h1>Manage registrations</h1>
         {mode === 'sent' ? (
           <>
-            <p role="status">If this email matches a registration, a secure link will arrive shortly. Check the inbox and junk folder.</p>
+            <p role="status">If this email matches a registration, a secure link will arrive shortly. Check your inbox and junk folder.</p>
             <button type="button" className="button-secondary" onClick={() => setMode('request')}>Use another email</button>
           </>
         ) : (
           <>
-            <p>Request a password-free sign-in link at the email address used for registration.</p>
-            <p>Can’t access that inbox or entered the address incorrectly? <a href="https://chisholmnetball.com/">Contact the club</a> for help.</p>
+            <p>Request a password-free sign-in link at the email address used to register.</p>
+            <p>Can’t access that inbox, or entered the wrong address? <a href="https://chisholmnetball.com/">Contact the club</a> for help.</p>
             {error ? <p role="alert">{error}</p> : null}
             <form onSubmit={(event) => void requestLink(event)}>
               <p><label htmlFor="parent-access-email">Parent or guardian email</label><input id="parent-access-email" type="email" autoComplete="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} /></p>
-              <button type="submit" disabled={busy || !email.trim()}>{busy ? 'Sending...' : 'Email me a sign-in link'}</button>
+              <button type="submit" disabled={busy || !email.trim()}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
             </form>
           </>
         )}
@@ -300,7 +300,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       {notice ? <p role="status">{notice}</p> : null}
       <section aria-labelledby="parent-email-change-heading">
         <h2 id="parent-email-change-heading">Parent or guardian email</h2>
-        <p>Changing this address updates every registration linked to the current address after you confirm the new one.</p>
+        <p>Changing this address updates every registration linked to the current one after you confirm the new address.</p>
         <form onSubmit={(event) => void changeEmail(event)}>
           <p><label htmlFor="parent-new-email">New email address</label><input id="parent-new-email" type="email" autoComplete="email" required maxLength={320} value={newEmail} onChange={(event) => setNewEmail(event.target.value)} /></p>
           <button type="submit" className="button-secondary" disabled={busy || !newEmail.trim()}>Send confirmation link</button>
@@ -319,8 +319,8 @@ export function ParentAccessPage({ client }: { client: Client }) {
             <p role="status">{registrationStatus(registration)}</p>
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}
             {registration.canContinueCheckout ? <p><button type="button" disabled={busyRegistration === registration.id} onClick={() => void continueCheckout(registration)}>Continue to Checkout</button></p> : null}
-            {checkoutNeedsRestart && registration.event.status === 'OPEN'
-              ? <p><Link to={`/register/${encodeURIComponent(registration.event.id)}`}>Start a new registration</Link></p>
+            {checkoutNeedsRestart && registration.event.status === 'OPEN' && !registration.canContinueCheckout
+              ? <p>Contact the club to recover Checkout for this registration.</p>
               : null}
             {registration.canEdit ? (
               <form onSubmit={(event) => void saveRegistration(registration.id, event)}>
@@ -344,9 +344,9 @@ export function ParentAccessPage({ client }: { client: Client }) {
                 <button type="submit" disabled={busyRegistration === registration.id}>Save changes</button>
               </form>
             ) : editingClosed
-              ? <p>Editing is closed. Contact the club if a correction is needed.</p>
+              ? <p>Editing has closed. Contact the club if you need to make a correction.</p>
               : registration.status === 'WITHDRAWN' ? null
-                : <p>This registration is inactive. Start a new registration if the trial is still open.</p>}
+                : <p>This registration is inactive. Contact the club if it should still be active.</p>}
             {registration.canWithdraw ? <button type="button" className="button-secondary" disabled={busyRegistration === registration.id} onClick={() => void withdraw(registration)}>Withdraw registration</button> : null}
             <p>Fee: {formatFee(registration.amountCents, registration.currency)} · Association: {registration.memberAssociation}</p>
           </section>
@@ -355,8 +355,8 @@ export function ParentAccessPage({ client }: { client: Client }) {
       {simulation ? (
         <section className="message-confirmation" aria-labelledby="test-payment-heading">
           <h2 id="test-payment-heading">Test payment simulation</h2>
-          <p>No real payment will be taken. Do not enter card details.</p>
-          <button type="button" disabled={busy} onClick={() => void simulatePayment()}>{busy ? 'Simulating payment...' : 'Simulate successful payment'}</button>
+          <p>No real payment will be taken. Don’t enter card details.</p>
+          <button type="button" disabled={busy} onClick={() => void simulatePayment()}>{busy ? 'Simulating payment…' : 'Simulate successful payment'}</button>
         </section>
       ) : null}
     </section>

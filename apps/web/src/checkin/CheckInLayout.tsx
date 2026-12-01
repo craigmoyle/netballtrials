@@ -58,8 +58,8 @@ export function CheckInLayout({ client }: { client: Client }) {
         <div className="checkin-context">
           <p className="checkin-session-label">{summary?.adminSession ? 'Admin check-in' : 'Volunteer check-in'}</p>
           <h1>{summary ? summary.eventName : 'Check-in'}</h1>
-          {summary ? <p className="checkin-summary">{summary.checkedIn} of {summary.registered} arrived</p> : null}
-          {lastUpdated ? <p className="checkin-updated" aria-live="polite">{refreshing ? 'Refreshing arrival count…' : refreshError ? `Count may be stale. Last updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}{refreshError ? ' ' : ''}{refreshError ? <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button> : null}</p> : refreshError ? <p className="checkin-updated" role="alert">Arrival count unavailable. <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button></p> : null}
+          {summary ? <p className="checkin-summary">{summary.checkedIn} of {summary.registered} checked in</p> : null}
+          {lastUpdated ? <p className="checkin-updated" aria-live="polite">{refreshing ? 'Refreshing check-in count…' : refreshError ? `Count may be out of date. Last updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}{refreshError ? ' ' : ''}{refreshError ? <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button> : null}</p> : refreshError ? <p className="checkin-updated" role="alert">Check-in count unavailable. <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button></p> : null}
         </div>
         <nav className="app-nav" aria-label="Check-in">
           {summary?.adminSession ? <Link to={`/admin/events/${summary.eventId}/operations`}>Event operations</Link> : null}

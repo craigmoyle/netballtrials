@@ -159,7 +159,7 @@ function editRoundOne() {
 function makeMove(playerId = 'player-0', target = '1:1:GA:0') {
   editRoundOne();
   fireEvent.change(screen.getByLabelText('Player to move'), { target: { value: playerId } });
-  fireEvent.change(screen.getByLabelText('Destination slot'), { target: { value: target } });
+  fireEvent.change(screen.getByLabelText('Destination position'), { target: { value: target } });
   fireEvent.click(screen.getByRole('button', { name: 'Move or substitute' }));
 }
 
@@ -306,7 +306,7 @@ describe('FullGameListPage', () => {
     expect(screen.getAllByText('Black').length).toBeGreaterThan(0);
     expect(within(firstTeam).getByText('Player 1')).toBeInTheDocument();
     expect(within(firstTeam).getByText('1')).toBeInTheDocument();
-    expect(screen.getAllByLabelText('White bib color swatch')[0]).toHaveStyle({ backgroundColor: '#FFFFFF' });
+    expect(screen.getAllByLabelText('White bib colour swatch')[0]).toHaveStyle({ backgroundColor: '#FFFFFF' });
   });
 
   it('filters team view by round and preserves All rounds', async () => {
@@ -379,7 +379,7 @@ describe('FullGameListPage', () => {
     makeMove();
 
     expect(screen.getByRole('button', { name: 'Revision history' })).toBeDisabled();
-    expect(screen.getByText(/save or cancel your round changes before viewing revision history/i)).toBeInTheDocument();
+    expect(screen.getByText(/save or cancel the round changes before opening revision history/i)).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Round 1, Court 1, Team A' })).getByText('Player 3')).toBeInTheDocument();
   });
 
@@ -425,7 +425,7 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));
     expect(screen.getByLabelText('Remove future assignments from round')).toHaveValue('2');
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 2 onward'));
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild fixtures from round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
 
     await waitFor(() => expect(client.regeneratePlan).toHaveBeenCalledWith('event-1', 2, currentPlan.id, ['player-0']));
     expect(await screen.findByText('Draft revision 3 is ready for review.')).toBeInTheDocument();
@@ -452,16 +452,16 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 2 onward'));
     fireEvent.click(screen.getByRole('button', { name: 'Manual replacements' }));
     fireEvent.change(screen.getByLabelText('Replacement for round 2, court 2, Team A, GS'), { target: { value: 'late-player' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save manual suffix' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save future-round replacements' }));
 
     expect(await screen.findByText('Review the suffix positions.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save suffix anyway' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save future rounds anyway' })).toBeInTheDocument();
     const firstInput = client.saveManualSuffix.mock.calls[0][1] as { sourcePlanId: string; fromRound: number; removedRegistrationIds: string[]; overrideWarnings: boolean; slots: Array<{ round: number; court: number; position: string; team: number; registrationId: string }> };
     expect(firstInput).toMatchObject({ sourcePlanId: 'plan-1', fromRound: 2, removedRegistrationIds: ['player-0'], overrideWarnings: false });
     expect(firstInput.slots).toHaveLength(28);
     expect(firstInput.slots.some((slot) => slot.round === 2 && slot.registrationId === 'player-0')).toBe(false);
     expect(firstInput.slots).toContainEqual(expect.objectContaining({ round: 2, registrationId: 'late-player' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save suffix anyway' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save future rounds anyway' }));
     await waitFor(() => expect(client.saveManualSuffix).toHaveBeenCalledTimes(2));
     expect((client.saveManualSuffix.mock.calls[1][1] as { overrideWarnings: boolean }).overrideWarnings).toBe(true);
   });
@@ -654,7 +654,7 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
     fireEvent.click(screen.getByText('Use player and destination menus instead'));
     fireEvent.change(screen.getByLabelText('Player to move'), { target: { value: 'player-0' } });
-    fireEvent.change(screen.getByLabelText('Destination slot'), { target: { value: 'not-playing' } });
+    fireEvent.change(screen.getByLabelText('Destination position'), { target: { value: 'not-playing' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move or substitute' }));
     expect(screen.getByRole('row', { name: /GS.*replacement needed/i })).toHaveAttribute('data-change-state', 'vacated');
   });
@@ -714,7 +714,7 @@ describe('FullGameListPage', () => {
     expect(await screen.findByText(/another Admin published a newer revision/i)).toBeInTheDocument();
     expect(within(screen.getByRole('table', { name: 'Round 1, Court 1, Team A' })).getByText('Player 3')).toBeInTheDocument();
     expect(screen.getByLabelText('Player to move')).toBeDisabled();
-    expect(screen.getByLabelText('Destination slot')).toBeDisabled();
+    expect(screen.getByLabelText('Destination position')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel changes' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/local changes are not saved/i);
     expect(screen.getByRole('button', { name: 'Edit round 1' })).toBeDisabled();
@@ -730,7 +730,7 @@ describe('FullGameListPage', () => {
     openRosterChanges();
     fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));    expect(screen.getByLabelText('Remove future assignments from round')).toHaveValue('2');
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 2 onward'));
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild fixtures from round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
 
     await waitFor(() => expect(client.regeneratePlan).toHaveBeenCalledWith('event-1', 2, currentPlan.id, ['player-0']));
     expect(await screen.findByText('Draft revision 3 is ready for review.')).toBeInTheDocument();
@@ -744,12 +744,12 @@ describe('FullGameListPage', () => {
     openRosterChanges();
     fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 1 onward'));
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild fixtures from round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/newer revision/i);
     expect(client.regeneratePlan).toHaveBeenCalledWith('event-1', 1, plan.id, ['player-0']);
     expect(client.regeneratePlan).toHaveBeenCalledTimes(1);
     expect(client.getPublishedPlan).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Rebuild fixtures from round' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Rebuild future rounds' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeInTheDocument();
   });
 
@@ -764,15 +764,15 @@ describe('FullGameListPage', () => {
     openRosterChanges();
     fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 1 onward'));
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild fixtures from round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByText('Active revision 2')).toBeInTheDocument();
     expect(screen.getByLabelText('Remove Player 1 from round 1 onward')).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Rebuild fixtures from round' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Rebuild future rounds' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Manual replacements' })).toBeDisabled();
     expect(client.getPublishedPlan).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild fixtures from round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
     expect(client.regeneratePlan).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeVisible();
     fireEvent.change(screen.getByLabelText('Remove future assignments from round'), { target: { value: '2' } });
@@ -799,12 +799,12 @@ describe('FullGameListPage', () => {
     openRosterChanges();
     fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 1 onward'));
-    fireEvent.click(screen.getByRole('button', { name: 'Rebuild fixtures from round' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No complete suffix could be found.');
     expect(screen.getByLabelText('Remove Player 1 from round 1 onward')).toBeChecked();
     expect(screen.getByText('Active revision 2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Rebuild fixtures from round' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Rebuild future rounds' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Discard local changes and refresh' })).not.toBeInTheDocument();
   });
 
@@ -817,7 +817,7 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Manual replacements' }));
 
     expect(screen.getByText('No paid and checked-in player is available for round 2.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save manual suffix' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save future-round replacements' })).toBeDisabled();
   });
 
   it('saves a complete manually replaced suffix and requires warning confirmation', async () => {
@@ -838,16 +838,16 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));    fireEvent.click(screen.getByLabelText('Remove Player 1 from round 2 onward'));
     fireEvent.click(screen.getByRole('button', { name: 'Manual replacements' }));
     fireEvent.change(screen.getByLabelText('Replacement for round 2, court 2, Team A, GS'), { target: { value: 'late-player' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save manual suffix' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save future-round replacements' }));
 
     expect(await screen.findByText('Review the suffix positions.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save suffix anyway' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save future rounds anyway' })).toBeInTheDocument();
     const firstInput = client.saveManualSuffix.mock.calls[0][1] as { sourcePlanId: string; fromRound: number; removedRegistrationIds: string[]; overrideWarnings: boolean; slots: Array<{ round: number; registrationId: string }> };
     expect(firstInput).toMatchObject({ sourcePlanId: 'plan-1', fromRound: 2, removedRegistrationIds: ['player-0'], overrideWarnings: false });
     expect(firstInput.slots).toHaveLength(28);
     expect(firstInput.slots.some((slot) => slot.round === 2 && slot.registrationId === 'player-0')).toBe(false);
     expect(firstInput.slots).toContainEqual(expect.objectContaining({ round: 2, registrationId: 'late-player' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save suffix anyway' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save future rounds anyway' }));
     await waitFor(() => expect(client.saveManualSuffix).toHaveBeenCalledTimes(2));
     expect((client.saveManualSuffix.mock.calls[1][1] as { overrideWarnings: boolean }).overrideWarnings).toBe(true);
   });
@@ -875,7 +875,7 @@ describe('FullGameListPage', () => {
     expect(within(table).getByRole('columnheader', { name: 'Repeat-opponent games' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View repeated opponent pairings' })).toHaveAttribute('href', '#repeat-opponent-heading');
     expect(within(table).getByRole('columnheader', { name: 'Court 1' })).toBeInTheDocument();
-    expect(screen.getByText(/Repeat-opponent games counts all games against an opponent faced more than once/i)).toBeInTheDocument();
+    expect(screen.getByText(/Repeat-opponent games counts games against opponents faced more than once/i)).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: 'Position 1' })).toBeInTheDocument();
     expect(within(row('Player Two')).getByRole('rowheader')).toHaveTextContent(/Player Two.*\(GA, GS\)/);
     expect(screen.getByText('No repeat opponent pairings in this plan.')).toBeInTheDocument();

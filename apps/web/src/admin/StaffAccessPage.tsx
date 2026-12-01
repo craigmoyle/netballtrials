@@ -36,7 +36,7 @@ export function StaffAccessPage({ client }: { client: Client }) {
     try {
       await client.inviteStaff(email.trim());
       setEmail('');
-      setMessage('Invitation sent. They can request their own sign-in links from Admin sign-in whenever they need one.');
+      setMessage('Invitation sent.');
       await loadAdmins();
     } catch (reason) {
       setError(reason instanceof ApiError && reason.message === 'admin_limit_reached'
@@ -66,7 +66,7 @@ export function StaffAccessPage({ client }: { client: Client }) {
   return (
     <section className="site-settings-section staff-access-section" aria-labelledby="staff-access-heading">
       <h2 id="staff-access-heading">Admin access</h2>
-      <p>Inviting a committee member creates their Admin account and sends a sign-in link. They can request new links themselves from Admin sign-in whenever they need one.</p>
+      <p>Invite a committee member once. This creates their Admin account and sends a sign-in link. They can request new links from Admin sign-in when needed.</p>
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {maxAdmins !== null ? <p role="note">{admins.length} of {maxAdmins} Admin accounts in use.</p> : null}
@@ -86,7 +86,7 @@ export function StaffAccessPage({ client }: { client: Client }) {
             </>
           )}
           {error === 'Could not load the Admin list. Try again.' ? <button type="button" className="button-secondary" onClick={() => void loadAdmins()}>Retry</button> : null}
-          {maxAdmins !== null && admins.length >= maxAdmins ? <p>Remove an Admin before inviting another.</p> : (
+          {maxAdmins !== null && admins.length >= maxAdmins ? <p>Remove an Admin to free a place.</p> : (
             <form onSubmit={(event) => void invite(event)}>
               <p>
                 <label htmlFor="staff-email">Committee member email</label>

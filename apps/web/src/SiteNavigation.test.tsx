@@ -24,13 +24,13 @@ describe('site navigation', () => {
     render(<MemoryRouter><PublicAccessNav /></MemoryRouter>);
     const nav = screen.getByRole('navigation', { name: 'Parent, staff and volunteer access' });
 
-    const parentGroup = within(nav).getByRole('group', { name: 'Parents, guardians and players' });
+    const parentGroup = within(nav).getByRole('group', { name: 'Parents and guardians' });
     const staffGroup = within(nav).getByRole('group', { name: 'Staff and volunteers' });
-    expect(within(parentGroup).getByText('Parents, guardians and players')).toBeInTheDocument();
-    expect(within(parentGroup).getByRole('link', { name: 'Manage Registrations' })).toHaveAttribute('href', '/manage-registration');
+    expect(within(parentGroup).getByText('Parents and guardians')).toBeInTheDocument();
+    expect(within(parentGroup).getByRole('link', { name: 'Manage registrations' })).toHaveAttribute('href', '/manage-registration');
     expect(within(staffGroup).getByText('Staff & volunteers')).toBeInTheDocument();
     expect(within(staffGroup).getByRole('link', { name: 'Admin sign-in' })).toHaveAttribute('href', '/admin');
-    expect(within(staffGroup).getByRole('link', { name: 'Check-in login' })).toHaveAttribute('href', '/check-in');
+    expect(within(staffGroup).getByRole('link', { name: 'Volunteer check-in' })).toHaveAttribute('href', '/check-in');
     expect(within(nav).getAllByRole('link')).toHaveLength(3);
   });
 });

@@ -8,11 +8,11 @@ web
 
 ## Stack
 
-React, TypeScript and Vite for the web app; Fastify and TypeScript for the API; PostgreSQL with Prisma for persistence. Chosen by the user to match the sibling `netball-scoring` project. The operating entity is Chisholm Netball Region Inc (ABN 41 649 079 458).
+The web app uses React, TypeScript and Vite. The API uses Fastify and TypeScript, with PostgreSQL and Prisma for persistence. The user chose this stack to match the sibling `netball-scoring` project. The operating entity is Chisholm Netball Region Inc (ABN 41 649 079 458).
 
-Hosted TEST runs at `https://trials-test.statsball.net` with its own `_test` database. The production destination is `https://trials.chisholmnetball.com` on the current VPS. TEST is expected to remain for the short-term stabilisation period, then be retired after a completed production trial and an explicit committee/operator decision that the system is settled. Local and CI fake integrations remain useful after hosted TEST is retired.
+Hosted TEST runs at `https://trials-test.statsball.net` with its own `_test` database. The production destination is `https://trials.chisholmnetball.com` on the current VPS. TEST is expected to remain through the short-term stabilisation period, then retire after a completed production trial and an explicit committee/operator decision that the system is settled. Local and CI fake integrations remain useful after hosted TEST is retired.
 
-Email uses the Gmail API with OAuth. TEST uses the approved test mailbox; production uses `chisholmnetball@gmail.com` as sender and reply-to. TEST always displays a clear TEST indication and uses Stripe test credentials. Production and TEST data, sessions, payment references and tickets must never be copied between environments. At production cutover, carry configuration and an explicitly reviewed Admin roster only, not TEST registrations or operational history.
+Email uses the Gmail API with OAuth. TEST uses the approved test mailbox; production uses `chisholmnetball@gmail.com` as sender and reply-to. TEST always shows a clear TEST indication and uses Stripe test credentials. Never copy production and TEST data, sessions, payment references or tickets between environments. At production cutover, carry only configuration and an explicitly reviewed Admin roster. Do not carry TEST registrations or operational history.
 
 ## Users
 
@@ -31,7 +31,7 @@ Success is a trial that runs on time, with every court full at 14 players where 
 
 The club controls how rounds are built. Players choose up to three ranked positions, the committee sets minimum games for each rank, every active player should be seen on every court, and the application explains any unsatisfied requirement instead of relaxing it silently.
 
-This specificity is the product's advantage over a generic trials platform: one club's selection policy, roles, communications, timing, payment rules and paper selector workflow are implemented as a coherent operating system.
+This specificity is the product's advantage over a generic trials platform. It brings one club's selection policy, roles, communications, timing, payment rules and paper selector workflow into one Chisholm-specific workflow.
 
 ## Operating Context
 
@@ -49,7 +49,7 @@ This specificity is the product's advantage over a generic trials platform: one 
 
 - Hosted TEST and production are isolated by domain, database, credentials and mailbox/provider mode.
 - Production uses `trials.chisholmnetball.com`; TEST remains at `trials-test.statsball.net` only while hosted TEST is required.
-- TEST data is never production data and may not be copied to production except for reviewed configuration: association setup, bib colors, templates, current event-independent settings and explicitly confirmed Admins.
+- TEST data is never production data and may not be copied to production except for reviewed configuration: association setup, bib colours, templates, current event-independent settings and explicitly confirmed Admins.
 - Production Admins are reviewed individually and use fresh one-time sign-in links. TEST Admin membership alone does not grant production access.
 - Production promotion does not require extra approval gates or multiple organisation roles. It remains an operator-controlled, reviewed-commit deployment with validated rollback steps.
 - Emergency recovery restores the mailbox, Admin account or infrastructure through provider/committee controls. The application must not contain a shared password, hidden backdoor, bypass link or production reset function.
@@ -60,7 +60,7 @@ This specificity is the product's advantage over a generic trials platform: one 
 
 Each event starts as `DRAFT`. Opening an event is a deliberate Admin action. A current-year event clone must not inherit OPEN/CLOSED state, dates, registrations, plans, check-in data, sent messages, PINs or payment sessions.
 
-Every event has a required `registrationClosesAt` in Australia/Melbourne time. The Admin confirms it before opening registration; the suggested default is 24 hours before `startTime`. The deadline is never allowed after `startTime`.
+Every event requires `registrationClosesAt` in Australia/Melbourne time. The Admin confirms it before opening registration. The suggested default is 24 hours before `startTime`, and the deadline cannot be after `startTime`.
 
 When `registrationClosesAt` arrives, public registration closes automatically. An existing accepted registration continues through verification and payment within its own valid deadlines. Closure blocks only new public submissions.
 
@@ -71,7 +71,7 @@ The following states remain conceptually separate even if the UI presents them t
 - Check-in: open or closed by an event-day Admin action.
 - Plan state: draft, published, and frozen through a completed round.
 
-An Admin may move the deadline earlier or later while preserving the `<= startTime` rule. If registration has closed and the Admin wants to accept more public applications, the Admin must set a future deadline and explicitly confirm reopening. On event day, use the Admin late-add workflow rather than reopening public registration.
+An Admin may move the deadline earlier or later, provided it remains `<= startTime`. If registration has closed and the Admin wants more public applications, they must set a future deadline and explicitly confirm reopening. On event day, use the Admin late-add workflow instead of reopening public registration.
 
 The public event list shows no DRAFT event. OPEN events accept registration while their deadline permits. CLOSED events can show their public details and policy without allowing a new public registration.
 
@@ -85,7 +85,7 @@ Eligibility is strict and absolute:
 - The parent-facing error says why the player is ineligible, including the competition year and applicable age range.
 - Admin-assisted entry follows the same rule.
 - Admins may not override age eligibility. A different policy requires correcting the event configuration and, where necessary, closing the event and handling any affected payment through the explicit payment-review path.
-- An event's effective policy snapshot and eligibility rules remain stable for its existing registrations. A policy change is not applied silently to an open historical event.
+- An event's effective policy snapshot and eligibility rules stay stable for its existing registrations. Do not silently apply a policy change to an open historical event.
 
 A submission without valid, complete identity details is rejected. The Admin may not create an estimated DOB or placeholder player identity.
 
@@ -97,7 +97,7 @@ A registration is complete only after:
 2. The guardian email is verified.
 3. Stripe confirms the expected payment amount and currency.
 
-Email verification proves control of the inbox, not guardianship. The separate authority confirmation remains required. A second address never gains access automatically because it appears to belong to another guardian; disputes are handled by an Admin and recorded.
+Email verification proves control of the inbox, not guardianship, so the separate authority confirmation remains required. Never grant a second address access just because it appears to belong to another guardian. An Admin handles and records disputes.
 
 Use one explicit registration lifecycle. The principal states and transitions are:
 
@@ -121,19 +121,19 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 - Parents may update permitted contact/player details, position choices and pending Checkout before closure/roster lock, and may withdraw with a clear no-refund warning.
 - DOB and association corrections remain Admin-reviewed because they can affect identity, eligibility and planning.
 - Payment status is never parent-editable.
-- Email changes require verification at the new address, update linked registrations together, notify the old address, invalidate unsuitable old links, preserve reviewable audit history and rebind pending Checkout/confirmation work where safe.
+- Email changes require verification at the new address. They update linked registrations together, notify the old address, invalidate unsuitable old links, preserve reviewable audit history and safely rebind pending Checkout or confirmation work.
 - Logout affects only that session. Admin removal or a security response may revoke all relevant sessions.
 
 ### Payments
 
 - Card data is never stored; Stripe handles it.
 - Stripe is the payment source of truth. No Admin workflow marks a registration paid without confirmed Stripe evidence.
-- A registration is complete only when expected Stripe amount and currency are confirmed. A mismatch creates a payment review item for manual resolution/refund handling.
+- A registration is complete only after Stripe confirms the expected amount and currency. A mismatch creates a payment review item for manual resolution or refund handling.
 - There are no automatic refunds. Removing or withdrawing a paid player does not call Stripe and does not promise a refund; the confirmation copy tells the guardian to contact the club about the payment.
 - After a valid email verification, the application automatically creates or reuses Stripe Checkout and durably sends the secure continuation link. It must not send a known-expired or unusable Checkout link.
 - Repeated Checkout links remain governed by the normal hold and expiry rules. A new Checkout may be created after a prior session is confirmed expired, without reopening public registration.
 - An ambiguous Stripe outcome blocks a second payment attempt until the Admin checks the provider outcome.
-- If valid Checkout cannot be created at the one-hour reminder, send the parent and `chisholmnetball@gmail.com` a clear warning that payment has not been received and the registration is incomplete; provide no dead link and tell both parties to contact the committee immediately.
+- If valid Checkout cannot be created at the one-hour reminder, send the parent and the configured Admin mailbox (`chisholmnetball@gmail.com` in production) a clear warning that payment has not been received and the registration is incomplete; provide no dead link and tell both parties to contact the committee immediately.
 
 ### Admin late additions and removals
 
@@ -146,7 +146,7 @@ Late additions are Admin-only and do not reopen public registration. The Admin t
 5. Receive confirmed Stripe payment.
 6. Admin checks the player in, assigns the next Number and makes them planner-eligible.
 
-A pending day-of addition stays in an Admin queue showing whether email verification or payment is missing. It cannot be checked in or added to a plan. For a verified email, the Admin may show a secure same-origin Checkout QR/link on screen after the email is sent, but must never display card data or bypass verification.
+A pending day-of addition stays in an Admin queue that shows whether email verification or payment is missing. It cannot be checked in or added to a plan. After the email is sent and the address is verified, the Admin may show a secure same-origin Checkout QR or link on screen. They must never display card data or bypass verification.
 
 A paid late arrival may be checked in through the Admin workflow even after normal check-in is closed. Public registration and volunteer PIN access remain closed.
 
@@ -170,13 +170,13 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Players enter up to three distinct ranked position choices; the third is optional.
 - Extra-position opt-in is explicit and assignments outside chosen positions are labelled.
 - Every active player should be seen on every court. The planner enforces minimum games for each chosen rank, balances extra-position appearances and varies opponents where feasible.
-- Do not silently relax a constraint. Return the exact shortage, surplus, missing court/position or time-window problem and ask the Admin to adjust settings or accept only an explicit warning where the policy allows.
+- Never silently relax a constraint. Return the exact shortage, surplus, missing court or position, or time-window problem. Ask the Admin to adjust settings, or accept an explicit warning only where policy allows it.
 - Completed rounds are frozen. Manual changes apply only to unfrozen rounds. An Admin may complete/freeze the next round, and regenerate future rounds after a late arrival or early leaver.
 - Full Game List, Player Statistics and Player Reference are the three planning views. A separate Position View is not maintained because the Full Game List already shows every court and position.
 - Player Statistics is sortable by every column and responsive as player summary cards on narrower screens. It labels ranked position counts as Position 1, Position 2 and Position 3 and shows each player's selected positions beside their name.
-- Opponent statistics use direct position matchups only: GS–GK, GA–GD, WA–WD and C–C. Unique opponents counts distinct direct opponents; Repeat meetings counts the number of direct opponents faced more than once, matching the player's repeated pairing rows. Other opposing-team players are excluded.
+- Opponent statistics use direct position matchups only: GS–GK, GA–GD, WA–WD and C–C. Unique opponent games counts appearances against opponents faced exactly once. Repeat-opponent games counts every appearance against opponents faced more than once. Together they equal Games. Repeated pairing rows show the number of meetings for each symmetric pair. Other opposing-team players are excluded.
 - The on-screen schedule, statistics and player-reference views support operational decisions; printed selector sheets are the final selection workspace.
-- Selector sheets are A4 landscape and show round/court/event header, Team A/Team B written bib-color names and swatches, position, player Number/name, ranked choices, rating and notes/feedback. When a draft is generated, the Admin chooses selector-sheet position order: default Team A GS–GK / Team B GK–GS, the reverse Team A GK–GS / Team B GS–GK, or GS–GK on both sides. This changes selector-sheet display order only, not generated assignments.
+- Selector sheets are A4 landscape and show round/court/event header, Team A/Team B written bib-colour names and swatches, position, player Number/name, ranked choices, rating and notes/feedback. When a draft is generated, the Admin chooses selector-sheet position order: default Team A GS–GK / Team B GK–GS, the reverse Team A GK–GS / Team B GS–GK, or GS–GK on both sides. This changes selector-sheet display order only, not generated assignments.
 - Round handouts include a Not playing this round list with each resting player's name and Number.
 - Player Reference is responsive and uses the full wide-screen report width, with event context above the table and Player/Number frozen while scrolling across rounds. It can be printed or saved to PDF without storing completed selections in the application.
 - Round editing supports distinct visual states for dragging, dropping onto a position, substituting a resting player, and dropping into an explicit Not playing zone.
@@ -191,17 +191,17 @@ Reusable templates and scheduled messages remain editable only while scheduled. 
 
 Automatic reminders use this schedule in relation to `startTime`:
 
-| Reminder | Audience | Trigger | Conditions and failure behavior |
+| Reminder | Audience | Trigger | Conditions and failure behaviour |
 | --- | --- | --- | --- |
 | Event details | Paid registrations | Approximately 24 hours before | Send once per event/household. Recheck payment before send. Paid status is enough; check-in is not required. |
 | Payment completion 1 | Verified, unpaid, non-withdrawn registrations with a valid/recoverable Checkout | Approximately 24 hours before | System-controlled copy says registration is incomplete until payment. Group siblings by verified email. |
-| Payment completion 2 | Same audience, if still unpaid | Approximately one hour before | Suppressed if paid. If valid Checkout cannot be created, send a parent warning and an Admin warning to `chisholmnetball@gmail.com` with no dead link. |
+| Payment completion 2 | Same audience, if still unpaid | Approximately one hour before | Suppressed if paid. If valid Checkout cannot be created, send a parent warning and an Admin warning to the configured Admin mailbox (`chisholmnetball@gmail.com` in production) with no dead link. |
 
 Scheduler timing is window-based because the job runs about every 15 minutes. Each stage has its own idempotency key and sends only once. One Admin manual payment reminder is permitted per registration/state; a changed Checkout or unrelated edit does not reset it.
 
 Reminder copy keeps system-controlled statements such as “registration is incomplete until payment is received”. Event details, dates and venue may be templated. A guardian warning tells them no payment has been received and to contact the club. The Admin warning contains the event, player, registration ID and safe error category, but not Stripe credentials or card data.
 
-An unresolved, failed or ambiguous delivery appears in the Needs attention/Communications workflow. A delivery with an ambiguous provider outcome is never automatically retried; an Admin must confirm that a duplicate message is an accepted risk.
+An unresolved, failed or ambiguous delivery appears in the Needs attention/Communications workflow. Never automatically retry a delivery with an ambiguous provider outcome. An Admin must first confirm that they accept the risk of a duplicate message.
 
 Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
 
@@ -217,7 +217,7 @@ Admins have one combined Needs attention entry point for:
 - Incomplete late additions
 - Registration duplicates/corrections needing review
 
-An item stays visible until an Admin resolves or acknowledges it. Resolution records actor, time, short reason, current attempt/state and the action taken. No automatic later job silently clears a real provider problem.
+Keep an item visible until an Admin resolves or acknowledges it. Record the actor, time, short reason, current attempt or state and the action taken. A later job must not silently clear a real provider problem.
 
 The Club Admin menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor, action, record type and reason without exposing payment identifiers or read-only page views.
 
@@ -244,8 +244,8 @@ One family's personal data is never shown to another family. Association contact
 
 ### Retention and paper records
 
-- Incomplete registrations are anonymised after 30 days.
-- Completed event registration, communication, plan and audit personal data is deleted or anonymised four calendar years after the event.
+- Anonymise incomplete registrations after 30 days.
+- Delete or anonymise completed event registration, communication, plan and audit personal data four calendar years after the event.
 - Association contacts remain until an Admin changes or clears them.
 - Financial books are maintained separately for at least seven years; the application is not the accounting record.
 - Gmail Sent copies follow mailbox/provider retention and are outside the application's four-year period.
@@ -276,7 +276,7 @@ TEST screens and emails always say they are TEST. Production screens never carry
 
 - Chisholm Netball's public site and published selection policy.
 - The club's current logo, available only as a small 171 by 57 pixel image; a vector or high-resolution original has not been supplied.
-- Hosted TEST on the shared VPS and local/CI fake integrations demonstrate the current implementation boundaries, but are not proof of future live-production behavior.
+- Hosted TEST on the shared VPS and local/CI fake integrations demonstrate the current implementation boundaries. They do not prove how future live production will behave.
 - No testimonials, customer quotes or usage numbers exist and none should be invented.
 
 ## Product Principles
@@ -290,4 +290,4 @@ TEST screens and emails always say they are TEST. Production screens never carry
 
 ## Accessibility & Inclusion
 
-Target WCAG 2.2 AA across public registration, parent management, ticket pages, Admin screens, scanner use, emails and printed sheets. Parents may have accessibility needs even when the player does not. Keyboard access, readable status text, non-color-only state, camera/manual fallback and printable black-and-white clarity are product requirements, not optional polish.
+Target WCAG 2.2 AA across public registration, parent management, ticket pages, Admin screens, scanner use, emails and printed sheets. A parent may have accessibility needs even when the player does not. Keyboard access, readable status text, non-colour-only state, camera/manual fallback and clear black-and-white printing are requirements, not optional polish.
