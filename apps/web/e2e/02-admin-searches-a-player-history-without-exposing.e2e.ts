@@ -8,7 +8,7 @@ test.beforeEach(async ({ request }) => h.resetE2eFixtures(request));
 test('Admin searches a player history without exposing parent or payment details', async ({ page, request }) => {
   await h.signIn(page, request);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('link', { name: 'Player history' }).click();
+  await h.openAdminArea(page, 'Player history');
   await expect(page.getByRole('heading', { name: 'Player history' })).toBeVisible();
   await page.getByLabel('Player full name').fill('Arielle Ashford');
   await page.getByLabel('Date of birth').fill('2012-04-02');
