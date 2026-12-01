@@ -661,17 +661,17 @@ function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum
   for (let rounds = minimum; rounds <= maximum; rounds += 1) {
     const rotation = fixedPositionRotation(input, rounds, frozenSlots);
     if (rotation) return { ok: true, plan: rotation };
-    const candidates = [seed, seed + 1, seed + 2].map((candidateSeed) => {
+    const first = buildPlan(input, seed, rounds, frozenSlots, shortfallCache);
+    if (first.ok) return first;
+    lastCandidates = [first];
+    if (!first.ok && 'terminal' in first && first.terminal) terminalFailures.set(seed, first);
+    for (const candidateSeed of [seed + 1, seed + 2]) {
       const cached = terminalFailures.get(candidateSeed);
-      if (cached) return cached;
-      const result = buildPlan(input, candidateSeed, rounds, frozenSlots, shortfallCache);
-      // A court-fill failure has the same prefix for every total-round count.
-      if (result.terminal) terminalFailures.set(candidateSeed, result);
-      return result;
-    });
-    const best = chooseBest(candidates, input);
-    if (best) return best;
-    lastCandidates = candidates;
+      const result = cached ?? buildPlan(input, candidateSeed, rounds, frozenSlots, shortfallCache);
+      if (!result.ok && 'terminal' in result && result.terminal) terminalFailures.set(candidateSeed, result);
+      lastCandidates.push(result);
+      if (result.ok) return chooseBest(lastCandidates, input)!;
+    }
     if (terminalFailures.size === 3) break;
   }
   return failureFrom(lastCandidates);

@@ -3,7 +3,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import type { CommunicationRecipientDTO, ScheduledMessageDTO } from '@netball-trials/types';
 import { lockMailEvent, mailRegistrationEligibility } from '../mail/lifecycle';
 import { isPastRetentionCutoff } from '../retention/service';
-import { deliveryIdempotencyKey, deliveryStatusesByBatch, dispatchSelectedRows, EmailBatchConflictError, type DeliverySummary } from './service';
+import { deliveryStatusesByBatch, dispatchSelectedRows, prepareDeliveryRows, type DeliverySummary } from './service';
 import { renderEmailTemplate } from './template-renderer';
 import { runDueSiteAssociationCommunications } from './site-association-communications';
 
@@ -167,30 +167,19 @@ async function createSelectedRows(
       subject: renderEmailTemplate(subject, target.fields),
       body: renderEmailTemplate(body, target.fields),
     }));
-    const existing = await tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
-    if (existing.length) {
-      if (existing.length !== messages.length) throw new EmailBatchConflictError();
-      const expected = new Map(messages.map((message) => [message.to, message]));
-      if (existing.some((row) => {
-        const message = expected.get(row.to.trim().toLowerCase());
-        return !message || row.eventId !== eventId || row.subject !== message.subject || row.body !== message.body || row.kind !== kind ||
-          JSON.stringify(row.registrationIds ?? (row.registrationId ? [row.registrationId] : [])) !== JSON.stringify(message.registrationIds) ||
-          JSON.stringify(row.messagePayload ?? null) !== JSON.stringify(messagePayload);
-      })) throw new EmailBatchConflictError();
-      return existing;
-    }
-
-    await tx.emailLog.createMany({
-      skipDuplicates: true,
-      data: messages.map((message) => ({
-        eventId, registrationId: message.registrationId, registrationIds: message.registrationIds.length ? message.registrationIds as Prisma.InputJsonArray : Prisma.DbNull, associationId: message.associationId,
-        senderUserId: senderUserId ?? null, batchId,
-        idempotencyKey: deliveryIdempotencyKey(batchId, message.to),
-        to: message.to, subject: message.subject, body: message.body, kind, status: 'PENDING',
-        messagePayload: messagePayload ? messagePayload as Prisma.InputJsonObject : Prisma.DbNull,
-      })),
-    });
-    return tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
+    return prepareDeliveryRows(tx, messages.map((message) => ({
+      eventId,
+      registrationId: message.registrationId,
+      registrationIds: message.registrationIds,
+      associationId: message.associationId,
+      senderUserId: senderUserId ?? null,
+      batchId,
+      to: message.to,
+      subject: message.subject,
+      body: message.body,
+      kind,
+      messagePayload: messagePayload as Prisma.InputJsonObject | null,
+    })));
   });
 }
 

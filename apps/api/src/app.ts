@@ -35,6 +35,7 @@ import type { IntegrationCredentials } from './integrations/infisical';
 import { registerIntegrationRoutes } from './integrations/routes';
 import { requireAdmin } from './auth/guard';
 import { registerAuditRoutes } from './audit/routes';
+import { warmPlannerWorker } from './planner/worker';
 
 export type AppDeps = {
   prisma: PrismaClient;
@@ -217,6 +218,7 @@ export function createApp(overrides: Partial<AppDeps> = {}, options: AppOptions 
   app.decorate('testDeps', deps);
 
   app.addHook('onReady', async () => {
+    await warmPlannerWorker();
     if (readsInfisical) await deps.reloadIntegrations?.();
     if (appEnv !== 'production' && !testIntegrationMode) return;
     if (!('provider' in deps.mailer) || deps.mailer.provider !== 'gmail-api' || 'checkouts' in deps.payment) {

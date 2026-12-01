@@ -5,45 +5,121 @@ type GenerationJob = { input: PlannerInput; seed: number } & (
   | { fromRound?: never; frozenSlots?: never; minimumTotalRounds?: never }
   | { fromRound: number; frozenSlots: PlanSlot[]; minimumTotalRounds: number }
 );
+type WorkerReply = { type: 'ready' } | { type: 'result'; result: PlannerResult };
 
-let running = false;
 const DEADLINE_MS = 30_000;
+let worker: Worker | null = null;
+let ready = false;
+let readyPromise: Promise<void> | null = null;
+let running = false;
+let active: { resolve: (result: PlannerResult) => void; reject: (error: Error) => void; timer: NodeJS.Timeout } | null = null;
 
-// One CPU job per API process, no unbounded request queue. tsImport also works on
-// Node 22, where workers cannot load our extensionless TypeScript imports natively.
-export async function runGeneration(job: GenerationJob): Promise<PlannerResult> {
-  if (running) return { ok: false, gaps: [{ code: 'no_solution', message: 'The planner is busy. Please try again after the current generation finishes.' }] };
-  const worker = new Worker(`
+function discardWorker(current?: Worker | null): void {
+  if (current && worker !== current) return;
+  worker = null;
+  ready = false;
+  readyPromise = null;
+}
+
+function ensureWorker(): Promise<void> {
+  if (ready) return Promise.resolve();
+  if (readyPromise) return readyPromise;
+  const current = new Worker(`
     const { parentPort, workerData } = require('node:worker_threads');
     (async () => {
       const { tsImport } = await import('tsx/esm/api');
       const generator = await tsImport(workerData.moduleUrl, workerData.moduleUrl);
-      const job = workerData.job;
-      parentPort.postMessage(job.fromRound === undefined
-        ? generator.generatePlan(job.input, job.seed)
-        : generator.generatePlanFromPrefix(job.input, job.seed, job.frozenSlots, job.fromRound, job.minimumTotalRounds));
-    })();
+      parentPort.postMessage({ type: 'ready' });
+      parentPort.on('message', (job) => {
+        parentPort.postMessage({
+          type: 'result',
+          result: job.fromRound === undefined
+            ? generator.generatePlan(job.input, job.seed)
+            : generator.generatePlanFromPrefix(job.input, job.seed, job.frozenSlots, job.fromRound, job.minimumTotalRounds),
+        });
+      });
+    })().catch((error) => { throw error; });
   `, {
     eval: true,
     execArgv: [],
-    workerData: { job, moduleUrl: new URL(import.meta.url.endsWith('.ts') ? './generate.ts' : './generate.js', import.meta.url).href },
+    workerData: { moduleUrl: new URL(import.meta.url.endsWith('.ts') ? './generate.ts' : './generate.js', import.meta.url).href },
     resourceLimits: { maxOldGenerationSizeMb: 256 },
   });
+  current.unref();
+  worker = current;
+  readyPromise = new Promise<void>((resolve, reject) => {
+    const fail = (error: Error) => {
+      discardWorker(current);
+      reject(error);
+      const pending = active;
+      if (pending) {
+        active = null;
+        running = false;
+        clearTimeout(pending.timer);
+        pending.reject(error);
+        ensureWorker().catch(() => undefined);
+      }
+    };
+    current.on('message', (message: WorkerReply) => {
+      if (message.type === 'ready') {
+        ready = true;
+        current.ref();
+        resolve();
+        current.unref();
+        return;
+      }
+      const pending = active;
+      if (!pending) return;
+      active = null;
+      running = false;
+      clearTimeout(pending.timer);
+      current.unref();
+      pending.resolve(message.result);
+    });
+    current.once('error', fail);
+    current.once('exit', (code) => {
+      if (worker === current && active) fail(new Error(`Planner worker exited without a result (code ${code})`));
+      else if (worker === current) discardWorker(current);
+    });
+  });
+  return readyPromise;
+}
+
+// Warm the expensive TypeScript worker loader while the API is starting or while
+// benchmarks perform their fast synchronous cases. The first job reuses it.
+void ensureWorker().catch(() => undefined);
+
+export function warmPlannerWorker(): Promise<void> {
+  return ensureWorker();
+}
+
+export async function runGeneration(job: GenerationJob): Promise<PlannerResult> {
+  if (running) return { ok: false, gaps: [{ code: 'no_solution', message: 'The planner is busy. Please try again after the current generation finishes.' }] };
   running = true;
   return new Promise<PlannerResult>((resolve, reject) => {
-    let settled = false;
-    const finish = async (result?: PlannerResult, error?: Error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      await worker.terminate();
+    const timer = setTimeout(async () => {
+      if (!active) return;
+      const timedOut = active;
+      active = null;
       running = false;
-      if (error) reject(error);
-      else resolve(result!);
-    };
-    const timer = setTimeout(() => void finish({ ok: false, gaps: [{ code: 'no_solution', message: 'Generation exceeded 30 seconds. No draft was saved. Reduce the playing window or adjust the roster and try again.' }] }), DEADLINE_MS);
-    worker.once('message', (result: PlannerResult) => void finish(result));
-    worker.once('error', (error) => void finish(undefined, error instanceof Error ? error : new Error(String(error))));
-    worker.once('exit', (code) => void finish(undefined, new Error(`Planner worker exited without a result (code ${code})`)));
+      const current = worker;
+      discardWorker(current);
+      if (current) await current.terminate();
+      timedOut.resolve({ ok: false, gaps: [{ code: 'no_solution', message: 'Generation exceeded 30 seconds. No draft was saved. Reduce the playing window or adjust the roster and try again.' }] });
+      ensureWorker().catch(() => undefined);
+    }, DEADLINE_MS);
+    active = { resolve, reject, timer };
+    void ensureWorker().then(() => {
+      if (!active || active.timer !== timer || !worker) return;
+      worker.ref();
+      worker.postMessage(job);
+    }).catch((error) => {
+      if (!active || active.timer !== timer) return;
+      active = null;
+      running = false;
+      clearTimeout(timer);
+      reject(error instanceof Error ? error : new Error(String(error)));
+      ensureWorker().catch(() => undefined);
+    });
   });
 }
