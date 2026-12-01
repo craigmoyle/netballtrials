@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { requestNow } from '../http-time';
 import { consumeRateLimit } from '../security/rate-limit';
 import { sendCheckoutContinuation, sendRecoveredCheckoutContinuation } from './checkout';
-import { sendRegistrationEmailVerification } from '../parents/service';
+import { sendRegistrationEmailVerification } from '../parents/access';
 import type { RegistrationInput } from './schemas';
 import { completeLateArrival, LateArrivalError } from '../checkin/service';
 import { reconcileRosterChanges } from '../planner/service';
