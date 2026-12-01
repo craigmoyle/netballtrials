@@ -664,11 +664,11 @@ function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum
     const first = buildPlan(input, seed, rounds, frozenSlots, shortfallCache);
     if (first.ok) return first;
     lastCandidates = [first];
-    if (first.terminal) terminalFailures.set(seed, first);
+    if (!first.ok && 'terminal' in first && first.terminal) terminalFailures.set(seed, first);
     for (const candidateSeed of [seed + 1, seed + 2]) {
       const cached = terminalFailures.get(candidateSeed);
       const result = cached ?? buildPlan(input, candidateSeed, rounds, frozenSlots, shortfallCache);
-      if (result.terminal) terminalFailures.set(candidateSeed, result);
+      if (!result.ok && 'terminal' in result && result.terminal) terminalFailures.set(candidateSeed, result);
       lastCandidates.push(result);
       if (result.ok) return chooseBest(lastCandidates, input)!;
     }
