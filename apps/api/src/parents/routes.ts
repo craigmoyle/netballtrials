@@ -4,24 +4,11 @@ import { POSITIONS } from '@netball-trials/types';
 import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { requireParent, PARENT_SESSION_COOKIE } from './guard';
-import {
-  ParentAccessError,
-  PARENT_SESSION_TTL_HOURS,
-  confirmParentEmailChange,
-  consumeParentAccessToken,
-  continueParentCheckout,
-  expireParentAccessSession,
-  listIncompleteRegistrations,
-  listRegistrationChanges,
-  listParentRegistrations,
-  requestParentAccessLink,
-  requestParentEmailChange,
-  requestIncompleteEmailCorrection,
-  sendIncompleteRegistrationReminder,
-  sendVerifiedRegistrationCheckouts,
-  updateParentRegistration,
-  withdrawParentRegistration,
-} from './service';
+import { PARENT_SESSION_TTL_HOURS, ParentAccessError } from './shared';
+import { consumeParentAccessToken, expireParentAccessSession, requestParentAccessLink, sendVerifiedRegistrationCheckouts } from './access';
+import { continueParentCheckout, listParentRegistrations, updateParentRegistration, withdrawParentRegistration } from './registrations';
+import { confirmParentEmailChange, requestParentEmailChange } from './email-change';
+import { listIncompleteRegistrations, listRegistrationChanges, requestIncompleteEmailCorrection, sendIncompleteRegistrationReminder } from './followup';
 
 const emailSchema = z.email().trim().max(320);
 const tokenSchema = z.object({ token: z.string().min(10).max(200) });

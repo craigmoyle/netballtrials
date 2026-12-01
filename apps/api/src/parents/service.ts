@@ -12,6 +12,7 @@ export {
   updateParentRegistration,
   withdrawParentRegistration,
 } from './registrations';
+export type { ParentRegistrationUpdate } from './registrations';
 export {
   confirmParentEmailChange,
   requestParentEmailChange,

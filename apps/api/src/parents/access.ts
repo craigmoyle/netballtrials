@@ -2,15 +2,13 @@ import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient, type Registration } from '@prisma/client';
 import type { AppDeps } from '../app';
 import { normalizeEmail } from '../auth/service';
-import { generateToken, hashToken, LOGIN_TOKEN_TTL_MINUTES } from '../auth/tokens';
+import { generateToken, hashToken } from '../auth/tokens';
 import { sendRecoveredCheckoutContinuation } from '../registrations/checkout';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
-import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_SESSION_TTL_HOURS, ParentAccessError, parentEmailRateKey, sendParentToken } from './shared';
+import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, PARENT_SESSION_TTL_HOURS, ParentAccessError, parentEmailRateKey, sendParentToken } from './shared';
 
 const PARENT_LINK_LIMIT = 5;
 const PARENT_LINK_WINDOW_MS = 15 * 60_000;
-const PARENT_EMAIL_LIMIT = 3;
-const PARENT_EMAIL_WINDOW_MS = LOGIN_TOKEN_TTL_MINUTES * 60_000;
 
 export async function expireParentAccessSession(prisma: PrismaClient, token: string): Promise<void> {
   await prisma.parentAccessSession.deleteMany({ where: { tokenHash: hashToken(token) } });
@@ -240,4 +238,3 @@ export async function sendVerifiedRegistrationCheckouts(
   }
   return failed ? 'failed' : 'ready';
 }
-

@@ -55,7 +55,7 @@ function comparableRow(row: DeliveryRow | DeliveryRowInput) {
     subject: row.subject,
     body: row.body,
     registrationId: row.registrationId ?? null,
-    registrationIds: row.registrationIds ?? null,
+    registrationIds: Array.isArray(row.registrationIds) && row.registrationIds.length ? row.registrationIds : null,
     associationId: row.associationId ?? null,
     siteCommunicationId: row.siteCommunicationId ?? null,
     senderUserId: row.senderUserId ?? null,
@@ -66,17 +66,22 @@ function comparableRow(row: DeliveryRow | DeliveryRowInput) {
 export async function prepareDeliveryRows(
   tx: Prisma.TransactionClient,
   inputs: DeliveryRowInput[],
+  options: { allowAddRecipients?: boolean } = {},
 ): Promise<DeliveryRow[]> {
   if (!inputs.length) return [];
   const batchIds = new Set(inputs.map((input) => input.batchId));
   if (batchIds.size !== 1) throw new Error('delivery_batch_mismatch');
   const batchId = inputs[0].batchId;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${batchId}))`;
   const existing = await tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
   const expected = [...inputs].sort((a, b) => a.to.localeCompare(b.to)).map(comparableRow);
   if (existing.length) {
     const actual = [...existing].sort((a, b) => a.to.localeCompare(b.to)).map(comparableRow);
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new EmailBatchConflictError();
-    return existing;
+    const expectedByValue = new Set(expected);
+    const same = actual.length === expected.length && JSON.stringify(actual) === JSON.stringify(expected);
+    const extendable = options.allowAddRecipients && existing.length < expected.length && actual.every((value) => expectedByValue.has(value));
+    if (!same && !extendable) throw new EmailBatchConflictError();
+    if (same) return existing;
   }
   await tx.emailLog.createMany({
     skipDuplicates: true,
@@ -166,6 +171,10 @@ function safeError(error: unknown): { status: 'FAILED' | 'AMBIGUOUS'; message: s
   return { status: 'AMBIGUOUS', message: 'delivery_outcome_unknown' };
 }
 
+function awaitingConfirmation(kind: string, rows: DeliveryRow[]): boolean {
+  return kind === 'confirmation' && rows.every((row) => row.status === 'PENDING' && row.messagePayload === null && row.subject === 'Registration confirmation' && row.body === '');
+}
+
 async function prepareBatch(
   prisma: PrismaClient,
   eventId: string,
@@ -196,23 +205,30 @@ async function prepareBatch(
       if (!registration) return [];
     }
     const existing = await tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
-    if (existing.length > 0) {
-      const awaitingConfirmationContent = kind === 'confirmation' && existing.every((row) =>
-        row.eventId === eventId && row.kind === kind && row.status === 'PENDING' &&
-        row.messagePayload === null && row.subject === 'Registration confirmation' && row.body === '',
-      );
-      if (awaitingConfirmationContent) {
-        await tx.emailLog.updateMany({
-          where: { batchId, eventId, kind, status: 'PENDING', messagePayload: { equals: Prisma.DbNull } },
-          data: { subject: message.subject, body: message.text, messagePayload: payload as Prisma.InputJsonObject },
-        });
-        return tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
-      }
-      if (existing.some((row) => row.eventId !== eventId || row.subject !== message.subject || row.body !== message.text || row.kind !== kind || JSON.stringify(row.messagePayload ?? {}) !== JSON.stringify(payload))) {
-        throw new EmailBatchConflictError();
-      }
-      // Only reminders gain newly paid recipients; admin audiences stay frozen.
-      if (kind !== 'reminder' || onlyRecipient) return existing;
+    if (existing.length && kind !== 'reminder' && !awaitingConfirmation(kind, existing)) {
+      const expected = existing.map((row) => ({
+        eventId: row.eventId,
+        registrationId: row.registrationId,
+        registrationIds: Array.isArray(row.registrationIds) ? row.registrationIds.filter((id): id is string => typeof id === 'string') : [],
+        associationId: row.associationId,
+        siteCommunicationId: row.siteCommunicationId,
+        senderUserId: row.senderUserId,
+        batchId,
+        to: row.to,
+        subject: message.subject,
+        body: message.text,
+        messagePayload: payload,
+        kind,
+      }));
+      return prepareDeliveryRows(tx, expected);
+    }
+    const awaitingConfirmationContent = existing.length > 0 && awaitingConfirmation(kind, existing);
+    if (awaitingConfirmationContent) {
+      await tx.emailLog.updateMany({
+        where: { batchId, eventId, kind, status: 'PENDING', messagePayload: { equals: Prisma.DbNull } },
+        data: { subject: message.subject, body: message.text, messagePayload: payload as Prisma.InputJsonObject },
+      });
+      return tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
     }
 
     let recipients: Recipient[];
@@ -240,24 +256,18 @@ async function prepareBatch(
         });
       }
     }
-    await tx.emailLog.createMany({
-      skipDuplicates: true,
-      data: recipients.map(({ email, registrationId, registrationIds }) => ({
-        eventId,
-        registrationId,
-        registrationIds: registrationIds.length ? registrationIds as Prisma.InputJsonArray : Prisma.DbNull,
-        senderUserId: senderUserId ?? null,
-        batchId,
-        idempotencyKey: deliveryIdempotencyKey(batchId, email),
-        to: email,
-        subject: message.subject,
-        body: message.text,
-        messagePayload: payload as Prisma.InputJsonObject,
-        kind,
-        status: 'PENDING',
-      })),
-    });
-    return tx.emailLog.findMany({ where: { batchId }, orderBy: { to: 'asc' } });
+    return prepareDeliveryRows(tx, recipients.map(({ email, registrationId, registrationIds }) => ({
+      eventId,
+      registrationId,
+      registrationIds,
+      senderUserId: senderUserId ?? null,
+      batchId,
+      to: email,
+      subject: message.subject,
+      body: message.text,
+      messagePayload: payload,
+      kind,
+    })), { allowAddRecipients: kind === 'reminder' });
   });
 }
 

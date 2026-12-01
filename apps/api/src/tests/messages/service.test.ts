@@ -155,6 +155,41 @@ describe('sendEventMessage delivery batches', () => {
     expect(running).toBe(0);
   });
 
+  it('normalizes empty registration arrays when an association delivery is replayed', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const association = await prisma.memberAssociation.create({ data: { name: 'Replay Association', primaryContactName: 'Contact', primaryContactEmail: 'association@example.test' } });
+    const input = {
+      eventId: event.id,
+      associationId: association.id,
+      registrationIds: [],
+      batchId: 'association-replay',
+      to: association.primaryContactEmail!,
+      subject: 'Association update',
+      body: 'Body',
+      kind: 'association',
+    };
+    const first = await prisma.$transaction((tx) => prepareDeliveryRows(tx, [input]));
+    const replay = await prisma.$transaction((tx) => prepareDeliveryRows(tx, [input]));
+    expect(replay.map((row) => row.id)).toEqual(first.map((row) => row.id));
+    expect(await prisma.emailLog.count({ where: { batchId: input.batchId } })).toBe(1);
+  });
+
+  it('rejects concurrent different payloads for the same delivery batch', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const first = {
+      eventId: event.id, batchId: 'batch-conflict-race', to: 'race@example.test',
+      kind: 'message', subject: 'First', body: 'First body',
+    };
+    const second = { ...first, subject: 'Second', body: 'Second body' };
+    const results = await Promise.allSettled([
+      prisma.$transaction((tx) => prepareDeliveryRows(tx, [first])),
+      prisma.$transaction((tx) => prepareDeliveryRows(tx, [second])),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+    expect(await prisma.emailLog.count({ where: { batchId: first.batchId } })).toBe(1);
+  });
+
   it('creates one delivery row under concurrent identical batch preparation', async () => {
     const event = await prisma.event.create({ data: eventFixture() });
     const registration = await paid(event.id, 'once-row@example.com', 'Ada');

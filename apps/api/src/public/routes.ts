@@ -10,7 +10,7 @@ import {
   createPendingRegistration,
 } from '../registrations/service';
 import type { RegistrationInput } from '../registrations/schemas';
-import { sendRegistrationEmailVerification } from '../parents/service';
+import { sendRegistrationEmailVerification } from '../parents/access';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { processPaymentEvent, registerStripeWebhookRoute } from '../payments/webhook';
 import type { WebhookEvent } from '../payments/provider';
