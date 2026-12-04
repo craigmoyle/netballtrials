@@ -267,14 +267,16 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                     <Fragment key={registration.id}>
                       <tr>
                         <th scope="row">
-                          {registration.playerName}{registration.ageFlagged ? <span> · review flagged</span> : null}
-                          <br /><span className="roster-screen-only">Date of birth: {registration.dateOfBirth}</span>
-                          <br className="roster-screen-only" /><button type="button" className="roster-screen-only" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
-                          <div className="roster-screen-only">
-                            {registration.status === 'PAID' && !registration.checkedInAt ? <><br /><button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button></> : null}
+                          <div className="roster-player-identity">
+                            <span>{registration.playerName}{registration.ageFlagged ? <span> · review flagged</span> : null}</span>
+                            <span className="roster-screen-only">Date of birth: {registration.dateOfBirth}</span>
+                          </div>
+                          <div className="roster-player-actions roster-screen-only">
+                            <button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
+                            {registration.status === 'PAID' && !registration.checkedInAt ? <button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button> : null}
                             {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
-                              <br /><button type="button" className="button-secondary" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove player</button>
-                              <br /><button type="button" className="button-secondary" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Mark duplicate</button>
+                              <button type="button" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove player</button>
+                              <button type="button" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Mark duplicate</button>
                             </> : null}
                           </div>
                         </th>
