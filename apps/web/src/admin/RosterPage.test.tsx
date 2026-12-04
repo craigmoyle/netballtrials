@@ -55,8 +55,8 @@ describe('RosterPage', () => {
     }));
     expect(await screen.findByRole('status')).toHaveTextContent(/registration details corrected/i);
     expect(screen.getByText(/2013-04-02/)).toBeInTheDocument();
-    expect(screen.getByText('Other Association')).toBeInTheDocument();
-    expect(screen.getByText(/review flagged/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Other Association').length).toBeGreaterThan(0);
+    expect(screen.getByText('Eligibility review')).toBeInTheDocument();
   });
 
   it('keeps the correction form open and explains duplicate, validation and missing errors', async () => {
@@ -79,6 +79,7 @@ describe('RosterPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/valid date of birth/i);
     fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/no longer exists/i);
+    expect(screen.getByRole('button', { name: 'Reload roster' })).toBeInTheDocument();
   });
 
   it('shows choice counts and minimal contact/payment/check-in data', async () => {
@@ -87,15 +88,52 @@ describe('RosterPage', () => {
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Event roster' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByText('Scroll sideways to see all roster details.')).toBeInTheDocument();
-    expect(screen.getByText('anne@example.com')).toBeInTheDocument();
-    expect(screen.getByText(/\$35\.00/)).toBeInTheDocument();
+    expect(screen.getAllByText('anne@example.com').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$35\.00/).length).toBeGreaterThan(0);
     expect(screen.getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
-    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getAllByText('4').length).toBeGreaterThan(0);
     expect(screen.getByText('Checked in')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View changes' })).toHaveAttribute('href', '/admin/events/event-1/roster/reg-1/changes');
+    expect(screen.getAllByRole('link', { name: 'View changes' })[0]).toHaveAttribute('href', '/admin/events/event-1/roster/reg-1/changes');
     expect(screen.queryByText(/bib 4/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'First choice' })).toBeInTheDocument();
-    expect(screen.getByText('GS: 2')).toBeInTheDocument();
+    const firstChoice = screen.getByRole('heading', { name: 'First choice' }).parentElement;
+    expect(firstChoice).toHaveTextContent('GS2');
+  });
+
+  it('searches and filters registrations without changing the full print roster', async () => {
+    const searchableRoster = { ...roster, registrations: [
+      roster.registrations[0],
+      { ...roster.registrations[0], id: 'reg-2', playerName: 'Grace Hopper', bibNumber: 7, parentName: 'Mara', parentEmail: 'mara@example.com', checkedInAt: null, ageFlagged: false, status: 'PENDING' },
+      { ...roster.registrations[0], id: 'reg-3', playerName: 'Katherine Johnson', bibNumber: 9, checkedInAt: null, status: 'WITHDRAWN' },
+    ] };
+    renderPage({ getRoster: vi.fn().mockResolvedValue(searchableRoster), downloadRoster: vi.fn() });
+
+    const search = await screen.findByRole('searchbox', { name: /find player/i });
+    fireEvent.change(search, { target: { value: '7' } });
+    expect(screen.getByText(/showing 1 of 3 registrations/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Grace Hopper').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Ada Lovelace')[0]?.closest('tr')).toHaveClass('roster-filter-hidden');
+    expect(screen.getByText(/printing still includes the full roster/i)).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /needs attention/i }));
+    expect(screen.getByText(/showing 1 of 3 registrations/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Grace Hopper')[0]?.closest('tr')).not.toHaveClass('roster-filter-hidden');
+    expect(screen.getAllByText('Katherine Johnson')[0]?.closest('tr')).toHaveClass('roster-filter-hidden');
+  });
+
+  it('keeps player actions behind one Manage control and blocks unchanged corrections', async () => {
+    renderPage({
+      getRoster: vi.fn().mockResolvedValue(roster),
+      listAssociations: vi.fn().mockResolvedValue([{ id: 'mena', name: 'MENA', active: true }]),
+      correctRegistration: vi.fn(),
+    });
+
+    const manage = await screen.findByLabelText('Manage player Ada Lovelace');
+    expect(manage.tagName).toBe('SUMMARY');
+    fireEvent.click(screen.getByRole('button', { name: 'Correct details for Ada Lovelace' }));
+    fireEvent.change(screen.getByLabelText('Who confirmed the correction, and how?'), { target: { value: 'Guardian confirmed by phone' } });
+    fireEvent.submit(screen.getByRole('button', { name: 'Save correction' }).closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/change the player date of birth or member association/i);
   });
 
   it('shows a genuine empty state and retries a roster load error', async () => {
@@ -127,6 +165,7 @@ describe('RosterPage', () => {
       reason: 'Other', note: 'Confirmed by the family',
     }));
     expect(await screen.findByRole('status')).toHaveTextContent(/removed from future planning/i);
+    expect(screen.getByRole('link', { name: 'Review draft plan' })).toHaveAttribute('href', '/admin/events/event-1/plan');
   });
 
   it('completes a paid late arrival and surfaces planner gaps without hiding the saved attendance', async () => {
@@ -138,6 +177,8 @@ describe('RosterPage', () => {
     renderPage({ getRoster: vi.fn().mockResolvedValue(lateRoster), downloadRoster: vi.fn(), completeLateArrival });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Complete late arrival for Ada Lovelace' }));
+    expect(screen.getByRole('heading', { name: 'Confirm late arrival for Ada Lovelace' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm late arrival' }));
 
     await waitFor(() => expect(completeLateArrival).toHaveBeenCalledWith('event-1', 'reg-1'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/need one more GS player/i);

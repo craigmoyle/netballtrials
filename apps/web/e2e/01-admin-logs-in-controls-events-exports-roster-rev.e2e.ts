@@ -111,13 +111,19 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await h.openEventTool(page, 'Roster and export');
   await expect(page.getByRole('heading', { name: 'Event roster' })).toBeVisible();
   await expect(page.getByText(/Arielle Ashford/)).toBeVisible();
-  await expect(page.getByText('Scroll sideways to see all roster details.')).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: /find player/i })).toBeVisible();
+  await expect(page.getByText('Scroll sideways to see all roster details.')).toBeHidden();
   const rosterScrollHeight = await page.locator('.roster-page .table-scroll').evaluate((element) => element.getBoundingClientRect().height);
   const rosterRowHeight = await page.locator('.roster-table tbody > tr').first().evaluate((element) => element.getBoundingClientRect().height);
   expect(rosterScrollHeight).toBeLessThanOrEqual(844 * 0.65 + 1);
   expect(rosterRowHeight).toBeLessThanOrEqual(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(await page.locator('.roster-page .table-scroll').evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('searchbox', { name: /find player/i }).fill('Arielle Ashford');
+  await expect(page.getByText('Showing 1 of 70 registrations.')).toBeVisible();
+  await page.getByRole('searchbox', { name: /find player/i }).fill('');
   await h.expectAccessible(page);
+  await page.locator('.roster-player-menu summary').first().click();
   await page.getByRole('link', { name: 'View changes' }).first().click();
   await expect(page.getByRole('heading', { name: 'Registration change history' })).toBeVisible();
   await expect(page.getByText('No recorded changes.')).toBeVisible();
@@ -132,6 +138,9 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expect(page.getByRole('table', { name: 'Registrations, payment status and trial-day attendance' })).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole('searchbox', { name: /find player/i })).toBeVisible();
+  await expect(page.locator('.roster-player-menu summary').first()).toBeVisible();
+  await h.expectAccessible(page);
 
   await h.openEventTool(page, 'Needs attention');
   await expect(page.getByRole('heading', { name: 'Needs attention' })).toBeVisible();

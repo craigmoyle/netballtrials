@@ -1,47 +1,76 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { POSITIONS, melbourneDateKey, type MemberAssociationDTO, type PlannerGapDTO, type PlanningChangeDTO, type Position, type RosterDTO, type RosterRegistrationDTO } from '@netball-trials/types';
+import { POSITIONS, melbourneDateKey, type EventDTO, type MemberAssociationDTO, type PlannerGapDTO, type PlanningChangeDTO, type Position, type RosterDTO, type RosterRegistrationDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
+import { formatTrialDate } from '../formatTrialDate';
 
 function PositionCounts({ title, counts }: { title: string; counts: Partial<Record<Position, number>> }) {
   return (
-    <section>
+    <section className="position-count-group">
       <h3>{title}</h3>
-      <ul>
-        {POSITIONS.map((position) => <li key={position}>{position}: {counts[position] ?? 0}</li>)}
-      </ul>
+      <dl>
+        {POSITIONS.map((position) => <div key={position}><dt>{position}</dt><dd>{counts[position] ?? 0}</dd></div>)}
+      </dl>
     </section>
   );
 }
 
 type CorrectionValues = Pick<RosterRegistrationDTO, 'dateOfBirth' | 'memberAssociation'>;
+type RosterFilter = 'all' | 'attention' | 'not-checked-in' | 'paid' | 'withdrawn' | 'duplicate';
+type ActionMode = 'arrival' | 'remove' | 'duplicate';
+type RowFeedback = { registrationId: string; message: string; draftPlanId: string | null };
+
+function needsAttention(registration: RosterRegistrationDTO) {
+  return !registration.checkedInAt && (registration.status === 'PENDING' || registration.ageFlagged);
+}
+
+function attentionLabels(registration: RosterRegistrationDTO) {
+  const labels: string[] = [];
+  if (registration.ageFlagged) labels.push('Eligibility review');
+  if (registration.status === 'PENDING') labels.push('Payment pending');
+  if (registration.status === 'EXPIRED') labels.push('Payment expired');
+  if (registration.status === 'FAILED') labels.push('Payment failed');
+  if (registration.status === 'PAID' && !registration.checkedInAt) labels.push('Late arrival available');
+  return labels;
+}
+
+function closeRowMenu(registrationId: string) {
+  const menu = document.getElementById(`roster-manage-${registrationId}`);
+  if (menu instanceof HTMLDetailsElement) menu.open = false;
+}
+
+function focusManageButton(registrationId: string) {
+  window.setTimeout(() => document.querySelector<HTMLElement>(`#roster-manage-${registrationId} > summary`)?.focus(), 0);
+}
 
 export function RosterPage({ client, eventId }: { client: Client; eventId: string }) {
   const [roster, setRoster] = useState<RosterDTO | null>(null);
+  const [event, setEvent] = useState<EventDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [printing, setPrinting] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<RosterFilter>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [correction, setCorrection] = useState<CorrectionValues | null>(null);
   const [associations, setAssociations] = useState<MemberAssociationDTO[] | null>(null);
   const [loadingAssociations, setLoadingAssociations] = useState(false);
   const [associationError, setAssociationError] = useState<string | null>(null);
   const [correctionError, setCorrectionError] = useState<string | null>(null);
-  const [correctionStatus, setCorrectionStatus] = useState<string | null>(null);
   const [correctionReason, setCorrectionReason] = useState('');
   const [savingCorrection, setSavingCorrection] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
-  const [actionMode, setActionMode] = useState<'remove' | 'duplicate' | null>(null);
+  const [actionMode, setActionMode] = useState<ActionMode | null>(null);
   const [removalReason, setRemovalReason] = useState('');
   const [removalNote, setRemovalNote] = useState('');
   const [retainedId, setRetainedId] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [actionStatus, setActionStatus] = useState<string | null>(null);
   const [planningGaps, setPlanningGaps] = useState<PlannerGapDTO[]>([]);
   const [savingAction, setSavingAction] = useState(false);
+  const [rowFeedback, setRowFeedback] = useState<RowFeedback | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -51,8 +80,18 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       .then((result) => { if (active) setRoster(result); })
       .catch(() => { if (active) setError('Could not load the roster. Check your connection and retry.'); })
       .finally(() => { if (active) setLoading(false); });
+    if (typeof client.getEvent === 'function') {
+      client.getEvent(eventId)
+        .then((result) => { if (active) setEvent(result); })
+        .catch(() => { if (active) setEvent(null); });
+    }
     return () => { active = false; };
   }, [client, eventId, retry]);
+
+  useEffect(() => {
+    const targetId = editingId ? `roster-editor-${editingId}` : actionId ? `roster-action-${actionId}` : null;
+    if (targetId) window.setTimeout(() => document.getElementById(targetId)?.focus(), 0);
+  }, [editingId, actionId, actionMode]);
 
   async function loadAssociations() {
     setLoadingAssociations(true);
@@ -67,11 +106,14 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
   }
 
   function startCorrection(registration: RosterRegistrationDTO) {
+    closeRowMenu(registration.id);
+    setActionId(null);
+    setActionMode(null);
     setEditingId(registration.id);
     setCorrection({ dateOfBirth: registration.dateOfBirth, memberAssociation: registration.memberAssociation });
     setCorrectionReason('');
     setCorrectionError(null);
-    setCorrectionStatus(null);
+    setRowFeedback(null);
     if (associations === null) void loadAssociations();
   }
 
@@ -82,13 +124,14 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       setCorrectionError('Record who confirmed the correction and how.');
       return;
     }
-    const patch: { dateOfBirth?: string; memberAssociation?: string; reason: string } = { reason: correctionReason.trim() };
-    if (correction.dateOfBirth !== original.dateOfBirth) patch.dateOfBirth = correction.dateOfBirth;
-    if (correction.memberAssociation !== original.memberAssociation) patch.memberAssociation = correction.memberAssociation;
-    if (Object.keys(patch).length === 0) {
+    const unchanged = correction.dateOfBirth === original.dateOfBirth && correction.memberAssociation === original.memberAssociation;
+    if (unchanged) {
       setCorrectionError('Change the player date of birth or member association before saving.');
       return;
     }
+    const patch: { dateOfBirth?: string; memberAssociation?: string; reason: string } = { reason: correctionReason.trim() };
+    if (correction.dateOfBirth !== original.dateOfBirth) patch.dateOfBirth = correction.dateOfBirth;
+    if (correction.memberAssociation !== original.memberAssociation) patch.memberAssociation = correction.memberAssociation;
 
     setSavingCorrection(true);
     setCorrectionError(null);
@@ -100,7 +143,8 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       } : current);
       setEditingId(null);
       setCorrection(null);
-      setCorrectionStatus(`${updated.playerName}'s registration details corrected.`);
+      setRowFeedback({ registrationId: updated.id, message: `${updated.playerName}'s registration details corrected.`, draftPlanId: null });
+      focusManageButton(updated.id);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setCorrectionError('There is already an active registration for this exact player name and date of birth in this event.');
@@ -120,26 +164,33 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
     }
   }
 
-  function beginAction(registration: RosterRegistrationDTO, mode: 'remove' | 'duplicate') {
+  function beginAction(registration: RosterRegistrationDTO, mode: ActionMode) {
+    closeRowMenu(registration.id);
+    setEditingId(null);
+    setCorrection(null);
     setActionId(registration.id);
     setActionMode(mode);
     setRemovalReason('');
     setRemovalNote('');
     setRetainedId('');
     setActionError(null);
-    setActionStatus(null);
+    setRowFeedback(null);
     setPlanningGaps([]);
   }
 
-  function showPlanning(planning: PlanningChangeDTO, savedMessage: string) {
+  function showPlanning(registrationId: string, planning: PlanningChangeDTO, savedMessage: string) {
     setPlanningGaps(planning.gaps);
-    setActionStatus(planning.draftPlanId ? `${savedMessage} Review the new draft for future rounds.` : savedMessage);
+    setRowFeedback({ registrationId, message: savedMessage, draftPlanId: planning.draftPlanId });
+  }
+
+  function revealChangedRow() {
+    setSearch('');
+    setFilter('all');
   }
 
   async function completeArrival(registration: RosterRegistrationDTO) {
     setSavingAction(true);
     setActionError(null);
-    setActionStatus(null);
     setPlanningGaps([]);
     try {
       const result = await client.completeLateArrival(eventId, registration.id);
@@ -149,7 +200,11 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
           ? { ...row, bibNumber: result.bibNumber ?? row.bibNumber, checkedInAt: new Date().toISOString() }
           : row),
       } : current);
-      showPlanning(result.planning, `${registration.playerName} is checked in. Attendance was saved.`);
+      setActionId(null);
+      setActionMode(null);
+      revealChangedRow();
+      showPlanning(registration.id, result.planning, `${registration.playerName} is checked in. Attendance was saved.`);
+      focusManageButton(registration.id);
     } catch {
       setActionError('Could not complete this late arrival. Confirm payment and email verification, then try again.');
     } finally {
@@ -159,6 +214,10 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
 
   async function saveRosterAction(event: FormEvent<HTMLFormElement>, registration: RosterRegistrationDTO) {
     event.preventDefault();
+    if (actionMode === 'arrival') {
+      await completeArrival(registration);
+      return;
+    }
     if (actionMode === 'remove' && removalReason === '') return;
     if (actionMode === 'remove' && removalReason === 'Other' && !removalNote.trim()) {
       setActionError('Add a note when the removal reason is Other.');
@@ -190,12 +249,28 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       } : current);
       setActionId(null);
       setActionMode(null);
-      showPlanning(result.planning, `${registration.playerName} was removed from future planning. Registration and payment history were preserved.`);
+      revealChangedRow();
+      showPlanning(registration.id, result.planning, `${registration.playerName} was removed from future planning. Registration and payment history were preserved.`);
+      focusManageButton(registration.id);
     } catch {
       setActionError('Could not save this roster change. Confirm the reason and retained registration, then try again.');
     } finally {
       setSavingAction(false);
     }
+  }
+
+  function cancelCorrection(registrationId: string) {
+    setEditingId(null);
+    setCorrection(null);
+    setCorrectionError(null);
+    focusManageButton(registrationId);
+  }
+
+  function cancelAction(registrationId: string) {
+    setActionId(null);
+    setActionMode(null);
+    setActionError(null);
+    focusManageButton(registrationId);
   }
 
   async function print() {
@@ -227,33 +302,77 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
   }
   if (!roster) return null;
 
+  const query = search.trim().toLocaleLowerCase();
+  const registrationMatches = (registration: RosterRegistrationDTO) => {
+    const searchTarget = `${registration.playerName} ${registration.bibNumber ?? ''} ${registration.parentName} ${registration.memberAssociation}`.toLocaleLowerCase();
+    if (query && !searchTarget.includes(query)) return false;
+    if (filter === 'attention') return needsAttention(registration);
+    if (filter === 'not-checked-in') return !registration.checkedInAt && !registration.removedAt;
+    if (filter === 'paid') return registration.status === 'PAID';
+    if (filter === 'withdrawn') return registration.status === 'WITHDRAWN';
+    if (filter === 'duplicate') return registration.status === 'DUPLICATE';
+    return true;
+  };
+  const matchingIds = new Set(roster.registrations.filter(registrationMatches).map((registration) => registration.id));
+  const checkedInCount = roster.registrations.filter((registration) => registration.checkedInAt).length;
+  const attentionCount = roster.registrations.filter(needsAttention).length;
+  const filtersActive = Boolean(query) || filter !== 'all';
+
   return (
     <section className="roster-page">
-      <h1>Event roster</h1>
-      <p className="roster-summary">{roster.registrations.length} registrations · {roster.registrations.filter((registration) => registration.checkedInAt).length} checked in · {roster.registrations.filter((registration) => !registration.checkedInAt && (registration.status === 'PENDING' || registration.ageFlagged)).length} need attention</p>
-      <section aria-labelledby="position-counts-heading">
+      <header className="roster-page-header no-print">
+        <div>
+          <h1>Event roster</h1>
+          <p className="roster-summary">{roster.registrations.length} registrations · {checkedInCount} checked in · {attentionCount} need attention</p>
+        </div>
+        <button type="button" disabled={printing} onClick={print}>{printing ? 'Preparing roster…' : 'Print roster'}</button>
+      </header>
+      <header className="roster-print-heading no-screen" aria-hidden="true">
+        <p className="roster-print-title">Event roster</p>
+        <p>{event ? `${event.name} · ${event.division} ${event.section} · ${formatTrialDate(event.eventDate)}` : `Event ${eventId}`}</p>
+        <p>Admin working copy. Guardian contacts, dates of birth, payment details and history are excluded. Store or dispose securely.</p>
+      </header>
+
+      <section className="roster-position-summary no-print" aria-labelledby="position-counts-heading">
         <h2 id="position-counts-heading">Position choices</h2>
         <div className="position-counts">
           <PositionCounts title="First choice" counts={roster.positionCounts.rank1} />
           <PositionCounts title="Second choice" counts={roster.positionCounts.rank2} />
           <PositionCounts title="Third choice" counts={roster.positionCounts.rank3} />
-          <p>Opted in to extra positions: {roster.positionCounts.extraOptIn}</p>
+          <p>Extra-position opt-in <strong>{roster.positionCounts.extraOptIn}</strong></p>
         </div>
       </section>
-      <p className="roster-print-action no-print"><button type="button" disabled={printing} onClick={print}>{printing ? 'Preparing roster…' : 'Print roster'}</button></p>
-      {exportError ? <p role="alert">{exportError}</p> : null}
-      {correctionStatus ? <p className="message-confirmation" role="status">{correctionStatus}</p> : null}
-      {actionStatus ? <p className="message-confirmation" role="status">{actionStatus}</p> : null}
-      {!actionId && actionError ? <p role="alert">{actionError}</p> : null}
-      {planningGaps.length > 0 ? <div role="alert"><h2>Future plan needs attention</h2><ul>{planningGaps.map((gap, index) => <li key={`${gap.code}-${index}`}>{gap.message}</li>)}</ul><p>Completed rounds and saved attendance were not changed.</p></div> : null}
-      {roster.registrations.length === 0 ? <p>No registrations for this event.</p> : (
+
+      <p className="roster-print-note no-print">Admin-only roster. Printed copies omit guardian contacts, dates of birth, payment details and history. Store or dispose of copies securely.</p>
+      {exportError ? <p className="roster-message no-print" role="alert">{exportError}</p> : null}
+      {planningGaps.length > 0 ? <div className="roster-planning-warning no-print" role="alert"><h2>Future plan needs attention</h2><ul>{planningGaps.map((gap, index) => <li key={`${gap.code}-${index}`}>{gap.message}</li>)}</ul><p>Completed rounds and saved attendance were not changed.</p></div> : null}
+
+      {roster.registrations.length === 0 ? (
+        <div className="roster-empty-state">
+          <h2>No registrations yet</h2>
+          <p>No registrations for this event. Check that registration is open, or add a player from the event day-of-registration flow.</p>
+          <Link to={`/admin/events/${eventId}/day-of-registration`}>Add a day-of registration</Link>
+        </div>
+      ) : (
         <>
-          <p className="scroll-region-note">Scroll sideways to see all roster details.</p>
+          <section className="roster-workbar no-print" aria-label="Roster search and filters">
+            <label htmlFor="roster-search">Find player, Number, guardian or association
+              <input id="roster-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Player name or Number" />
+            </label>
+            <div className="roster-filter-group" role="group" aria-label="Filter roster">
+              {([
+                ['all', 'All'], ['attention', `Needs attention (${attentionCount})`], ['not-checked-in', 'Not checked in'],
+                ['paid', 'Paid'], ['withdrawn', 'Withdrawn'], ['duplicate', 'Duplicate'],
+              ] as const).map(([value, label]) => <button type="button" key={value} className="roster-filter-button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
+            </div>
+            <p className="roster-result-count" aria-live="polite">Showing {matchingIds.size} of {roster.registrations.length} registrations.</p>
+          </section>
+          <p className="scroll-region-note no-print">Scroll sideways to see all roster details.</p>
           <div className="table-scroll" role="region" aria-label="Event roster" tabIndex={0}>
             <table className="roster-table">
               <caption>Registrations, payment status and trial-day attendance</caption>
               <thead>
-                <tr><th scope="col">Player</th><th scope="col">Number</th><th scope="col" className="roster-screen-only">Parent or guardian</th><th scope="col">Association</th><th scope="col">Positions</th><th scope="col" className="roster-screen-only">Payment</th><th scope="col">Check-in</th><th scope="col" className="roster-screen-only">Actions</th><th scope="col" className="roster-screen-only">History</th></tr>
+                <tr><th scope="col">Player</th><th scope="col" className="roster-number-column">Number</th><th scope="col" className="roster-detail-column roster-screen-only">Parent or guardian</th><th scope="col" className="roster-detail-column">Association</th><th scope="col" className="roster-detail-column">Positions</th><th scope="col" className="roster-detail-column roster-screen-only">Payment</th><th scope="col">Check-in</th><th scope="col" className="roster-screen-only">Actions</th><th scope="col" className="roster-history-column roster-screen-only">History</th></tr>
               </thead>
               <tbody>
                 {roster.registrations.map((registration) => {
@@ -263,48 +382,67 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                     : registration.bibNumber !== null ? 'Check-in undone'
                       : 'Not checked in';
                   const currentAssociationInactive = associations !== null && !associations.some((association) => association.name === registration.memberAssociation);
+                  const labels = attentionLabels(registration);
+                  const isVisible = matchingIds.has(registration.id);
+                  const feedback = rowFeedback?.registrationId === registration.id ? rowFeedback : null;
                   return (
                     <Fragment key={registration.id}>
-                      <tr>
+                      <tr className={isVisible ? '' : 'roster-filter-hidden'}>
                         <th scope="row">
                           <div className="roster-player-identity">
-                            <span>{registration.playerName}{registration.ageFlagged ? <span> · review flagged</span> : null}</span>
+                            <span>{registration.playerName}</span>
+                            <span className="roster-mobile-number">Number {registration.bibNumber ?? 'not assigned'}</span>
+                            {labels.map((label) => <span className="roster-attention-label" key={label}>{label}</span>)}
                             <span className="roster-screen-only">DOB {registration.dateOfBirth}</span>
+                            {feedback ? <span className="roster-row-feedback no-print" role="status">{feedback.message}{feedback.draftPlanId ? <> <Link to={`/admin/events/${eventId}/plan`}>Review draft plan</Link></> : null}</span> : null}
                           </div>
                         </th>
-                        <td>{registration.bibNumber ?? 'Not assigned'}</td>
-                        <td className="roster-screen-only">{registration.parentName}<br /><a href={`mailto:${registration.parentEmail}`}>{registration.parentEmail}</a><br />{registration.parentMobile}</td>
-                        <td>{registration.memberAssociation}</td>
-                        <td>{positions}{registration.optInExtraPositions ? ' · extra positions opted in' : ''}</td>
-                        <td className="roster-screen-only">{registration.status}<br />{amount}</td>
+                        <td className="roster-number-column">{registration.bibNumber ?? 'Not assigned'}</td>
+                        <td className="roster-detail-column roster-screen-only">{registration.parentName}<br /><a href={`mailto:${registration.parentEmail}`}>{registration.parentEmail}</a><br />{registration.parentMobile}</td>
+                        <td className="roster-detail-column">{registration.memberAssociation}</td>
+                        <td className="roster-detail-column">{positions}{registration.optInExtraPositions ? ' · extra positions opted in' : ''}</td>
+                        <td className="roster-detail-column roster-screen-only">{registration.status}<br />{amount}</td>
                         <td><span className={`roster-attendance ${registration.checkedInAt ? 'is-checked-in' : ''}`}>{attendance}</span></td>
                         <td className="roster-screen-only">
-                          <div className="roster-player-actions">
-                            <button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
-                            {registration.status === 'PAID' && !registration.checkedInAt ? <button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button> : null}
-                            {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
-                              <button type="button" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove</button>
-                              <button type="button" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Duplicate</button>
-                            </> : null}
-                          </div>
+                          <details id={`roster-manage-${registration.id}`} className="roster-player-menu">
+                            <summary aria-label={`Manage player ${registration.playerName}`}>Manage</summary>
+                            <div>
+                              <div className="roster-mobile-details">
+                                <strong>Player details</strong>
+                                <span>{registration.parentName}</span>
+                                <a href={`mailto:${registration.parentEmail}`}>{registration.parentEmail}</a>
+                                <span>{registration.parentMobile}</span>
+                                <span>{registration.memberAssociation}</span>
+                                <span>{positions || 'No positions selected'}</span>
+                                <span>{registration.status} · {amount}</span>
+                              </div>
+                              <button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct DOB / association</button>
+                              {registration.status === 'PAID' && !registration.checkedInAt ? <button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => beginAction(registration, 'arrival')}>Complete late arrival</button> : null}
+                              {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
+                                <button type="button" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove</button>
+                                <button type="button" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Mark as duplicate</button>
+                              </> : null}
+                              <Link to={`/admin/events/${eventId}/roster/${registration.id}/changes`}>View changes</Link>
+                            </div>
+                          </details>
                         </td>
-                        <td className="roster-screen-only"><Link to={`/admin/events/${eventId}/roster/${registration.id}/changes`}>View changes</Link></td>
+                        <td className="roster-history-column roster-screen-only"><Link to={`/admin/events/${eventId}/roster/${registration.id}/changes`}>View changes</Link></td>
                       </tr>
                       {actionId === registration.id && actionMode ? (
-                        <tr className="roster-correction-row">
+                        <tr className={`roster-correction-row${isVisible ? '' : ' roster-filter-hidden'}`}>
                           <td colSpan={9}>
-                            <form onSubmit={(event) => void saveRosterAction(event, registration)}>
-                              <h3>{actionMode === 'remove' ? `Remove ${registration.playerName}` : `Mark ${registration.playerName} as a duplicate`}</h3>
-                              <p><strong>No automatic refund.</strong> Removing a paid player does not issue a refund. Handle any refund separately through the club.</p>
+                            <form className="roster-correction-form" onSubmit={(event) => void saveRosterAction(event, registration)}>
+                              <h3 id={`roster-action-${registration.id}`} tabIndex={-1}>{actionMode === 'arrival' ? `Confirm late arrival for ${registration.playerName}` : actionMode === 'remove' ? `Remove ${registration.playerName}` : `Mark ${registration.playerName} as a duplicate`}</h3>
+                              {actionMode === 'arrival' ? <><p>Confirm that this is {registration.playerName}, and that the paid registration should now be checked in.</p><p>{registration.bibNumber === null ? 'A Number will be assigned when attendance is saved.' : `Number ${registration.bibNumber} will remain assigned.`}</p></> : <p><strong>No automatic refund.</strong> Removing a paid player does not issue a refund. Handle any refund separately through the club.</p>}
                               {actionError ? <p role="alert">{actionError}</p> : null}
                               {actionMode === 'remove' ? <>
-                                <p><label htmlFor={`removal-reason-${registration.id}`}>Removal reason</label><select id={`removal-reason-${registration.id}`} required value={removalReason} onChange={(event) => setRemovalReason(event.target.value)}>
+                                <p><label htmlFor={`removal-reason-${registration.id}`}>Removal reason</label><select id={`removal-reason-${registration.id}`} required autoFocus value={removalReason} onChange={(event) => setRemovalReason(event.target.value)}>
                                   <option value="">Choose a reason</option>
                                   <option>Duplicate</option><option>Unable to attend</option><option>Late withdrawal</option><option>Ineligible correction</option><option>Did not arrive</option><option>Other</option>
                                 </select></p>
                                 <p><label htmlFor={`removal-note-${registration.id}`}>Reason note</label><textarea id={`removal-note-${registration.id}`} maxLength={2000} aria-required={removalReason === 'Other'} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /></p>
-                              </> : <>
-                                <p><label htmlFor={`retained-${registration.id}`}>Retained registration</label><select id={`retained-${registration.id}`} required value={retainedId} onChange={(event) => setRetainedId(event.target.value)}>
+                              </> : actionMode === 'duplicate' ? <>
+                                <p><label htmlFor={`retained-${registration.id}`}>Retained registration</label><select id={`retained-${registration.id}`} required autoFocus value={retainedId} onChange={(event) => setRetainedId(event.target.value)}>
                                   <option value="">Choose the registration to retain</option>
                                   {roster.registrations.filter((candidate) => candidate.id !== registration.id &&
                                     (candidate.status === 'PENDING' || candidate.status === 'PAID') && !candidate.ageFlagged && !candidate.removedAt &&
@@ -312,22 +450,20 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                   ).map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.playerName} ({candidate.parentEmail})</option>)}
                                 </select></p>
                                 <p><label htmlFor={`duplicate-note-${registration.id}`}>Duplicate note (optional)</label><textarea id={`duplicate-note-${registration.id}`} maxLength={2000} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /></p>
-                              </>}
-                              <p><button type="submit" disabled={savingAction}>{actionMode === 'remove' ? 'Confirm removal' : 'Confirm duplicate'}</button> <button type="button" className="button-secondary" disabled={savingAction} onClick={() => { setActionId(null); setActionMode(null); }}>Cancel</button></p>
+                              </> : null}
+                              <p className="roster-correction-actions"><button type="submit" disabled={savingAction}>{actionMode === 'arrival' ? 'Confirm late arrival' : actionMode === 'remove' ? 'Confirm removal' : 'Confirm duplicate'}</button> <button type="button" className="button-secondary" disabled={savingAction} onClick={() => cancelAction(registration.id)}>Cancel</button></p>
                             </form>
                           </td>
                         </tr>
                       ) : null}
                       {editingId === registration.id && correction ? (
-                        <tr className="roster-correction-row">
+                        <tr className={`roster-correction-row${isVisible ? '' : ' roster-filter-hidden'}`}>
                           <td colSpan={9}>
                             <form className="roster-correction-form" onSubmit={(event) => saveCorrection(event, registration)}>
-                              <h3>Correct registration details for {registration.playerName}</h3>
-                              <p>Payment, Number and check-in details stay unchanged.</p>
-                              {associationError ? (
-                                <p role="alert">{associationError} <button type="button" onClick={() => void loadAssociations()}>Retry</button></p>
-                              ) : null}
-                              {correctionError ? <p role="alert">{correctionError}</p> : null}
+                              <h3 id={`roster-editor-${registration.id}`} tabIndex={-1}>Correct registration details for {registration.playerName}</h3>
+                              <p>Correct only the date of birth or member association. Payment, Number and check-in stay unchanged.</p>
+                              {associationError ? <p role="alert">{associationError} <button type="button" onClick={() => void loadAssociations()}>Retry</button></p> : null}
+                              {correctionError ? <p role="alert">{correctionError}{correctionError.includes('no longer exists') ? <> <button type="button" onClick={() => { setRetry((count) => count + 1); cancelCorrection(registration.id); }}>Reload roster</button></> : null}</p> : null}
                               <div className="roster-correction-fields">
                                 <p>
                                   <label htmlFor={`correction-dob-${registration.id}`}>Player date of birth</label>
@@ -345,7 +481,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                               <p><label htmlFor={`correction-reason-${registration.id}`}>Who confirmed the correction, and how?</label><input id={`correction-reason-${registration.id}`} required minLength={3} maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} placeholder="For example: guardian confirmed by phone on 12 September" /></p>
                               <p className="roster-correction-actions">
                                 <button type="submit" disabled={savingCorrection || loadingAssociations}>{savingCorrection ? 'Saving...' : 'Save correction'}</button>
-                                <button className="button-secondary" type="button" disabled={savingCorrection} onClick={() => { setEditingId(null); setCorrection(null); setCorrectionError(null); }}>Cancel</button>
+                                <button className="button-secondary" type="button" disabled={savingCorrection} onClick={() => cancelCorrection(registration.id)}>Cancel</button>
                               </p>
                             </form>
                           </td>
@@ -354,9 +490,11 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                     </Fragment>
                   );
                 })}
+                {matchingIds.size === 0 ? <tr className="roster-no-matches no-print"><td colSpan={9}><strong>No players match these filters.</strong><br /><button type="button" className="button-secondary" onClick={() => { setSearch(''); setFilter('all'); }}>Clear search and filters</button></td></tr> : null}
               </tbody>
             </table>
           </div>
+          {filtersActive ? <p className="roster-print-filter-note no-print">Printing still includes the full roster, not only the current filters.</p> : null}
         </>
       )}
     </section>
