@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-16T21:33:09Z",
+  "generatedAt": "2026-12-04T04:35:00Z",
   "title": "Design System: Chisholm Netball Trials",
   "extensions": {
     "colorMeta": {
@@ -124,36 +124,120 @@
           "oklch(95% 0.035 257.3)"
         ]
       },
-      "placeholder-ink": { "role": "neutral", "displayName": "Placeholder Ink", "canonical": "#4f4b55" },
-      "focus-amber": { "role": "focus", "displayName": "Focus Amber", "canonical": "#a65c00" },
-      "invalid-border": { "role": "error", "displayName": "Invalid Border", "canonical": "#9c1c26" },
-      "camera-background": { "role": "surface", "displayName": "Camera Background", "canonical": "#161216" },
-      "success-ink": { "role": "success", "displayName": "Success Ink", "canonical": "#103f2b" },
-      "success-surface": { "role": "success", "displayName": "Success Surface", "canonical": "#dff2e8" },
-      "warning-ink": { "role": "warning", "displayName": "Warning Ink", "canonical": "#4d3500" },
-      "warning-surface": { "role": "warning", "displayName": "Warning Surface", "canonical": "#fff0bf" },
-      "error-ink": { "role": "error", "displayName": "Error Ink", "canonical": "#721a20" },
-      "error-surface": { "role": "error", "displayName": "Error Surface", "canonical": "#fde9e9" },
-      "warning-panel": { "role": "warning", "displayName": "Warning Panel", "canonical": "#fff3d0" },
-      "warning-border": { "role": "warning", "displayName": "Warning Border", "canonical": "#a65c00" }
+      "placeholder-ink": {
+        "role": "neutral",
+        "displayName": "Placeholder Ink",
+        "canonical": "#4f4b55"
+      },
+      "focus-amber": {
+        "role": "focus",
+        "displayName": "Focus Amber",
+        "canonical": "#a65c00"
+      },
+      "invalid-border": {
+        "role": "error",
+        "displayName": "Invalid Border",
+        "canonical": "#9c1c26"
+      },
+      "camera-background": {
+        "role": "surface",
+        "displayName": "Camera Background",
+        "canonical": "#161216"
+      },
+      "success-ink": {
+        "role": "success",
+        "displayName": "Success Ink",
+        "canonical": "#103f2b"
+      },
+      "success-surface": {
+        "role": "success",
+        "displayName": "Success Surface",
+        "canonical": "#dff2e8"
+      },
+      "warning-ink": {
+        "role": "warning",
+        "displayName": "Warning Ink",
+        "canonical": "#4d3500"
+      },
+      "warning-surface": {
+        "role": "warning",
+        "displayName": "Warning Surface",
+        "canonical": "#fff0bf"
+      },
+      "error-ink": {
+        "role": "error",
+        "displayName": "Error Ink",
+        "canonical": "#721a20"
+      },
+      "error-surface": {
+        "role": "error",
+        "displayName": "Error Surface",
+        "canonical": "#fde9e9"
+      },
+      "warning-panel": {
+        "role": "warning",
+        "displayName": "Warning Panel",
+        "canonical": "#fff3d0"
+      },
+      "warning-border": {
+        "role": "warning",
+        "displayName": "Warning Border",
+        "canonical": "#a65c00"
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display headline", "purpose": "The public-home headline only." },
-      "headline": { "displayName": "Page headline", "purpose": "Page titles across public and Admin screens." },
-      "body": { "displayName": "System body", "purpose": "Forms, guidance, event details and data." },
-      "label": { "displayName": "Control label", "purpose": "Form labels, navigation and buttons." },
-      "public-trial-title": { "displayName": "Public trial title", "purpose": "The name of each upcoming public trial." },
-      "scan-result": { "displayName": "Scan result", "purpose": "Prominent feedback after scanning a ticket." },
-      "game-section": { "displayName": "Game section", "purpose": "Event and court headings in the Full Game List." },
-      "game-table": { "displayName": "Game table", "purpose": "Compact game and position table content on larger screens." },
-      "game-table-mobile": { "displayName": "Mobile game table", "purpose": "Compact position tables on narrow screens." },
-      "consequence-note": { "displayName": "Consequence note", "purpose": "Compact helper copy beside consequential Admin actions." }
+      "display": {
+        "displayName": "Display headline",
+        "purpose": "The public-home headline only."
+      },
+      "headline": {
+        "displayName": "Page headline",
+        "purpose": "Page titles across public and Admin screens."
+      },
+      "body": {
+        "displayName": "System body",
+        "purpose": "Forms, guidance, event details and data."
+      },
+      "label": {
+        "displayName": "Control label",
+        "purpose": "Form labels, navigation and buttons."
+      },
+      "public-trial-title": {
+        "displayName": "Public trial title",
+        "purpose": "The name of each upcoming public trial."
+      },
+      "scan-result": {
+        "displayName": "Scan result",
+        "purpose": "Prominent feedback after scanning a ticket."
+      },
+      "game-section": {
+        "displayName": "Game section",
+        "purpose": "Event and court headings in the Full Game List."
+      },
+      "game-table": {
+        "displayName": "Game table",
+        "purpose": "Compact game and position table content on larger screens."
+      },
+      "game-table-mobile": {
+        "displayName": "Mobile game table",
+        "purpose": "Compact position tables on narrow screens."
+      },
+      "consequence-note": {
+        "displayName": "Consequence note",
+        "purpose": "Compact helper copy beside consequential Admin actions."
+      }
     },
     "shadows": [],
     "motion": [],
     "breakpoints": [
-      { "name": "mobile-header", "value": "38rem" },
-      { "name": "admin-sidebar-collapse", "value": "56rem" }
+      {
+        "name": "mobile-header",
+        "value": "38rem"
+      },
+      {
+        "name": "admin-sidebar-collapse",
+        "value": "56rem"
+      }
     ]
   },
   "components": [
@@ -185,9 +269,9 @@
       "name": "Admin navigation",
       "kind": "nav",
       "refersTo": "app-bar",
-      "description": "A blue app bar with compact, underlined navigation.",
-      "html": "<nav class=\"ds-admin-nav\"><a href=\"#\">Events</a><a href=\"#\">Member associations</a><a href=\"#\">Bib colors</a></nav>",
-      "css": ".ds-admin-nav{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;min-height:4.5rem;padding:.75rem clamp(1rem,4vw,3rem);color:var(--ink);background:var(--club-blue);border-bottom:.25rem solid var(--burgundy)}.ds-admin-nav a{color:var(--ink);font-weight:650;text-underline-offset:.18em}.ds-admin-nav a:hover{text-decoration-thickness:2px}.ds-admin-nav a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}"
+      "description": "A blue app bar with Events, consistent disclosure menus for Admin areas, Help and Club setup, plus Sign out.",
+      "html": "<header class=\"ds-admin-bar\"><a class=\"ds-admin-brand\" href=\"#\">Trials</a><nav class=\"ds-admin-nav\"><a href=\"#\">Events</a><details><summary>Admin areas</summary><div><a href=\"#\">Registrations</a><a href=\"#\">Communications</a></div></details><details><summary>Help</summary><div><a href=\"#\">Admin guide</a><a href=\"#\">Release notes</a></div></details><details><summary>Club setup</summary><div><a href=\"#\">Bib colours</a><a href=\"#\">Settings</a></div></details></nav><button class=\"ds-signout\">Sign out</button></header>",
+      "css": ".ds-admin-bar{display:flex;align-items:center;gap:1.5rem;min-height:4.5rem;padding:.75rem clamp(1rem,4vw,3rem);color:var(--ink);background:var(--club-blue);border-bottom:.25rem solid var(--burgundy)}.ds-admin-brand{padding:.4rem .75rem;color:var(--burgundy);background:var(--paper);font-weight:800;text-decoration:none}.ds-admin-nav{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-right:auto}.ds-admin-nav>a,.ds-admin-nav summary{display:flex;align-items:center;min-height:2.75rem;color:var(--ink);font-weight:400;text-decoration:underline;text-underline-offset:.18em;cursor:pointer}.ds-admin-nav details{position:relative}.ds-admin-nav details>div{position:absolute;z-index:10;top:calc(100% + .25rem);left:0;display:grid;min-width:15rem;padding:.25rem .75rem;background:var(--paper);border:1px solid var(--line)}.ds-admin-nav details:not([open])>div{display:none}.ds-admin-nav details a{display:flex;align-items:center;min-height:2.75rem;color:var(--ink)}.ds-signout{min-height:2.75rem;padding:.55rem 1rem;color:var(--paper);font-weight:650;background:var(--burgundy);border:1px solid var(--burgundy);border-radius:.3rem}.ds-admin-bar :focus-visible{outline:3px solid var(--ink);outline-offset:3px}"
     },
     {
       "name": "Public home banner",
@@ -220,35 +304,59 @@
       "description": "A pale-blue confirmation panel with a restrained border.",
       "html": "<section class=\"ds-message-confirmation\"><h2>Message sent</h2><p>Your update is saved.</p></section>",
       "css": ".ds-message-confirmation{max-width:44rem;margin-block:1.25rem;padding:1rem 1.25rem;color:var(--ink);background:var(--blue-pale);border:1px solid var(--line);border-radius:.25rem}.ds-message-confirmation h2{margin-top:0}"
+    },
+    {
+      "name": "Roster player actions",
+      "kind": "custom",
+      "refersTo": "button-secondary",
+      "description": "Compact identity-led row actions for dense event rosters.",
+      "html": "<div class=\"ds-roster-player\"><div><strong>Amelia Anderson</strong><span>Date of birth: 2010-01-01</span></div><div class=\"ds-roster-actions\"><button>Correct details</button><button>Complete late arrival</button><button>Remove player</button><button>Mark duplicate</button></div></div>",
+      "css": ".ds-roster-player{display:grid;gap:.35rem;min-width:18rem;color:var(--ink)}.ds-roster-player strong{font-weight:750}.ds-roster-player>div>span{display:block;color:var(--placeholder-ink);font-size:.9rem}.ds-roster-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem .8rem}.ds-roster-actions button{min-height:1.9rem;padding:.15rem 0;color:var(--burgundy);background:transparent;border:0;font-size:.9rem;font-weight:650;text-decoration:underline;text-underline-offset:.16em;cursor:pointer}.ds-roster-actions button:hover{color:var(--burgundy-dark);text-decoration-thickness:2px}.ds-roster-actions button:focus-visible{outline:3px solid #a65c00;outline-offset:3px}"
     }
   ],
   "narrative": {
     "northStar": "The Sideline Clipboard",
-    "overview": "The interface is a calm, practical clipboard for match day: committee members can scan registrations, court assignments and player numbers quickly, while families get clear next steps on a phone. The Chisholm wordmark and blue-and-plum palette provide recognition; the rest of the interface stays straightforward so trial information leads.\n\nPublic pages are welcoming and reassuring. Admin pages favor clear status, compact workflows and explainable data. Printed selectors carry the same hierarchy onto paper, with strong grids, writable fields and team-color names that remain useful in grayscale.",
+    "overview": "Treat the interface like a calm, practical match-day clipboard. Committee members should scan registrations, court assignments and player numbers quickly, while families get clear next steps on a phone. The Chisholm wordmark and blue-and-plum palette provide recognition. Keep the rest straightforward so the trial information leads.\n\nPublic pages should feel welcoming and reassuring. Admin pages favour clear status, compact workflows and data that is easy to explain. Printed selectors carry the same hierarchy onto paper, with strong grids, writable fields and team-colour names that remain useful in greyscale.",
     "keyCharacteristics": [
-      "Operational, task-first layouts with familiar controls.",
-      "Blue surfaces identify the club shell; plum identifies actions and links.",
-      "Data tables and print sheets prioritize legibility over decoration.",
-      "A single system sans-serif voice across screens and forms."
+      "Keep layouts operational, task-first and built from familiar controls.",
+      "Use blue for the club shell and plum for actions and links.",
+      "Prioritise legibility in data tables and print sheets, not decoration.",
+      "Use one system sans-serif stack across screens and forms."
     ],
     "rules": [
-      { "name": "The Written Color Rule", "body": "A team-color swatch always appears with its written name. Grayscale printing must not remove the distinction between teams.", "section": "colors" },
-      { "name": "The One Accent Rule", "body": "Deep Plum carries the main action; Chisholm Blue belongs to the shell and broad club surfaces. Keep both purposeful.", "section": "colors" },
-      { "name": "The Single Voice Rule", "body": "Do not introduce a display font or an unrelated type family; the interface uses one system sans-serif stack.", "section": "typography" },
-      { "name": "The Flat Surface Rule", "body": "Use borders and tonal surfaces for structure; do not add shadows to controls or panels.", "section": "elevation" }
+      {
+        "name": "The Written Colour Rule",
+        "body": "Always pair a team-colour swatch with its written name. Greyscale printing must preserve the distinction between teams.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Accent Rule",
+        "body": "Deep Plum carries the main action; Chisholm Blue belongs to the shell and broad club surfaces. Keep both purposeful.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Voice Rule",
+        "body": "Do not introduce a display font or an unrelated type family; the interface uses one system sans-serif stack.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Use borders and tonal surfaces for structure; do not add shadows to controls or panels.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do preserve the supplied club wordmark and its white backing.",
-      "Do use Number for a player's assigned identifier; reserve “bib color” for team uniforms.",
-      "Do pair each team-color swatch with its written name.",
+      "Do use Number for a player’s assigned identifier; reserve “bib colour” for team uniforms.",
+      "Do pair each team-colour swatch with its written name.",
       "Do retain visible keyboard focus and text labels for statuses.",
       "Do keep the public form calm and the Admin tables dense but readable."
     ],
     "donts": [
-      "Don't use color as the only team identifier.",
-      "Don't add decorative photography, remote fonts or unprovided brand assets.",
-      "Don't add drop shadows, gradients or rounded-card scaffolding to the otherwise flat interface.",
-      "Don't treat the legacy browser theme-color metadata as the canonical plum for interface components."
+      "Don’t use colour as the only team identifier.",
+      "Don’t add decorative photography, remote fonts or unprovided brand assets.",
+      "Don’t add drop shadows, gradients or rounded-card scaffolding to the otherwise flat interface.",
+      "Don’t treat the legacy browser theme-color metadata as the canonical plum for interface components."
     ]
   }
 }

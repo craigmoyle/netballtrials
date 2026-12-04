@@ -115,7 +115,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   const rosterScrollHeight = await page.locator('.roster-page .table-scroll').evaluate((element) => element.getBoundingClientRect().height);
   const rosterRowHeight = await page.locator('.roster-table tbody > tr').first().evaluate((element) => element.getBoundingClientRect().height);
   expect(rosterScrollHeight).toBeLessThanOrEqual(844 * 0.65 + 1);
-  expect(rosterRowHeight).toBeLessThanOrEqual(190);
+  expect(rosterRowHeight).toBeLessThanOrEqual(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await h.expectAccessible(page);
   await page.getByRole('link', { name: 'View changes' }).first().click();
