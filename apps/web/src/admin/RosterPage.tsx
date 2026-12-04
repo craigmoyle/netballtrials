@@ -253,7 +253,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
             <table className="roster-table">
               <caption>Registrations, payment status and trial-day attendance</caption>
               <thead>
-                <tr><th scope="col">Player</th><th scope="col">Number</th><th scope="col" className="roster-screen-only">Parent or guardian</th><th scope="col">Association</th><th scope="col">Positions</th><th scope="col" className="roster-screen-only">Payment</th><th scope="col">Check-in</th><th scope="col" className="roster-screen-only">History</th></tr>
+                <tr><th scope="col">Player</th><th scope="col">Number</th><th scope="col" className="roster-screen-only">Parent or guardian</th><th scope="col">Association</th><th scope="col">Positions</th><th scope="col" className="roster-screen-only">Payment</th><th scope="col">Check-in</th><th scope="col" className="roster-screen-only">Actions</th><th scope="col" className="roster-screen-only">History</th></tr>
               </thead>
               <tbody>
                 {roster.registrations.map((registration) => {
@@ -269,15 +269,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                         <th scope="row">
                           <div className="roster-player-identity">
                             <span>{registration.playerName}{registration.ageFlagged ? <span> · review flagged</span> : null}</span>
-                            <span className="roster-screen-only">Date of birth: {registration.dateOfBirth}</span>
-                          </div>
-                          <div className="roster-player-actions roster-screen-only">
-                            <button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
-                            {registration.status === 'PAID' && !registration.checkedInAt ? <button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button> : null}
-                            {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
-                              <button type="button" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove player</button>
-                              <button type="button" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Mark duplicate</button>
-                            </> : null}
+                            <span className="roster-screen-only">DOB {registration.dateOfBirth}</span>
                           </div>
                         </th>
                         <td>{registration.bibNumber ?? 'Not assigned'}</td>
@@ -285,12 +277,22 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                         <td>{registration.memberAssociation}</td>
                         <td>{positions}{registration.optInExtraPositions ? ' · extra positions opted in' : ''}</td>
                         <td className="roster-screen-only">{registration.status}<br />{amount}</td>
-                        <td>{attendance}</td>
+                        <td><span className={`roster-attendance ${registration.checkedInAt ? 'is-checked-in' : ''}`}>{attendance}</span></td>
+                        <td className="roster-screen-only">
+                          <div className="roster-player-actions">
+                            <button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct details</button>
+                            {registration.status === 'PAID' && !registration.checkedInAt ? <button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => void completeArrival(registration)}>Complete late arrival</button> : null}
+                            {registration.status !== 'WITHDRAWN' && registration.status !== 'DUPLICATE' ? <>
+                              <button type="button" aria-label={`Remove player ${registration.playerName}`} onClick={() => beginAction(registration, 'remove')}>Remove</button>
+                              <button type="button" aria-label={`Mark duplicate for ${registration.playerName} (${registration.parentEmail})`} onClick={() => beginAction(registration, 'duplicate')}>Duplicate</button>
+                            </> : null}
+                          </div>
+                        </td>
                         <td className="roster-screen-only"><Link to={`/admin/events/${eventId}/roster/${registration.id}/changes`}>View changes</Link></td>
                       </tr>
                       {actionId === registration.id && actionMode ? (
                         <tr className="roster-correction-row">
-                          <td colSpan={8}>
+                          <td colSpan={9}>
                             <form onSubmit={(event) => void saveRosterAction(event, registration)}>
                               <h3>{actionMode === 'remove' ? `Remove ${registration.playerName}` : `Mark ${registration.playerName} as a duplicate`}</h3>
                               <p><strong>No automatic refund.</strong> Removing a paid player does not issue a refund. Handle any refund separately through the club.</p>
@@ -318,7 +320,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                       ) : null}
                       {editingId === registration.id && correction ? (
                         <tr className="roster-correction-row">
-                          <td colSpan={8}>
+                          <td colSpan={9}>
                             <form className="roster-correction-form" onSubmit={(event) => saveCorrection(event, registration)}>
                               <h3>Correct registration details for {registration.playerName}</h3>
                               <p>Payment, Number and check-in details stay unchanged.</p>
