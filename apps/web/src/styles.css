@@ -598,9 +598,14 @@ thead { background: var(--blue-pale); }
 .roster-table { min-width: 62rem; }
 .roster-table thead { position: sticky; top: 0; z-index: 3; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
 .roster-table tbody > tr:not(.roster-correction-row):nth-child(even) > * { background: var(--canvas); }
-.roster-table tbody > tr > th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 15rem; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
+.roster-table tbody > tr > th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 18rem; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
 .roster-table tbody > tr:not(.roster-correction-row):nth-child(even) > th[scope="row"] { background: var(--canvas); }
-.roster-table th > button { margin-top: 0.4rem; }
+.roster-player-identity { display: grid; gap: 0.15rem; }
+.roster-player-identity > span:first-child { font-weight: 750; }
+.roster-player-identity .roster-screen-only { color: var(--placeholder-ink); font-size: var(--type-consequence-note); font-weight: 400; }
+.roster-player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.8rem; margin-top: 0.35rem; }
+.roster-player-actions button { min-height: 1.9rem; padding: 0.15rem 0; color: var(--burgundy); background: transparent; border: 0; border-radius: 0; font-size: var(--type-consequence-note); font-weight: 650; text-decoration: underline; text-underline-offset: 0.16em; }
+.roster-player-actions button:hover:not(:disabled) { color: var(--burgundy-dark); background: transparent; text-decoration-thickness: 2px; }
 .roster-correction-row > td { padding: 1rem; background: var(--canvas); border-bottom-color: var(--burgundy); }
 .roster-correction-form { max-width: 46rem; margin: 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); }
 .roster-correction-form h3 { margin-block: 0 0.35rem; }
