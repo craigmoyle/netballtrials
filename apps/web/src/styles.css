@@ -302,7 +302,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--in
 
 .position-counts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(8rem, 1fr));
+  grid-template-columns: repeat(3, minmax(12rem, 1fr)) minmax(10rem, 0.8fr);
   gap: 0.75rem;
   align-items: stretch;
   margin-bottom: 1rem;
@@ -320,7 +320,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--in
 .position-count-group dl div { display: grid; justify-items: center; gap: 0.05rem; }
 .position-count-group dt { color: var(--placeholder-ink); font-size: var(--type-game-table-mobile); font-weight: 800; }
 .position-count-group dd { margin: 0; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.position-counts > p { display: flex; align-items: center; margin: 0; padding: 0.65rem 0.75rem; color: var(--burgundy-dark); background: var(--blue-pale); border-top: 0.18rem solid var(--burgundy); font-weight: 750; }
+.position-counts > p { display: grid; align-content: center; justify-items: center; gap: 0.15rem; margin: 0; padding: 0.65rem 0.75rem; color: var(--burgundy-dark); background: var(--blue-pale); border-top: 0.18rem solid var(--burgundy); font-weight: 750; text-align: center; }
+.position-counts > p strong { font-size: var(--type-game-section); font-variant-numeric: tabular-nums; }
 
 .scroll-region-note { display: none; margin-block: 0.25rem 0.5rem; color: var(--placeholder-ink); font-size: 0.9rem; }
 .table-scroll { width: 100%; overflow-x: auto; }
@@ -370,7 +371,26 @@ thead { background: var(--blue-pale); }
   .registration-form .form-group, #eligibility-confirmation-summary { scroll-margin-top: 7.5rem; }
   .court-color-grid { grid-template-columns: minmax(0, 1fr); }
 
-  .position-counts { grid-template-columns: repeat(2, minmax(7rem, 1fr)); }
+  .position-counts { grid-template-columns: 1fr; }
+  .roster-workbar { grid-template-columns: 1fr; }
+  .roster-filter-group { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; }
+  .roster-filter-button { flex: 0 0 auto; }
+  .roster-page .roster-table, .roster-page .roster-table tbody, .roster-page .roster-table tr, .roster-page .roster-table th, .roster-page .roster-table td { min-width: 0; }
+  .roster-page .roster-table { width: 100%; min-width: 0; table-layout: fixed; }
+  .roster-page .roster-table thead th:first-child { width: 42%; }
+  .roster-page .roster-table thead th:nth-child(7) { width: 30%; }
+  .roster-page .roster-table thead th:nth-child(8) { width: 28%; }
+  .roster-page .roster-table .roster-detail-column, .roster-page .roster-table .roster-number-column, .roster-page .roster-table .roster-history-column { display: none; }
+  .roster-page .roster-table tbody > tr > th[scope="row"] { position: static; min-width: 0; box-shadow: none; }
+  .roster-page .roster-mobile-number { display: block; }
+  .roster-page .roster-mobile-details { display: grid; gap: 0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); font-size: var(--type-consequence-note); font-weight: 400; }
+  .roster-page .roster-mobile-details strong { color: var(--burgundy-dark); }
+  .roster-page .table-scroll[role] { max-height: min(65vh, 42rem); overflow-y: auto; overflow-x: hidden; scrollbar-gutter: auto; }
+  .roster-page .roster-table th, .roster-page .roster-table td { padding: 0.55rem; overflow-wrap: anywhere; }
+  .roster-page .roster-player-menu { min-width: 0; }
+  .roster-page .roster-player-menu > div { width: 100%; }
+  .roster-page .roster-player-menu > summary { justify-content: flex-start; }
+  .roster-page .scroll-region-note { display: none; }
   th, td { padding: 0.55rem; }
 
   .app-header { align-items: flex-start; flex-wrap: wrap; gap: 0.75rem 1rem; }
@@ -422,7 +442,6 @@ thead { background: var(--blue-pale); }
 .round-sheet-player small { color: var(--placeholder-ink); }
 
 .roster-print-action { margin-block: 1rem; }
-@media screen { .roster-page .roster-screen-only { display: initial; } }
 
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
@@ -434,8 +453,13 @@ thead { background: var(--blue-pale); }
   .environment-print-label { display: inline; }
   .sheets-page { position: static; width: 100%; margin: 0; padding: 0; }
   .sheet-preview { position: absolute; inset: 0; width: 100%; overflow: visible; }
-  .no-print, .roster-screen-only, .roster-page .position-counts, .roster-page section[aria-labelledby="position-counts-heading"] { display: none !important; }
+  .no-print, .roster-screen-only, .roster-correction-row, .roster-page .position-counts, .roster-page section[aria-labelledby="position-counts-heading"] { display: none !important; }
   .roster-page { width: 100%; max-width: none; margin: 0; padding: 0; }
+  .roster-print-heading { display: block; margin-bottom: 4mm; border-bottom: 1px solid #111; }
+  .roster-print-heading .roster-print-title { margin: 0 0 1mm; font-size: 16pt; font-weight: 800; }
+  .roster-print-heading p { margin: 0 0 1mm; font-size: 8pt; }
+  .roster-filter-hidden { display: table-row !important; }
+  .roster-table .roster-number-column, .roster-table .roster-detail-column { display: table-cell !important; }
   .player-reference-report { position: absolute; inset: 9mm 0 0; width: 100%; margin: 0; padding: 0; }
   .player-reference-print-context { display: block; margin-bottom: 4mm; font-weight: 650; }
   .player-reference-report .table-scroll { overflow: visible; max-height: none; }
@@ -598,7 +622,24 @@ thead { background: var(--blue-pale); }
 .site-selection-list label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.4rem 0; font-weight: 400; }
 .site-selection-list input[type="checkbox"] { flex: 0 0 auto; min-width: 1.25rem; min-height: 1.25rem; margin-top: 0.1rem; }
 .template-field-help { max-width: 70ch; color: var(--placeholder-ink); }
-.roster-summary { max-width: 50ch; margin: -0.4rem 0 1rem; color: var(--placeholder-ink); font-weight: 650; }
+.roster-summary { max-width: 50ch; margin: -0.4rem 0 0; color: var(--placeholder-ink); font-weight: 650; }
+.roster-page-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 0.18rem solid var(--burgundy); }
+.roster-page-header h1 { margin-bottom: 0.35rem; }
+.roster-position-summary h2 { margin-bottom: 0.5rem; font-size: var(--type-game-section); }
+.roster-print-note, .roster-print-filter-note { max-width: 72ch; color: var(--placeholder-ink); font-size: 0.9rem; }
+.roster-print-note { margin-block: 0.75rem; padding: 0.65rem 0.75rem; background: var(--blue-pale); border: 1px solid var(--line); }
+.roster-message, .roster-planning-warning { margin-block: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--invalid-border); }
+.roster-planning-warning h2 { margin: 0 0 0.35rem; font-size: var(--type-game-section); }
+.roster-planning-warning p { margin-bottom: 0; }
+.roster-workbar { display: grid; grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr); align-items: end; gap: 0.75rem 1rem; margin-block: 1rem 0.75rem; padding-block: 0.75rem; border-block: 1px solid var(--line); }
+.roster-workbar > label { display: grid; gap: 0.25rem; }
+.roster-workbar input { width: 100%; }
+.roster-filter-group { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
+.roster-filter-button { min-height: 2.75rem; padding: 0.35rem 0.65rem; color: var(--burgundy); background: var(--paper); border: 1px solid var(--line); }
+.roster-filter-button[aria-pressed="true"] { color: var(--paper); background: var(--burgundy); border-color: var(--burgundy); }
+.roster-result-count { grid-column: 1 / -1; margin: 0; color: var(--placeholder-ink); font-size: 0.9rem; font-weight: 650; }
+.roster-empty-state { margin-block: 1.5rem; padding-block: 1.25rem; border-block: 1px solid var(--line); }
+.roster-empty-state h2 { margin-top: 0; }
 .roster-page .table-scroll { max-height: min(65vh, 42rem); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .roster-table { min-width: 62rem; }
 .roster-table thead { position: sticky; top: 0; z-index: 3; background: var(--paper); box-shadow: 0 1px 0 var(--line); }
@@ -606,17 +647,27 @@ thead { background: var(--blue-pale); }
 .roster-table tbody > tr > th[scope="row"] { position: sticky; left: 0; z-index: 1; min-width: 13rem; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
 .roster-table tbody > tr:not(.roster-correction-row):nth-child(even) > th[scope="row"] { background: var(--canvas); }
 .roster-table th:nth-child(3), .roster-table td:nth-child(3) { min-width: 16rem; }
-.roster-table th:nth-child(8), .roster-table td:nth-child(8) { min-width: 12rem; }
+.roster-table th:nth-child(8), .roster-table td:nth-child(8) { min-width: 9rem; }
 .roster-attendance { display: inline-flex; align-items: center; min-height: 2rem; padding: 0.15rem 0.45rem; color: var(--placeholder-ink); background: var(--canvas); border: 1px solid var(--line); font-size: var(--type-consequence-note); font-weight: 700; }
 .roster-attendance.is-checked-in { color: var(--success-ink); background: var(--success-surface); border-color: var(--success-ink); }
-.roster-player-identity { display: grid; gap: 0.15rem; }
+.roster-player-identity { display: grid; gap: 0.2rem; }
 .roster-player-identity > span:first-child { font-weight: 750; }
 .roster-player-identity .roster-screen-only { color: var(--placeholder-ink); font-size: var(--type-consequence-note); font-weight: 400; }
-.roster-player-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.35rem 0.75rem; }
-.roster-player-actions button { min-height: 1.9rem; padding: 0.15rem 0; color: var(--burgundy); background: transparent; border: 0; border-radius: 0; font-size: var(--type-consequence-note); font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 0.16em; }
-.roster-player-actions button::after { content: " ›"; }
-.roster-player-actions button:hover:not(:disabled) { color: var(--burgundy-dark); background: transparent; text-decoration-thickness: 2px; }
+.roster-mobile-number { display: none; color: var(--placeholder-ink); font-size: var(--type-consequence-note); font-weight: 650; }
+.roster-attention-label { width: fit-content; padding: 0.1rem 0.35rem; color: var(--warning-ink); background: var(--warning-surface); border: 1px solid var(--warning-border); font-size: var(--type-consequence-note); font-weight: 700; }
+.roster-row-feedback { max-width: 24rem; color: var(--success-ink); font-size: var(--type-consequence-note); font-weight: 650; }
+.roster-row-feedback a { color: inherit; }
+.roster-player-menu { min-width: 7rem; }
+.roster-player-menu > summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--burgundy); font-weight: 700; text-decoration: underline; text-underline-offset: 0.16em; cursor: pointer; }
+.roster-player-menu > div { display: grid; gap: 0.25rem; width: min(15rem, 100%); margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.roster-player-menu button, .roster-player-menu a { display: flex; align-items: center; justify-content: flex-start; min-height: 2.75rem; padding: 0.25rem 0.35rem; color: var(--burgundy); background: transparent; border: 0; border-radius: 0; font-size: var(--type-consequence-note); font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 0.16em; }
+.roster-player-menu button:hover:not(:disabled), .roster-player-menu a:hover { color: var(--paper); background: var(--burgundy); text-decoration: none; }
+.roster-mobile-details { display: none; }
 .roster-correction-row > td { padding: 1rem; background: var(--canvas); border-bottom-color: var(--burgundy); }
+.roster-correction-row .roster-correction-form h3:focus { outline: 3px solid var(--focus-amber); outline-offset: 3px; }
+.roster-filter-hidden { display: none; }
+.roster-no-matches td { padding-block: 1.5rem; text-align: center; }
+.roster-no-matches button { margin-top: 0.75rem; }
 .roster-correction-form { max-width: 46rem; margin: 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); }
 .roster-correction-form h3 { margin-block: 0 0.35rem; }
 .roster-correction-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
