@@ -1,6 +1,6 @@
 # ADR review: what is possible, what it costs, and the choices to make
 
-Reviewed 21 December 2026 against `main`. Both ADRs are direction only; neither is scheduled. This note
+Reviewed 21 December 2026 against `main`. Both ADRs are direction only; neither is scheduled, and **neither is required for Chisholm**. They matter only if the product is offered to other organisations. This note
 records the facts, the options and the questions that need an answer before anyone schedules work.
 
 ## How to read the estimates
@@ -47,9 +47,9 @@ the registration overview, tickets and the parent portal.
 | Risk | Large regression surface (about 48 test files). Planner, check-in and reminders all change | Contradicts the rejected-alternative reasoning in the ADR (duplicate payments, tickets, reminders) | Manual error on trial day |
 | Reversible | no, one-way migration | mostly | yes |
 
-### Timing risk
+### Timing risk (no longer applies)
 
-The ADR says to record this before production cutover and not to run a compatibility-first migration. If the
+Chisholm's first trial is a single week and the ADR is not required for Chisholm, so nothing here delays production. For reference, the ADR said to record this before production cutover and not to run a compatibility-first migration. If the
 first production trial is single-day and the second week comes later, option A then needs a real migration of live
 data, which is the case the ADR wants to avoid. The cheapest moment for A is before production data exists.
 
@@ -115,14 +115,15 @@ holds. The number of associations and whether any are committed decides this.
 4. Players pay once for a series and keep their Number.
 5. Cuts are entered in the app. Cut players are told either through the app or separately by the people running the trial.
 6. The venue is the same each week; courts and times can change.
-7. Weekly records (ADR 0001, option A) are preferred. The linked-event option was rejected: it needs a payment exception, shows families two entries, and needs registration blocked on the second event.
-8. Each association brings its own provider accounts and is the data controller for its registrations.
+7. Cuts can be reversed (for example when a player pulls out). Late joiners must be supported. Chisholm's first trial is a single week. Neither ADR is required for Chisholm; they apply only if the product is offered to other organisations.
+8. Weekly records (ADR 0001, option A) are preferred if multi-week trials are ever built. The linked-event option was rejected: it needs a payment exception, shows families two entries, and needs registration blocked on the second event.
+9. Each association brings its own provider accounts and is the data controller for its registrations.
 
 ## Recommendation
 
-- **ADR 0001**: chosen. Schedule it when a multi-week trial is planned. If the first production trial is single-day, cut over first and migrate later; the migration (one event becomes a series with one week) is mechanical at this size.
-- **ADR 0002**: stay parked until at least one association commits. Do not build tenancy on speculation. Canvass interest first (see below).
-- **Cheap preparation that helps either path**: move Chisholm-specific values (sender address, default policy URL, logo, legal text, timezone) behind configuration, and keep new code free of hard-coded Chisholm identity.
+- **Both ADRs**: park them. Neither is required for Chisholm, so build nothing for them on speculation.
+- **If an association commits**: canvass first (questions below), then decide the isolation model (ADR 0002) and, only if their trials run over several weeks, ADR 0001. Weekly records are the preferred shape for ADR 0001, with reversible cuts and late joiners. If it is built after Chisholm is live, the migration (one event becomes a series with one week) is mechanical at this size.
+- **Optional preparation, only once an association commits**: move Chisholm-specific values (sender address, default policy URL, logo, legal text, timezone) behind configuration.
 
 ## Questions to put to the associations
 
