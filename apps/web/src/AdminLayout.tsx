@@ -4,9 +4,8 @@ import type { ApiClient as Client } from './api/client';
 import { ClubLogoLink, SkipToMainLink } from './SiteNavigation';
 import { CONFIRM_UNSAVED_SIGN_OUT } from './useUnsavedSignOut';
 
-const areaLinks = [
-  { label: 'Registrations', path: '/admin/registrations' },
-  { label: 'Communications', path: '/admin/communications' },
+const reportLinks = [
+  { label: 'Registration overview', path: '/admin/registrations' },
   { label: 'Player history', path: '/admin/player-history' },
   { label: 'Club audit log', path: '/admin/audit-log' },
 ];
@@ -17,17 +16,60 @@ const setupLinks = [
   { label: 'Settings', path: '/admin/settings' },
 ];
 
+const helpLinks = [
+  { label: 'Admin guide', path: '/admin/help' },
+  { label: 'Release notes', path: '/admin/help/release-notes' },
+];
+
+type MenuProps = {
+  label: string;
+  className?: string;
+  links: Array<{ label: string; path: string }>;
+  pathname: string;
+  register: (element: HTMLDetailsElement | null) => void;
+  onOpen: (element: HTMLDetailsElement) => void;
+};
+
+function AdminMenu({ label, className = '', links, pathname, register, onOpen }: MenuProps) {
+  return (
+    <details ref={register} className={`admin-nav-menu ${className}`.trim()} onToggle={(event) => { if (event.currentTarget.open) onOpen(event.currentTarget); }}>
+      <summary>{label}</summary>
+      <div className="admin-nav-menu-links">
+        {links.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
+      </div>
+    </details>
+  );
+}
+
 export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: () => void }) {
   const { pathname } = useLocation();
-  const setupMenu = useRef<HTMLDetailsElement>(null);
-  const areasMenu = useRef<HTMLDetailsElement>(null);
-  const helpMenu = useRef<HTMLDetailsElement>(null);
+  const menus = useRef(new Set<HTMLDetailsElement>());
+  const nav = useRef<HTMLElement>(null);
   const pending = useRef(false);
+  const register = (element: HTMLDetailsElement | null) => {
+    if (element) menus.current.add(element);
+  };
+  // Only one menu stays open at a time.
+  const closeMenus = (except?: HTMLDetailsElement) => {
+    for (const menu of menus.current) {
+      if (!menu.isConnected) menus.current.delete(menu);
+      else if (menu !== except) menu.open = false;
+    }
+  };
+  useEffect(() => closeMenus(), [pathname]);
   useEffect(() => {
-    if (setupMenu.current) setupMenu.current.open = false;
-    if (areasMenu.current) areasMenu.current.open = false;
-    if (helpMenu.current) helpMenu.current.open = false;
-  }, [pathname]);
+    const outside = (event: PointerEvent) => { if (!nav.current?.contains(event.target as Node)) closeMenus(); };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const open = [...menus.current].find((menu) => menu.open);
+      if (!open) return;
+      open.open = false;
+      open.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, []);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,29 +100,12 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
       <SkipToMainLink />
       <header className="app-header">
         <ClubLogoLink />
-        <nav className="app-nav admin-nav" aria-label="Administration">
+        <nav ref={nav} className="app-nav admin-nav" aria-label="Administration">
           <Link to="/admin/events" aria-current={pathname.startsWith('/admin/events') ? 'page' : undefined}>Events</Link>
-          <details ref={areasMenu} className="admin-nav-menu">
-            <summary>Admin areas</summary>
-            <div className="admin-nav-menu-links">
-              {areaLinks.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
-            </div>
-          </details>
-          <details ref={helpMenu} className="admin-nav-menu admin-help-menu">
-            <summary>Help</summary>
-            <div className="admin-nav-menu-links">
-              <Link to="/admin/help" aria-current={pathname === '/admin/help' ? 'page' : undefined}>Admin guide</Link>
-              <Link to="/admin/help/release-notes" aria-current={pathname === '/admin/help/release-notes' ? 'page' : undefined}>Release notes</Link>
-            </div>
-          </details>
-          <details ref={setupMenu} className="admin-nav-menu admin-setup-menu">
-            <summary>Club setup</summary>
-            <div className="admin-nav-menu-links">
-              {setupLinks.map((item) => (
-                <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>
-              ))}
-            </div>
-          </details>
+          <Link to="/admin/communications" aria-current={pathname === '/admin/communications' ? 'page' : undefined}>Communications</Link>
+          <AdminMenu label="Reports" links={reportLinks} pathname={pathname} register={register} onOpen={closeMenus} />
+          <AdminMenu label="Club setup" className="admin-setup-menu" links={setupLinks} pathname={pathname} register={register} onOpen={closeMenus} />
+          <AdminMenu label="Help" className="admin-help-menu" links={helpLinks} pathname={pathname} register={register} onOpen={closeMenus} />
         </nav>
         <button
           type="button"

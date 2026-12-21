@@ -36,7 +36,7 @@ export function AdminHelpPage() {
       <section id="communications" aria-labelledby="communications-help-heading">
         <h2 id="communications-help-heading">Communications</h2>
         <p>Event communications, inside an event, message that event's families. Filter, select recipients, then preview the final list before sending or scheduling. The preview is the last chance to check who will receive the message.</p>
-        <p>Message member association contacts from Communications in Admin areas, which can cover one or more events.</p>
+        <p>Message member association contacts from Communications in the top menu, which can cover one or more events.</p>
         <p><Link to="/admin/communications">Open Communications</Link></p>
         <p>Templates use the fields beside the message editor. Use <code>{'{{playerNames}}'}</code> when one parent may have more than one registered player. Schedules use Australia/Melbourne time. Cancel a scheduled message before it starts if plans change.</p>
       </section>

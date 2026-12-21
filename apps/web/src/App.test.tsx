@@ -322,14 +322,18 @@ describe('App route boundaries', () => {
     expect(screen.getByRole('link', { name: 'Trials home' })).toHaveAttribute('href', '/');
     const adminNavigation = screen.getByRole('navigation', { name: 'Administration' });
     expect(within(adminNavigation).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/admin/events');
-    const areasMenu = within(adminNavigation).getByText('Admin areas');
-    expect(areasMenu.closest('details')).not.toHaveAttribute('open');
-    fireEvent.click(areasMenu);
-    expect(within(adminNavigation).getByRole('link', { name: 'Registrations' })).toHaveAttribute('href', '/admin/registrations');
     expect(within(adminNavigation).getByRole('link', { name: 'Communications' })).toHaveAttribute('href', '/admin/communications');
+    const reportsMenu = within(adminNavigation).getByText('Reports');
+    expect(reportsMenu.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(reportsMenu);
+    expect(within(adminNavigation).getByRole('link', { name: 'Registration overview' })).toHaveAttribute('href', '/admin/registrations');
     expect(within(adminNavigation).getByRole('link', { name: 'Player history' })).toHaveAttribute('href', '/admin/player-history');
+    expect(within(adminNavigation).getByRole('link', { name: 'Club audit log' })).toHaveAttribute('href', '/admin/audit-log');
     const helpMenu = within(adminNavigation).getByText('Help');
     fireEvent.click(helpMenu);
+    // Opening a menu closes the others.
+    fireEvent(helpMenu.closest('details')!, new Event('toggle'));
+    expect(reportsMenu.closest('details')).not.toHaveAttribute('open');
     expect(within(adminNavigation).getByRole('link', { name: 'Admin guide' })).toHaveAttribute('href', '/admin/help');
     expect(within(adminNavigation).getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', '/admin/help/release-notes');
     const setupMenu = within(adminNavigation).getByText('Club setup');
@@ -386,9 +390,9 @@ describe('App route boundaries', () => {
 
     expect(await screen.findByRole('heading', { name: 'Registration overview' })).toBeInTheDocument();
     const adminNav = screen.getByRole('navigation', { name: 'Administration' });
-    expect(within(adminNav).getByText('Admin areas')).toBeInTheDocument();
-    fireEvent.click(within(adminNav).getByText('Admin areas'));
-    expect(within(adminNav).getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page');
+    expect(within(adminNav).getByText('Reports')).toBeInTheDocument();
+    fireEvent.click(within(adminNav).getByText('Reports'));
+    expect(within(adminNav).getByRole('link', { name: 'Registration overview' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(document.title).toBe('Registration overview | Chisholm Netball Trials'));
   });
 

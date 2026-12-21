@@ -231,7 +231,7 @@ Keep an item visible until an Admin resolves or acknowledges it. Record the acto
 - A delivery, scheduled-message or email-verification failure that happens again after an Admin resolved an earlier one raises a new item. Items resolved for an earlier attempt stay resolved, and an open item is not duplicated while it is still open.
 - An orphaned-payment review item cannot be resolved while its registration is still pending, because resolving it lets the parent start Checkout again and could take a second payment. Settle it through Stripe (paid) or withdraw the registration first.
 
-The Club Admin menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor (the Admin's email, or System), action, record type and reason without exposing payment identifiers or read-only page views.
+The Reports menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor (the Admin's email, or System), action, record type and reason without exposing payment identifiers or read-only page views.
 
 The following state changes require an attributable audit entry with actor, time, before/after state and short reason where relevant:
 
@@ -301,6 +301,7 @@ TEST screens and emails always say they are TEST. Production screens never carry
 - One Admin role is sufficient, but every consequential Admin action is attributable.
 - Collect and expose only the personal data the trial needs, and never reveal one family's record to another.
 - Work on a busy trial day: fast, glanceable and forgiving without rewriting completed history.
+- Admin navigation is grouped by task: Events and Communications as direct links, Reports (Registration overview, Player history, Club audit log), Club setup (Member associations, Bib colours, Settings) and Help on the right. Only one menu is open at a time; Escape or a click elsewhere closes it.
 - Use Australian English in all user-facing copy (colour, anonymise, authorised).
 
 ## Accessibility & Inclusion

@@ -48,7 +48,13 @@ export async function signIn(page: Page, request: APIRequestContext): Promise<vo
 }
 
 export async function openAdminArea(page: Page, name: string): Promise<void> {
-  const menu = page.locator('nav[aria-label="Administration"] details').filter({ hasText: 'Admin areas' });
+  const nav = page.locator('nav[aria-label="Administration"]');
+  const direct = nav.getByRole('link', { name, exact: true });
+  if (await direct.count()) {
+    await direct.click();
+    return;
+  }
+  const menu = nav.locator('details').filter({ hasText: 'Reports' });
   if (!await menu.evaluate((element) => (element as HTMLDetailsElement).open)) await menu.locator('summary').click();
   await menu.getByRole('link', { name, exact: true }).click();
 }
