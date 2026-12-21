@@ -45,7 +45,7 @@ export async function confirmParentEmailChange(
     });
     if (claimed.count !== 1) throw new ParentAccessError('not_found');
     const registrations = await tx.registration.findMany({
-      where: { parentEmail: { equals: current, mode: 'insensitive' }, anonymizedAt: null },
+      where: { parentEmail: current, anonymizedAt: null },
       orderBy: [{ event: { eventDate: 'desc' } }, { id: 'asc' }],
       select: { id: true, eventId: true },
     });
@@ -58,19 +58,19 @@ export async function confirmParentEmailChange(
     const inFlightDelivery = await tx.emailLog.findFirst({
       where: {
         eventId: { in: eventIds },
-        to: { equals: current, mode: 'insensitive' },
+        to: current,
         OR: [{ status: 'SENDING' }, { status: 'AMBIGUOUS', error: INTERRUPTED_SEND }],
       },
       select: { id: true },
     });
     if (inFlightDelivery) throw new ParentAccessError('email_change_busy');
     const conflict = await tx.registration.findFirst({
-      where: { id: { notIn: registrationIds }, parentEmail: { equals: newEmail, mode: 'insensitive' }, anonymizedAt: null },
+      where: { id: { notIn: registrationIds }, parentEmail: newEmail, anonymizedAt: null },
       select: { id: true },
     });
     if (conflict) throw new ParentAccessError('email_change_conflict');
     const updated = await tx.registration.updateMany({
-      where: { id: { in: registrationIds }, parentEmail: { equals: current, mode: 'insensitive' }, anonymizedAt: null },
+      where: { id: { in: registrationIds }, parentEmail: current, anonymizedAt: null },
       data: { parentEmail: newEmail, parentEmailVerifiedAt: now },
     });
     if (updated.count === 0) throw new ParentAccessError('not_found');
@@ -80,7 +80,7 @@ export async function confirmParentEmailChange(
     });
     await tx.parentAccessToken.deleteMany({
       where: {
-        email: { equals: current, mode: 'insensitive' },
+        email: current,
         purpose: { not: 'EMAIL_CHANGE' },
         OR: [{ registrationId: { in: registrationIds } }, { registrationId: null }],
       },
@@ -90,7 +90,7 @@ export async function confirmParentEmailChange(
         registrationId: { in: registrationIds },
         kind: { in: ['checkout', 'confirmation'] },
         status: { in: ['PENDING', 'FAILED'] },
-        to: { equals: current, mode: 'insensitive' },
+        to: current,
       },
       select: { id: true, batchId: true },
     });

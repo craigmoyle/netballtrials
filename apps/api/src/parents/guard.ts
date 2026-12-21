@@ -32,7 +32,7 @@ export function requireParent(deps: AppDeps) {
     const email = normalizeEmail(session.email);
     const registration = await deps.prisma.registration.findFirst({
       where: {
-        parentEmail: { equals: email, mode: 'insensitive' },
+        parentEmail: email,
         parentEmailVerifiedAt: { not: null },
         anonymizedAt: null,
       },

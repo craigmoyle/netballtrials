@@ -68,7 +68,7 @@ export async function listParentRegistrations(
 ): Promise<ParentRegistrationDTO[]> {
   const registrations = await prisma.registration.findMany({
     where: {
-      parentEmail: { equals: normalizeEmail(email), mode: 'insensitive' },
+      parentEmail: normalizeEmail(email),
       parentEmailVerifiedAt: { not: null },
       anonymizedAt: null,
     },
@@ -101,7 +101,7 @@ export async function updateParentRegistration(
   try {
     return await prisma.$transaction(async (tx) => {
       const target = await tx.registration.findFirst({
-        where: { id: registrationId, parentEmail: { equals: normalizeEmail(email), mode: 'insensitive' }, parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
+        where: { id: registrationId, parentEmail: normalizeEmail(email), parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
         select: { eventId: true },
       });
       if (!target) throw new ParentAccessError('not_found');
@@ -117,7 +117,7 @@ export async function updateParentRegistration(
       const registration = await tx.registration.findFirst({
         where: {
           id: registrationId,
-          parentEmail: { equals: normalizeEmail(email), mode: 'insensitive' },
+          parentEmail: normalizeEmail(email),
           parentEmailVerifiedAt: { not: null },
           anonymizedAt: null,
         },
@@ -164,7 +164,7 @@ export async function updateParentRegistration(
       const updatedCount = await tx.registration.updateMany({
         where: {
           id: registration.id,
-          parentEmail: { equals: normalizeEmail(email), mode: 'insensitive' },
+          parentEmail: normalizeEmail(email),
           parentEmailVerifiedAt: { not: null },
           anonymizedAt: null,
           status: { in: ['PENDING', 'PAID'] },
@@ -202,7 +202,7 @@ export async function withdrawParentRegistration(
 ): Promise<ParentRegistrationDTO> {
   const normalizedEmail = normalizeEmail(email);
   const registration = await deps.prisma.registration.findFirst({
-    where: { id: registrationId, parentEmail: { equals: normalizedEmail, mode: 'insensitive' }, parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
+    where: { id: registrationId, parentEmail: normalizedEmail, parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
     include: { event: true },
   });
   if (!registration) throw new ParentAccessError('not_found');
@@ -221,7 +221,7 @@ export async function withdrawParentRegistration(
   return deps.prisma.$transaction(async (tx) => {
     if (!await lockMailEvent(tx, registration.eventId)) throw new ParentAccessError('not_found');
     const current = await tx.registration.findFirst({
-      where: { id: registrationId, parentEmail: { equals: normalizedEmail, mode: 'insensitive' }, parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
+      where: { id: registrationId, parentEmail: normalizedEmail, parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
       include: { event: true },
     });
     if (!current) throw new ParentAccessError('not_found');
@@ -233,7 +233,7 @@ export async function withdrawParentRegistration(
     const updatedCount = await tx.registration.updateMany({
       where: {
         id: current.id,
-        parentEmail: { equals: normalizedEmail, mode: 'insensitive' },
+        parentEmail: normalizedEmail,
         parentEmailVerifiedAt: { not: null },
         anonymizedAt: null,
         status: { in: ['PENDING', 'PAID'] },
@@ -276,7 +276,7 @@ export async function continueParentCheckout(
   const found = await deps.prisma.registration.findFirst({
     where: {
       id: registrationId,
-      parentEmail: { equals: normalizeEmail(email), mode: 'insensitive' },
+      parentEmail: normalizeEmail(email),
       parentEmailVerifiedAt: { not: null },
       anonymizedAt: null,
       status: { in: ['PENDING', 'EXPIRED', 'FAILED'] },

@@ -62,14 +62,17 @@ async function createPendingRegistrationWithPolicy(
   try {
     return await prisma.$transaction(async (tx) => {
       await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`);
-      const event = await tx.event.findUnique({ where: { id: eventId }, include: { policyDocument: true } });
+      const event = await tx.event.findUnique({ where: { id: eventId } });
       const allowed = adminAssisted
         ? event && (event.status === 'OPEN' || event.status === 'CLOSED') && melbourneDateKey(now) === event.eventDate.toISOString().slice(0, 10)
         : event?.status === 'OPEN' && !event.registrationClosedAt && event.registrationClosesAt.getTime() > now.getTime();
       if (!event || !allowed) throw new RegistrationConflictError('closed');
       if (values.dateOfBirth > melbourneDateKey(now)) throw new RegistrationValidationError(['dateOfBirth']);
       const policySnapshot = await tx.eventPolicySnapshot.findFirst({ where: { eventId }, orderBy: { version: 'desc' } }) ??
-        await tx.eventPolicySnapshot.create({ data: {
+        await (async () => {
+          // The PDF can be large; load it only when the first snapshot is created.
+          const policyDocument = await tx.eventPolicyDocument.findUnique({ where: { eventId } });
+          return tx.eventPolicySnapshot.create({ data: {
           eventId,
           version: 1,
           policyReference: policySnapshotUrl(policySnapshotBaseUrl, eventId, 1),
@@ -77,12 +80,13 @@ async function createPendingRegistrationWithPolicy(
           minAge: event.minAge,
           maxAge: event.maxAge,
           policyUrl: event.policyUrl ?? DEFAULT_POLICY_URL,
-          policyDocumentName: event.policyDocument?.fileName ?? null,
-          policyDocumentBytes: event.policyDocument?.bytes ?? null,
-          policyDocumentHash: event.policyDocument
-            ? createHash('sha256').update(Buffer.from(event.policyDocument.bytes)).digest('hex')
+          policyDocumentName: policyDocument?.fileName ?? null,
+          policyDocumentBytes: policyDocument?.bytes ?? null,
+          policyDocumentHash: policyDocument
+            ? createHash('sha256').update(Buffer.from(policyDocument.bytes)).digest('hex')
             : null,
-        } });
+          } });
+        })();
       const age = ageAtDecember31(dateOfBirth, policySnapshot.competitionYear);
       if (!isAgeInRange(age, policySnapshot.minAge, policySnapshot.maxAge)) {
         throw new RegistrationIneligibleError(policySnapshot.competitionYear, policySnapshot.minAge, policySnapshot.maxAge);
@@ -102,9 +106,7 @@ async function createPendingRegistrationWithPolicy(
         eventId,
         playerNameNormalized,
         dateOfBirth,
-        status: { in: adminAssisted
-          ? ['PENDING', 'PAID', 'WITHDRAWN', 'DUPLICATE', 'EXPIRED', 'FAILED']
-          : ['PENDING', 'PAID', 'WITHDRAWN', 'DUPLICATE', 'EXPIRED', 'FAILED'] },
+        status: { in: ['PENDING', 'PAID', 'WITHDRAWN', 'DUPLICATE', 'EXPIRED', 'FAILED'] },
       };
       const existing = await tx.registration.findFirst({ where: duplicateWhere });
       if (existing) throw new RegistrationConflictError('duplicate', existing);
@@ -217,7 +219,7 @@ export async function withdrawRegistration(
     `);
     if (event.length === 0) return null;
     const result = await tx.registration.updateMany({
-      where: { id: registrationId, eventId, checkoutSessionId: snapshot.checkoutSessionId },
+      where: { id: registrationId, eventId, checkoutSessionId: snapshot.checkoutSessionId, status: { not: 'WITHDRAWN' }, anonymizedAt: null },
       data: { status: 'WITHDRAWN', checkedInAt: null, checkedInBy: null, bibNumber: null },
     });
     if (result.count === 0) {

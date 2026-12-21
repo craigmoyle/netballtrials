@@ -22,4 +22,16 @@ describe('GET /health', () => {
     expect(res.json()).toEqual({ status: 'unavailable', appEnv: 'testing', testAccessRequired: false });
     await app.close();
   });
+
+  it('hides internal error messages from 500 responses but keeps client errors', async () => {
+    const app = createApp({ prisma: {} as unknown as PrismaClient });
+    app.get('/boom', async () => { throw new Error('parentEmail "victim@example.test"'); });
+    app.post('/json', async () => 'ok');
+    const boom = await app.inject({ method: 'GET', url: '/boom' });
+    expect(boom.statusCode).toBe(500);
+    expect(boom.body).not.toContain('victim');
+    const bad = await app.inject({ method: 'POST', url: '/json', headers: { 'content-type': 'application/json' }, payload: '{' });
+    expect(bad.statusCode).toBe(400);
+    await app.close();
+  });
 });

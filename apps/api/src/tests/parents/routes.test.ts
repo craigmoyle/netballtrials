@@ -86,7 +86,7 @@ async function parentSession(email: string): Promise<string> {
 describe('parent registration access', () => {
   it('uses a neutral, single-use sign-in link and scopes access to all matching registrations', async () => {
     const ada = await addRegistration('Ada', 'Lovelace', 'parent@example.test');
-    const grace = await addRegistration('Grace', 'Hopper', 'PARENT@example.test');
+    const grace = await addRegistration('Grace', 'Hopper', 'parent@example.test');
     await addRegistration('Katherine', 'Johnson', 'other@example.test');
 
     const unknown = await app.inject({ method: 'POST', url: '/api/public/parent-access/request-link', payload: { email: 'unknown@example.test' } });
@@ -114,6 +114,18 @@ describe('parent registration access', () => {
     const replay = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token } });
     expect(replay.statusCode).toBe(400);
     expect((await app.inject({ method: 'GET', url: '/api/parent/registrations' })).statusCode).toBe(401);
+  });
+
+  it('treats "_" in a parent email literally instead of as a wildcard', async () => {
+    const victim = await addRegistration('Ada', 'Lovelace', 'jane@example.test');
+    const attacker = await addRegistration('Grace', 'Hopper', 'j_ne@example.test');
+    const cookie = await parentSession('j_ne@example.test');
+    const listed = await app.inject({ method: 'GET', url: '/api/parent/registrations', cookies: { nt_parent: cookie } });
+    expect(listed.json().map((registration: { id: string }) => registration.id)).toEqual([attacker.id]);
+    const patched = await app.inject({
+      method: 'PATCH', url: `/api/parent/registrations/${victim.id}`, cookies: { nt_parent: cookie }, payload: { parentName: 'Mallory' },
+    });
+    expect(patched.statusCode).toBe(404);
   });
 
   it('returns DUPLICATE as a terminal parent-visible status instead of pending', async () => {
