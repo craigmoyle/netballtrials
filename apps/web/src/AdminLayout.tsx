@@ -51,8 +51,10 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
   const { pathname } = useLocation();
   const nav = useRef<HTMLElement>(null);
   const pending = useRef(false);
-  const [openMenu, setOpenMenu] = useState<string | null>(null);
-  useEffect(() => setOpenMenu(null), [pathname]);
+  // A menu is open only for the page it was opened on, so navigating closes it with no effect to race.
+  const [menuState, setMenuState] = useState<{ id: string; path: string } | null>(null);
+  const openMenu = menuState?.path === pathname ? menuState.id : null;
+  const setOpenMenu = (id: string | null) => setMenuState(id ? { id, path: pathname } : null);
   useEffect(() => {
     if (!openMenu) return;
     const outside = (event: PointerEvent) => { if (!nav.current?.contains(event.target as Node)) setOpenMenu(null); };
