@@ -275,7 +275,7 @@ TEST screens and emails always say they are TEST. Production screens never carry
 ## Evidence on Hand
 
 - Chisholm Netball's public site and published selection policy.
-- The club's current logo, available only as a small 171 by 57 pixel image; a vector or high-resolution original has not been supplied.
+- The club's logo as a 3456 by 1152 pixel image, used at 684 by 228 pixels so it stays sharp on high-density screens and printed sheets. A vector original has not been supplied.
 - Hosted TEST on the shared VPS and local/CI fake integrations demonstrate the current implementation boundaries. They do not prove how future live production will behave.
 - No testimonials, customer quotes or usage numbers exist and none should be invented.
 
