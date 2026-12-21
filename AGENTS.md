@@ -20,3 +20,6 @@ Follow `docs/agents/domain.md` for terminology and architecture decisions. Treat
 - Prepare outbound email in `prepareDeliveryRows`. Preserve batch conflict detection, recipient normalisation and the reminder-only recipient-extension rule.
 - Preserve verified planner output and the warm-worker timeout/busy/recovery contract. Run `npm run benchmark:planner --workspace=@netball-trials/api` as a required regression check after planner changes.
 - Keep one browser scenario in each `apps/web/e2e/*.e2e.ts` file and shared setup in `helpers.ts`. This keeps Playwright's four CI shards balanced.
+- Add an entry to `apps/web/src/admin/release-notes.ts` for each user-visible change, newest first.
+- Put mobile `@media` overrides in `apps/web/src/styles.css` after the base rule they change. An earlier media rule loses to a later base rule, which once hid the roster filters on phones.
+- Deploy hosted TEST with the Deploy Trials TEST workflow from `main`: run `check`, then `deploy`. See `deploy/vps/README.md`.

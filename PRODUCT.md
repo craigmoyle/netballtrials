@@ -53,6 +53,7 @@ This specificity is the product's advantage over a generic trials platform. It b
 - Production Admins are reviewed individually and use fresh one-time sign-in links. TEST Admin membership alone does not grant production access.
 - Production promotion does not require extra approval gates or multiple organisation roles. It remains an operator-controlled, reviewed-commit deployment with validated rollback steps.
 - Emergency recovery restores the mailbox, Admin account or infrastructure through provider/committee controls. The application must not contain a shared password, hidden backdoor, bypass link or production reset function.
+- Stripe and Gmail credentials live in Infisical. Admin Settings shows when each was last changed there. The running API reads them at startup, so a changed credential (for example a rotated Gmail refresh token) takes effect after the next deploy or restart.
 
 ## Capabilities and Constraints
 
@@ -86,6 +87,7 @@ Eligibility is strict and absolute:
 - Admin-assisted entry follows the same rule.
 - Admins may not override age eligibility. A different policy requires correcting the event configuration and, where necessary, closing the event and handling any affected payment through the explicit payment-review path.
 - An event's effective policy snapshot and eligibility rules stay stable for its existing registrations. Do not silently apply a policy change to an open historical event.
+- The public registration form states the eligibility criteria once, before any data entry, and asks for a single confirmation at the end. It does not repeat the criteria beside the confirmation or add a second section menu next to the Details, Verify email and Pay steps.
 
 A submission without valid, complete identity details is rejected. The Admin may not create an estimated DOB or placeholder player identity.
 
@@ -118,11 +120,14 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 
 - Passwordless sign-in links are single-use, expire after 15 minutes and require an explicit Continue step.
 - A verified email may manage all registrations linked to it, including siblings.
+- Parent email addresses are trimmed and lowercased when stored and matched exactly. No character in an address acts as a wildcard, so one family can never reach another family's registrations. Typing capitals when signing in still works.
 - Parents may update permitted contact/player details, position choices and pending Checkout before closure/roster lock, and may withdraw with a clear no-refund warning.
 - DOB and association corrections remain Admin-reviewed because they can affect identity, eligibility and planning.
 - Payment status is never parent-editable.
 - Email changes require verification at the new address. They update linked registrations together, notify the old address, invalidate unsuitable old links, preserve reviewable audit history and safely rebind pending Checkout or confirmation work.
 - Logout affects only that session. Admin removal or a security response may revoke all relevant sessions.
+- Completed registrations state "Complete. Payment confirmed." in words. The Details, Verify email and Pay steps show only while a registration is still pending.
+- Parent-facing messages tell families to "contact the club", so every public page ends with the club's email address. An unknown address leads back to Upcoming trials and Manage a registration, never to Admin sign-in.
 
 ### Payments
 
@@ -151,6 +156,7 @@ A pending day-of addition stays in an Admin queue that shows whether email verif
 A paid late arrival may be checked in through the Admin workflow even after normal check-in is closed. Public registration and volunteer PIN access remain closed.
 
 A player removed on the day retains their registration, payment evidence and historical rounds. A paid removal does not refund payment. The Admin records a reason (`Duplicate`, `Unable to attend`, `Late withdrawal`, `Ineligible correction`, `Did not arrive` or `Other` with a note), removes the player from future planning, and preserves completed/frozen assignments.
+`Duplicate` is not a plain removal or withdrawal reason. Use the duplicate action, which validates the retained registration (same event, exact name and DOB, active and eligible) and records the link. A pending registration cannot be marked a duplicate. Removing or withdrawing a pending registration stops with a conflict if its Checkout session changed after the Admin's request expired the earlier one, so a live provider session is never left behind.
 
 If removing or adding a player makes the current plan invalid, the Admin sees the exact shortfall. A late addition or removal regenerates only future rounds and never silently changes completed rounds.
 
@@ -158,6 +164,7 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 
 - Check-in helpers use a six-to-eight-digit event PIN, available only during the Melbourne event date while check-in is open.
 - Admin check-in does not need the event PIN but has the same event-day restriction.
+- When Admin check-in is opened on any other date, the screen says it only opens on the day of the event (Melbourne time) and offers no retry. A closed check-in says so and points to Event operations.
 - QR codes contain only a random token; identifying data is retrieved server-side.
 - A paid player is assigned an event-specific Number on check-in. A volunteer never sees parent contacts or payment identifiers.
 - Check-in can be closed explicitly by an Admin. Reopening it is an explicit, confirmed operational action.
@@ -182,6 +189,8 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Round editing supports distinct visual states for dragging, dropping onto a position, substituting a resting player, and dropping into an explicit Not playing zone.
 - Blank game sheets provide the same writable selection fields as selector sheets.
 - Export formats are print/PDF only. Do not create editable selector-sheet exports, CSV selection records, digital ratings or persisted post-trial selections.
+- The Round planner puts its actions first: generate and publish a draft, then complete, reconcile or regenerate during the trial. A draft's schedule preview stays open until it is published. The published schedule is read in the Full Game List; the planner links to it rather than repeating the full table.
+- The planner stops trying further round counts after about ten seconds. A roster not solved in that time returns the usual no-solution explanation and never relaxes a rule. The forbidden-seat penalty always outweighs any quota bonus, so a feasible roster is not rejected because an owed position pulled an ineligible player into a seat.
 
 ### Communications and reminders
 
@@ -219,7 +228,10 @@ Admins have one combined Needs attention entry point for:
 
 Keep an item visible until an Admin resolves or acknowledges it. Record the actor, time, short reason, current attempt or state and the action taken. A later job must not silently clear a real provider problem.
 
-The Club Admin menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor, action, record type and reason without exposing payment identifiers or read-only page views.
+- A delivery, scheduled-message or email-verification failure that happens again after an Admin resolved an earlier one raises a new item. Items resolved for an earlier attempt stay resolved, and an open item is not duplicated while it is still open.
+- An orphaned-payment review item cannot be resolved while its registration is still pending, because resolving it lets the parent start Checkout again and could take a second payment. Settle it through Stripe (paid) or withdraw the registration first.
+
+The Club Admin menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor (the Admin's email, or System), action, record type and reason without exposing payment identifiers or read-only page views.
 
 The following state changes require an attributable audit entry with actor, time, before/after state and short reason where relevant:
 
@@ -252,6 +264,14 @@ One family's personal data is never shown to another family. Association contact
 - Backups require their own encrypted expiry/restore policy and are not considered application retention overrides.
 - Selector sheets are paper output. Completed ratings and notes are handled and disposed of by the committee; no scans, photos or digital rating records are imported into the app.
 
+## Known Overlaps and Open Decisions
+
+These are observed in the current build and need a product decision before more is added to either side:
+
+- Association contacts can be messaged from Event communications (one event) and from Club communications, Association messages (one or more events). This contradicts the single communications workspace described above. Choose one primary home.
+- Event settings (details, format, selection rules) and Event operations (registration open/close, volunteer PIN, check-in, team colours) have similar names. Event operations holds controls, not settings. Rename only together with the Help copy and tests.
+- The club logo is a raster image. A vector original would be better for large print.
+
 ## Release and Operational Targets
 
 No additional approval gate is required for production release. The following are engineering expectations rather than organisational roles:
@@ -265,6 +285,8 @@ No additional approval gate is required for production release. The following ar
 - Admin, parent and volunteer browser flows are checked after material user-flow changes.
 - Payment TEST and mail TEST work before a provider-related release.
 - Printable selector output remains readable and correctly oriented.
+- Admin release notes (Admin Help, Release notes) are updated with each user-visible release, in plain Australian English, newest first.
+- Phone layouts at 390 px keep Admin search and filters usable. Roster search and filter buttons stay visible, and toggle buttons show which option is selected.
 
 ## Brand Commitments
 
@@ -287,6 +309,7 @@ TEST screens and emails always say they are TEST. Production screens never carry
 - One Admin role is sufficient, but every consequential Admin action is attributable.
 - Collect and expose only the personal data the trial needs, and never reveal one family's record to another.
 - Work on a busy trial day: fast, glanceable and forgiving without rewriting completed history.
+- Use Australian English in all user-facing copy (colour, anonymise, authorised).
 
 ## Accessibility & Inclusion
 
