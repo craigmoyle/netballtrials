@@ -86,6 +86,7 @@ Eligibility is strict and absolute:
 - The parent-facing error says why the player is ineligible, including the competition year and applicable age range.
 - Admin-assisted entry follows the same rule.
 - Admins may not override age eligibility. A different policy requires correcting the event configuration and, where necessary, closing the event and handling any affected payment through the explicit payment-review path.
+- An association-only correction neither clears an age flag nor is blocked by one. The flag clears only when an Admin corrects the date of birth to an eligible one.
 - An event's effective policy snapshot and eligibility rules stay stable for its existing registrations. Do not silently apply a policy change to an open historical event.
 - The public registration form states the eligibility criteria once, before any data entry, and asks for a single confirmation at the end. It does not repeat the criteria beside the confirmation or add a second section menu next to the Details, Verify email and Pay steps.
 
@@ -156,7 +157,7 @@ A pending day-of addition stays in an Admin queue that shows whether email verif
 A paid late arrival may be checked in through the Admin workflow even after normal check-in is closed. Public registration and volunteer PIN access remain closed.
 
 A player removed on the day retains their registration, payment evidence and historical rounds. A paid removal does not refund payment. The Admin records a reason (`Duplicate`, `Unable to attend`, `Late withdrawal`, `Ineligible correction`, `Did not arrive` or `Other` with a note), removes the player from future planning, and preserves completed/frozen assignments.
-`Duplicate` is not a plain removal or withdrawal reason. Use the duplicate action, which validates the retained registration (same event, exact name and DOB, active and eligible) and records the link. A pending registration cannot be marked a duplicate. Removing or withdrawing a pending registration stops with a conflict if its Checkout session changed after the Admin's request expired the earlier one, so a live provider session is never left behind.
+`Duplicate` is not a plain removal or withdrawal reason. Use the duplicate action, which validates the retained registration (same event, exact name and DOB, active and eligible) and records the link. A pending registration cannot be marked a duplicate. Removing or withdrawing a pending registration stops with a conflict if its Checkout session changed after the Admin's request expired the earlier one, so a live provider session is never left behind. Removal and duplicate marking, like corrections, are refused once the event is past its retention cutoff.
 
 If removing or adding a player makes the current plan invalid, the Admin sees the exact shortfall. A late addition or removal regenerates only future rounds and never silently changes completed rounds.
 
@@ -170,6 +171,8 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Check-in can be closed explicitly by an Admin. Reopening it is an explicit, confirmed operational action.
 - Public/PIN check-in closure does not disable Admin late-add completion.
 - Closing check-in for the first time creates an immutable initial roster snapshot for the event. Later Admin additions/removals create subsequent revisions and preserve the earlier snapshot.
+- Snapshots are append-only in the database; only the retention job may replace a snapshot's contents with its scrubbed marker. Changing a checked-in player's association appends a new revision, because the snapshot records it. A date-of-birth correction does not, because the snapshot does not hold it.
+- A player's Number is unique within an event and never reused there, enforced by the database. Removed players keep their Number; only unassigned players share an empty one.
 
 ### Planner and selector sheets
 
@@ -190,7 +193,7 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Blank game sheets provide the same writable selection fields as selector sheets.
 - Export formats are print/PDF only. Do not create editable selector-sheet exports, CSV selection records, digital ratings or persisted post-trial selections.
 - The Round planner puts its actions first: generate and publish a draft, then complete, reconcile or regenerate during the trial. A draft's schedule preview stays open until it is published. The published schedule is read in the Full Game List; the planner links to it rather than repeating the full table.
-- The planner stops trying further round counts after about ten seconds. A roster not solved in that time returns the usual no-solution explanation and never relaxes a rule. The forbidden-seat penalty always outweighs any quota bonus, so a feasible roster is not rejected because an owed position pulled an ineligible player into a seat.
+- The planner stops trying further round counts after about fifteen seconds. A roster not solved in that time returns the usual no-solution explanation and never relaxes a rule. The forbidden-seat penalty always outweighs any quota bonus, so a feasible roster is not rejected because an owed position pulled an ineligible player into a seat.
 
 ### Communications and reminders
 

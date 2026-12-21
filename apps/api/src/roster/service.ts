@@ -134,14 +134,19 @@ export async function correctRegistration(
       if (duplicate) throw new RosterCorrectionError('duplicate_player');
     }
 
-    const policy = registration.policySnapshot ?? event;
-    const age = ageAtDecember31(dateOfBirth, policy.competitionYear);
-    if (!isAgeInRange(age, policy.minAge, policy.maxAge)) {
-      throw new RosterCorrectionError('ineligible', [], {
-        competitionYear: policy.competitionYear, minAge: policy.minAge, maxAge: policy.maxAge,
-      });
+    // Age is re-checked, and the flag cleared, only when the Admin supplies a date of birth. An
+    // association-only correction must not unflag an out-of-range player, and must not be blocked by one.
+    const dobProvided = patch.dateOfBirth !== undefined;
+    if (dobProvided) {
+      const policy = registration.policySnapshot ?? event;
+      const age = ageAtDecember31(dateOfBirth, policy.competitionYear);
+      if (!isAgeInRange(age, policy.minAge, policy.maxAge)) {
+        throw new RosterCorrectionError('ineligible', [], {
+          competitionYear: policy.competitionYear, minAge: policy.minAge, maxAge: policy.maxAge,
+        });
+      }
     }
-    const values = { dateOfBirth, memberAssociation, ageFlagged: false };
+    const values = { dateOfBirth, memberAssociation, ...(dobProvided ? { ageFlagged: false } : {}) };
     const changeData: Record<string, { from: string | boolean; to: string | boolean }> = {};
     if (dateOfBirthKey !== registration.dateOfBirth.toISOString().slice(0, 10)) {
       changeData.dateOfBirth = { from: registration.dateOfBirth.toISOString().slice(0, 10), to: dateOfBirthKey };
@@ -149,7 +154,7 @@ export async function correctRegistration(
     if (memberAssociation !== registration.memberAssociation) {
       changeData.memberAssociation = { from: registration.memberAssociation, to: memberAssociation };
     }
-    if (registration.ageFlagged) changeData.ageFlagged = { from: registration.ageFlagged, to: false };
+    if (dobProvided && registration.ageFlagged) changeData.ageFlagged = { from: registration.ageFlagged, to: false };
     const changedFields = Object.keys(changeData);
     if (changedFields.length === 0) return toRosterRegistration(registration);
 
@@ -169,6 +174,8 @@ export async function correctRegistration(
       beforeState: { dateOfBirth: registration.dateOfBirth.toISOString().slice(0, 10), memberAssociation: registration.memberAssociation },
       afterState: { dateOfBirth: dateOfBirthKey, memberAssociation }, createdAt: now,
     } });
+    // The roster snapshot records each player's association, so a change to it is a new revision.
+    if (changeData.memberAssociation && registration.status === 'PAID' && registration.checkedInAt) await afterRosterMutation(tx, eventId);
     return toRosterRegistration(updated);
   });
 }
@@ -214,6 +221,8 @@ export async function removeFromRoster(
   return prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`);
     if (locked.length === 0) throw new RosterMutationError('not_found');
+    const eventRow = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { eventDate: true } });
+    if (isPastRetentionCutoff(eventRow.eventDate, now)) throw new RosterMutationError('not_found');
     await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Registration" WHERE "id" = ${registrationId} AND "eventId" = ${eventId} FOR UPDATE`);
     const registration = await tx.registration.findFirst({ where: { id: registrationId, eventId, anonymizedAt: null } });
     if (!registration) throw new RosterMutationError('not_found');
@@ -258,6 +267,7 @@ export async function markRegistrationDuplicate(
     const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`);
     if (locked.length === 0) throw new RosterMutationError('not_found');
     const event = await tx.event.findUniqueOrThrow({ where: { id: eventId } });
+    if (isPastRetentionCutoff(event.eventDate, now)) throw new RosterMutationError('not_found');
     const registrations = await tx.registration.findMany({
       where: { id: { in: [registrationId, duplicateOfRegistrationId] }, eventId, anonymizedAt: null },
       orderBy: { id: 'asc' },

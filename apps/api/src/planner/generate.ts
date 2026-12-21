@@ -652,8 +652,8 @@ function fixedPositionRotation(input: PlannerInput, rounds: number, frozenSlots:
   return verifyPlan(input, plan).length === 0 ? plan : null;
 }
 
-// shortcut: wall-clock budget so a failing roster cannot try every round count and burn the 30s worker deadline; make it deterministic if results must be reproducible.
-const SEARCH_BUDGET_MS = 10_000;
+// shortcut: wall-clock budget so a failing roster cannot try every round count and burn the 30s worker deadline (leave room for one more round count past the budget); make it deterministic if results must be reproducible.
+const SEARCH_BUDGET_MS = 15_000;
 
 function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum: number, frozenSlots: PlanSlot[], budgetMs = SEARCH_BUDGET_MS): PlannerResult {
   const started = Date.now();

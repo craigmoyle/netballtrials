@@ -16,6 +16,9 @@ const paymentReminderEnv = {
 
 beforeEach(resetDb);
 
+// Numbers are unique within an event, so each helper registration needs its own.
+let nextBib = 1;
+
 async function paid(eventId: string, email: string, name: string, overrides: Record<string, unknown> = {}) {
   return prisma.registration.create({
     data: registrationFixture(eventId, {
@@ -24,7 +27,7 @@ async function paid(eventId: string, email: string, name: string, overrides: Rec
       parentEmail: email,
       status: 'PAID',
       checkedInAt: new Date('2026-09-12T08:00:00Z'),
-      bibNumber: 1,
+      bibNumber: nextBib++,
       ...overrides,
     }),
   });
