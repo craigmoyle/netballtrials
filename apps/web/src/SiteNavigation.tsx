@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 export function ClubLogoLink(): ReactElement {
   return (
     <Link className="app-brand" to="/" aria-label="Trials home">
-      <img src="/chisholm-netball-logo.jpg" alt="Chisholm Netball logo" width={171} height={57} />
+      <img src="/chisholm-netball-logo.svg" alt="Chisholm Netball logo" width={171} height={62} />
     </Link>
   );
 }

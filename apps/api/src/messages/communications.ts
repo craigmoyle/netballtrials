@@ -49,7 +49,6 @@ function registrationsToRecipients(rows: Array<{
 
 export async function listCommunicationRecipients(prisma: PrismaClient, eventId: string, now = new Date()): Promise<{
   participants: CommunicationRecipientDTO[];
-  associations: CommunicationRecipientDTO[];
 } | null> {
   const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, eventDate: true } });
   if (!event) return null;
@@ -62,26 +61,7 @@ export async function listCommunicationRecipients(prisma: PrismaClient, eventId:
     },
     orderBy: [{ playerLastName: 'asc' }, { playerFirstName: 'asc' }],
   });
-  const associations = await prisma.memberAssociation.findMany({
-    where: { active: true, primaryContactEmail: { not: null } },
-    select: { id: true, name: true, primaryContactName: true, primaryContactEmail: true },
-    orderBy: { name: 'asc' },
-  });
-  return {
-    participants: registrationsToRecipients(registrations),
-    associations: associations.filter((item) => item.primaryContactEmail).map((item) => ({
-      id: item.id,
-      name: item.primaryContactName ? `${item.name} — ${item.primaryContactName}` : item.name,
-      email: item.primaryContactEmail!,
-      number: null,
-      association: item.name,
-      registrationStatus: null,
-      checkedIn: null,
-      positions: [],
-      eligible: true,
-      emailVerified: null,
-    })),
-  };
+  return { participants: registrationsToRecipients(registrations) };
 }
 
 async function createSelectedRows(
@@ -191,7 +171,8 @@ export async function previewSelectedRecipients(
   const available = await listCommunicationRecipients(prisma, eventId);
   if (!available) return null;
   const requested = new Set(selected.recipientIds);
-  const candidates = selected.audience === 'participants' ? available.participants : available.associations;
+  // Association contacts are messaged from Club communications (/admin/communications), not per event.
+  const candidates = selected.audience === 'participants' ? available.participants : [];
   return candidates.filter((recipient) => requested.has(recipient.id) && recipient.eligible && recipient.email.trim());
 }
 

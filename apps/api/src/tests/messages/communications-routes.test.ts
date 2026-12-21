@@ -19,7 +19,7 @@ beforeEach(async () => {
 });
 
 describe('event communications routes', () => {
-  it('lists filtered participant/association contacts, keeps contacts private, and sends selected paid players', async () => {
+  it('lists participant contacts only, keeps contacts private, and sends selected paid players', async () => {
     const association = await prisma.memberAssociation.create({ data: {
       name: 'MENA', primaryContactName: 'Morgan Association', primaryContactEmail: 'association@example.test',
     } });
@@ -40,8 +40,8 @@ describe('event communications routes', () => {
       participants: expect.arrayContaining([
         expect.objectContaining({ id: paid.id, name: 'Paid Player', number: 8, email: 'paid@example.test', positions: ['GS', 'GA', 'WA'], checkedIn: true }),
       ]),
-      associations: [expect.objectContaining({ id: association.id, email: 'association@example.test' })],
     });
+    expect(recipientResponse.json()).not.toHaveProperty('associations');
     expect(JSON.stringify(publicContacts.json())).not.toContain('association@example.test');
 
     const preview = await app.inject({
@@ -109,12 +109,10 @@ describe('event communications routes', () => {
 
   it('does not expose participant contacts after the retention cutoff', async () => {
     const oldEvent = await prisma.event.create({ data: eventFixture({ eventDate: new Date('2021-09-12T00:00:00Z') }) });
-    const association = await prisma.memberAssociation.create({ data: { name: 'Old event association', primaryContactName: 'Old contact', primaryContactEmail: 'association@example.test' } });
     await prisma.registration.create({ data: registrationFixture(oldEvent.id, { status: 'PAID', parentEmail: 'private@example.test' }) });
     const response = await app.inject({ method: 'GET', url: `/api/admin/events/${oldEvent.id}/communications/recipients`, cookies: { nt_session: cookie } });
     expect(response.statusCode).toBe(200);
     expect(response.json().participants).toEqual([]);
-    expect(response.json().associations).toEqual([expect.objectContaining({ id: association.id })]);
     expect(response.body).not.toContain('private@example.test');
   });
 
@@ -188,22 +186,21 @@ describe('event communications routes', () => {
     expect(outbox.sent.at(-1)?.text).toContain('Cy Two');
   });
 
-  it('sends association messages only to currently active contacts and attaches the event policy PDF', async () => {
+  it('keeps association contacts out of event communications; they are messaged from Club communications', async () => {
     const association = await prisma.memberAssociation.create({ data: {
       name: 'MENA', primaryContactName: 'Morgan Association', primaryContactEmail: 'association@example.test',
     } });
-    await prisma.eventPolicyDocument.create({ data: { eventId, fileName: 'Selection policy.pdf', bytes: Buffer.from('%PDF-1.4 test') } });
-    const sent = await app.inject({
-      method: 'POST', url: `/api/admin/events/${eventId}/communications/send`, cookies: { nt_session: cookie },
-      payload: { audience: 'associations', recipientIds: [association.id], previewedRecipients: [{ id: association.id, email: 'association@example.test' }], subject: 'Association notice', text: 'Please share with your teams.', batchId: '00000000-0000-4000-8000-000000000078' },
-    });
-    expect(sent.statusCode).toBe(200);
-    expect(sent.json()).toMatchObject({ sent: 0, simulated: 1 });
-    const email = outbox.sent.at(-1)!;
-    expect(email.to).toBe('association@example.test');
-    expect(email.attachments?.[0]).toMatchObject({ filename: 'Selection policy.pdf' });
-    expect(Buffer.from(email.attachments![0]!.content).toString()).toBe('%PDF-1.4 test');
-    expect(await prisma.emailLog.findFirstOrThrow({ where: { batchId: sent.json().batchId } })).toMatchObject({ associationId: association.id, registrationId: null, kind: 'association' });
+    const body = { audience: 'associations', recipientIds: [association.id], subject: 'Association notice', text: 'Please share.' };
+    const sentBefore = outbox.sent.length;
+    for (const [path, extra] of [
+      ['preview', {}],
+      ['send', { previewedRecipients: [{ id: association.id, email: 'association@example.test' }], batchId: '5b4454b6-b787-44b5-b6db-c2ff5f087eff' }],
+      ['schedule', { scheduledLocal: '2099-02-15T10:30', batchId: '6b4454b6-b787-44b5-b6db-c2ff5f087eff' }],
+    ] as const) {
+      const response = await app.inject({ method: 'POST', url: `/api/admin/events/${eventId}/communications/${path}`, cookies: { nt_session: cookie }, payload: { ...body, ...extra } });
+      expect(response.statusCode, path).toBe(400);
+    }
+    expect(outbox.sent).toHaveLength(sentBefore);
   });
 
   it('anchors a multi-event campaign to its latest event', async () => {
@@ -337,7 +334,7 @@ describe('event communications routes', () => {
 
   it('edits a scheduled event message while preserving its batch id and refreshing its attachment', async () => {
     const paid = await prisma.registration.create({ data: registrationFixture(eventId, { status: 'PAID', parentEmail: 'old@example.test' }) });
-    const association = await prisma.memberAssociation.create({ data: { name: 'Edit MENA', primaryContactName: 'Edit contact', primaryContactEmail: 'new@example.test' } });
+    const other = await prisma.registration.create({ data: registrationFixture(eventId, { status: 'PAID', parentEmail: 'new@example.test', playerFirstName: 'Other', playerNameNormalized: 'other lovelace', dateOfBirth: new Date('2011-05-05T00:00:00.000Z') }) });
     const created = await prisma.scheduledMessage.create({ data: {
       eventId, audience: 'participants', recipientIds: [paid.id], batchId: 'preserved-event-batch',
       subject: 'Old subject', body: 'Old body', scheduledAt: new Date('2099-01-14T23:30:00.000Z'),
@@ -347,27 +344,27 @@ describe('event communications routes', () => {
 
     const updated = await app.inject({
       method: 'PUT', url: `/api/admin/events/${eventId}/communications/scheduled/${created.id}`, cookies: { nt_session: cookie },
-      payload: { audience: 'associations', recipientIds: [association.id], subject: 'New subject', text: 'New body', scheduledLocal: '2099-02-15T10:30', expectedUpdatedAt: created.updatedAt.toISOString() },
+      payload: { audience: 'participants', recipientIds: [other.id], subject: 'New subject', text: 'New body', scheduledLocal: '2099-02-15T10:30', expectedUpdatedAt: created.updatedAt.toISOString() },
     });
     expect(updated.statusCode).toBe(200);
-    expect(updated.json()).toMatchObject({ id: created.id, batchId: 'preserved-event-batch', audience: 'associations', recipientIds: [association.id], subject: 'New subject', body: 'New body', attachmentName: 'new.pdf', scheduledAt: '2099-02-14T23:30:00.000Z' });
-    expect(await prisma.scheduledMessage.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ batchId: created.batchId, audience: 'associations', subject: 'New subject' });
+    expect(updated.json()).toMatchObject({ id: created.id, batchId: 'preserved-event-batch', audience: 'participants', recipientIds: [other.id], subject: 'New subject', body: 'New body', attachmentName: 'new.pdf', scheduledAt: '2099-02-14T23:30:00.000Z' });
+    expect(await prisma.scheduledMessage.findUniqueOrThrow({ where: { id: created.id } })).toMatchObject({ batchId: created.batchId, audience: 'participants', subject: 'New subject' });
     const stale = await app.inject({
       method: 'PUT', url: `/api/admin/events/${eventId}/communications/scheduled/${created.id}`, cookies: { nt_session: cookie },
-      payload: { audience: 'associations', recipientIds: [association.id], subject: 'Stale overwrite', text: 'Stale', scheduledLocal: '2099-02-17T10:30', expectedUpdatedAt: created.updatedAt.toISOString() },
+      payload: { audience: 'participants', recipientIds: [other.id], subject: 'Stale overwrite', text: 'Stale', scheduledLocal: '2099-02-17T10:30', expectedUpdatedAt: created.updatedAt.toISOString() },
     });
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toEqual({ error: 'schedule_changed' });
-    await prisma.memberAssociation.update({ where: { id: association.id }, data: { active: false } });
+    await prisma.registration.update({ where: { id: other.id }, data: { status: 'WITHDRAWN' } });
     const ineligible = await app.inject({
       method: 'PUT', url: `/api/admin/events/${eventId}/communications/scheduled/${created.id}`, cookies: { nt_session: cookie },
-      payload: { audience: 'associations', recipientIds: [association.id], subject: 'Still new', text: 'Still new', scheduledLocal: '2099-02-16T10:30', expectedUpdatedAt: updated.json().updatedAt },
+      payload: { audience: 'participants', recipientIds: [other.id], subject: 'Still new', text: 'Still new', scheduledLocal: '2099-02-16T10:30', expectedUpdatedAt: updated.json().updatedAt },
     });
     expect(ineligible.statusCode).toBe(422);
 
     const past = await app.inject({
       method: 'PUT', url: `/api/admin/events/${eventId}/communications/scheduled/${created.id}`, cookies: { nt_session: cookie },
-      payload: { audience: 'associations', recipientIds: [association.id], subject: 'No', text: 'No', scheduledLocal: '2020-02-15T10:30', expectedUpdatedAt: updated.json().updatedAt },
+      payload: { audience: 'participants', recipientIds: [other.id], subject: 'No', text: 'No', scheduledLocal: '2020-02-15T10:30', expectedUpdatedAt: updated.json().updatedAt },
     });
     expect(past.statusCode).toBe(400);
   });

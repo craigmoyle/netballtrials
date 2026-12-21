@@ -311,10 +311,10 @@ export function apiClient(baseUrl: string) {
         { method: 'POST', body: JSON.stringify(input) },
       ),
     getCommunicationRecipients: (eventId: string) =>
-      request<{ participants: CommunicationRecipientDTO[]; associations: CommunicationRecipientDTO[] }>(baseUrl, `/api/admin/events/${eventId}/communications/recipients`),
-    previewCommunication: (eventId: string, input: { audience: 'participants' | 'associations'; recipientIds: string[] }) =>
+      request<{ participants: CommunicationRecipientDTO[] }>(baseUrl, `/api/admin/events/${eventId}/communications/recipients`),
+    previewCommunication: (eventId: string, input: { audience: 'participants'; recipientIds: string[] }) =>
       request<{ count: number; recipients: CommunicationRecipientDTO[] }>(baseUrl, `/api/admin/events/${eventId}/communications/preview`, { method: 'POST', body: JSON.stringify(input) }),
-    sendCommunication: (eventId: string, input: { audience: 'participants' | 'associations'; recipientIds: string[]; previewedRecipients?: Array<{ id: string; email: string }>; subject: string; text: string; batchId: string }) =>
+    sendCommunication: (eventId: string, input: { audience: 'participants'; recipientIds: string[]; previewedRecipients?: Array<{ id: string; email: string }>; subject: string; text: string; batchId: string }) =>
       request<{ batchId: string; sent: number; simulated: number; failed: number; ambiguous: number; pending: number; deliveryIds: string[] }>(baseUrl, `/api/admin/events/${eventId}/communications/send`, { method: 'POST', body: JSON.stringify(input) }),
     getIntegrationSettings: () => request<IntegrationStatusDTO>(baseUrl, '/api/admin/settings/integrations'),
     getAutomaticEmailSettings: () => request<AutomaticEmailSettingsDTO>(baseUrl, '/api/admin/settings/automatic-email'),
@@ -341,9 +341,9 @@ export function apiClient(baseUrl: string) {
       request<EmailTemplateDTO>(baseUrl, `/api/admin/communications/templates/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
     deleteCommunicationTemplate: (templateId: string) => request<unknown>(baseUrl, `/api/admin/communications/templates/${templateId}`, { method: 'DELETE' }),
     listScheduledCommunications: (eventId: string) => request<ScheduledMessageDTO[]>(baseUrl, `/api/admin/events/${eventId}/communications/scheduled`),
-    scheduleCommunication: (eventId: string, input: { audience: 'participants' | 'associations'; recipientIds: string[]; previewedRecipients?: Array<{ id: string; email: string }>; subject: string; text: string; scheduledLocal: string; batchId: string }) =>
+    scheduleCommunication: (eventId: string, input: { audience: 'participants'; recipientIds: string[]; previewedRecipients?: Array<{ id: string; email: string }>; subject: string; text: string; scheduledLocal: string; batchId: string }) =>
       request<ScheduledMessageDTO>(baseUrl, `/api/admin/events/${eventId}/communications/schedule`, { method: 'POST', body: JSON.stringify(input) }),
-    updateScheduledCommunication: (eventId: string, id: string, input: { audience: 'participants' | 'associations'; recipientIds: string[]; previewedRecipients?: Array<{ id: string; email: string }>; subject: string; text: string; scheduledLocal: string; expectedUpdatedAt: string }) =>
+    updateScheduledCommunication: (eventId: string, id: string, input: { audience: 'participants'; recipientIds: string[]; previewedRecipients?: Array<{ id: string; email: string }>; subject: string; text: string; scheduledLocal: string; expectedUpdatedAt: string }) =>
       request<ScheduledMessageDTO>(baseUrl, `/api/admin/events/${eventId}/communications/scheduled/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
     cancelScheduledCommunication: (eventId: string, id: string) => request<{ status: string }>(baseUrl, `/api/admin/events/${eventId}/communications/scheduled/${id}/cancel`, { method: 'POST' }),
     listCommunicationDeliveries: (eventId: string) => request<EmailLogDTO[]>(baseUrl, `/api/admin/events/${eventId}/communications/deliveries`),

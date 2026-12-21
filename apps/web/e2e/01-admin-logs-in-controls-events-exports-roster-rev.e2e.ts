@@ -156,7 +156,7 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await page.getByLabel('Subject').fill('Trial day update');
   await page.getByLabel('Message', { exact: true }).fill('Please arrive at the usual time.');
   await page.getByRole('button', { name: 'Preview recipients' }).click();
-  await expect(page.getByText(/This will send to 69 distinct email addresses in the selected participant audience/i)).toBeVisible();
+  await expect(page.getByText(/This will send to 69 distinct email addresses/i)).toBeVisible();
   await h.expectAccessible(page);
   await page.getByRole('button', { name: 'Send now to 69' }).click();
   await expect(page.getByText('0 sent, 69 simulated, 0 failed.')).toBeVisible();

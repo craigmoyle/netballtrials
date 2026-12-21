@@ -317,7 +317,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
       registrationId: slot.registrationId,
     }));
     const html = renderSelectorSheets({
-      logoUrl: new URL('/chisholm-netball-logo.jpg', deps.env.WEB_ORIGIN).toString(),
+      logoUrl: new URL('/chisholm-netball-logo.svg', deps.env.WEB_ORIGIN).toString(),
       event: {
         name: plan.eventName,
         eventDate: plan.eventDate.toISOString().slice(0, 10),
@@ -339,7 +339,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
       name: event.name,
       eventDate: event.eventDate.toISOString().slice(0, 10),
       venue: event.venue,
-      logoUrl: new URL('/chisholm-netball-logo.jpg', deps.env.WEB_ORIGIN).toString(),
+      logoUrl: new URL('/chisholm-netball-logo.svg', deps.env.WEB_ORIGIN).toString(),
     });
     return reply.type('text/html; charset=utf-8').send(html);
   });
