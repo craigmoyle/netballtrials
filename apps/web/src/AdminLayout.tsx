@@ -22,54 +22,49 @@ const helpLinks = [
 ];
 
 type MenuProps = {
+  id: string;
   label: string;
   className?: string;
   links: Array<{ label: string; path: string }>;
   pathname: string;
-  register: (element: HTMLDetailsElement | null) => void;
-  onOpen: (element: HTMLDetailsElement) => void;
+  openMenu: string | null;
+  setOpenMenu: (id: string | null) => void;
 };
 
-function AdminMenu({ label, className = '', links, pathname, register, onOpen }: MenuProps) {
+// The open state lives in React and a closed menu renders no links, so one menu is open at most
+// and a closed one can never show through, whatever the browser does with <details>.
+function AdminMenu({ id, label, className = '', links, pathname, openMenu, setOpenMenu }: MenuProps) {
+  const open = openMenu === id;
   return (
-    <details ref={register} className={`admin-nav-menu ${className}`.trim()} onToggle={(event) => { if (event.currentTarget.open) onOpen(event.currentTarget); }}>
-      <summary>{label}</summary>
-      <div className="admin-nav-menu-links">
-        {links.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
-      </div>
+    <details className={`admin-nav-menu ${className}`.trim()} open={open}>
+      <summary onClick={(event) => { event.preventDefault(); setOpenMenu(open ? null : id); }}>{label}</summary>
+      {open ? (
+        <div className="admin-nav-menu-links">
+          {links.map((item) => <Link key={item.path} to={item.path} aria-current={pathname === item.path ? 'page' : undefined}>{item.label}</Link>)}
+        </div>
+      ) : null}
     </details>
   );
 }
 
 export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: () => void }) {
   const { pathname } = useLocation();
-  const menus = useRef(new Set<HTMLDetailsElement>());
   const nav = useRef<HTMLElement>(null);
   const pending = useRef(false);
-  const register = (element: HTMLDetailsElement | null) => {
-    if (element) menus.current.add(element);
-  };
-  // Only one menu stays open at a time.
-  const closeMenus = (except?: HTMLDetailsElement) => {
-    for (const menu of menus.current) {
-      if (!menu.isConnected) menus.current.delete(menu);
-      else if (menu !== except) menu.open = false;
-    }
-  };
-  useEffect(() => closeMenus(), [pathname]);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  useEffect(() => setOpenMenu(null), [pathname]);
   useEffect(() => {
-    const outside = (event: PointerEvent) => { if (!nav.current?.contains(event.target as Node)) closeMenus(); };
+    if (!openMenu) return;
+    const outside = (event: PointerEvent) => { if (!nav.current?.contains(event.target as Node)) setOpenMenu(null); };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      const open = [...menus.current].find((menu) => menu.open);
-      if (!open) return;
-      open.open = false;
-      open.querySelector('summary')?.focus();
+      nav.current?.querySelector<HTMLElement>('details[open] > summary')?.focus();
+      setOpenMenu(null);
     };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
-  }, []);
+  }, [openMenu]);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,9 +98,9 @@ export function AdminLayout({ client, onSignOut }: { client: Client; onSignOut: 
         <nav ref={nav} className="app-nav admin-nav" aria-label="Administration">
           <Link to="/admin/events" aria-current={pathname.startsWith('/admin/events') ? 'page' : undefined}>Events</Link>
           <Link to="/admin/communications" aria-current={pathname === '/admin/communications' ? 'page' : undefined}>Communications</Link>
-          <AdminMenu label="Reports" links={reportLinks} pathname={pathname} register={register} onOpen={closeMenus} />
-          <AdminMenu label="Club setup" className="admin-setup-menu" links={setupLinks} pathname={pathname} register={register} onOpen={closeMenus} />
-          <AdminMenu label="Help" className="admin-help-menu" links={helpLinks} pathname={pathname} register={register} onOpen={closeMenus} />
+          <AdminMenu id="reports" label="Reports" links={reportLinks} pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} />
+          <AdminMenu id="setup" label="Club setup" className="admin-setup-menu" links={setupLinks} pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} />
+          <AdminMenu id="help" label="Help" className="admin-help-menu" links={helpLinks} pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} />
         </nav>
         <button
           type="button"

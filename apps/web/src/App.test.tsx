@@ -331,9 +331,9 @@ describe('App route boundaries', () => {
     expect(within(adminNavigation).getByRole('link', { name: 'Club audit log' })).toHaveAttribute('href', '/admin/audit-log');
     const helpMenu = within(adminNavigation).getByText('Help');
     fireEvent.click(helpMenu);
-    // Opening a menu closes the others.
-    fireEvent(helpMenu.closest('details')!, new Event('toggle'));
+    // Opening a menu closes the others, and a closed menu renders no links at all.
     expect(reportsMenu.closest('details')).not.toHaveAttribute('open');
+    expect(within(adminNavigation).queryByRole('link', { name: 'Player history' })).not.toBeInTheDocument();
     expect(within(adminNavigation).getByRole('link', { name: 'Admin guide' })).toHaveAttribute('href', '/admin/help');
     expect(within(adminNavigation).getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', '/admin/help/release-notes');
     const setupMenu = within(adminNavigation).getByText('Club setup');
@@ -380,6 +380,7 @@ describe('App route boundaries', () => {
     apiMocks.listAuditLog.mockResolvedValue({ events: [], records: [] });
     renderApp('/admin/events');
     const nav = await screen.findByRole('navigation', { name: 'Administration' });
+    fireEvent.click(within(nav).getByText('Reports'));
     fireEvent.click(within(nav).getByRole('link', { name: 'Club audit log' }));
     expect(await screen.findByRole('heading', { name: 'Club audit log' })).toBeInTheDocument();
   });
