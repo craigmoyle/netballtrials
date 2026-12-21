@@ -50,13 +50,13 @@ async function pruneUnusedParentArtifacts(tx: Prisma.TransactionClient, affected
     await tx.$queryRaw(Prisma.sql`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(0, hashtext(${email}))) AS _lock`);
   }
   const remaining = await tx.registration.findMany({
-    where: { parentEmail: { in: normalized, mode: 'insensitive' }, anonymizedAt: null },
+    where: { parentEmail: { in: normalized }, anonymizedAt: null },
     select: { parentEmail: true },
   });
   const retained = new Set(remaining.map((registration) => registration.parentEmail.trim().toLowerCase()));
   const unused = normalized.filter((email) => !retained.has(email));
   if (!unused.length) return;
-  const emailFilter = { in: unused, mode: 'insensitive' as const };
+  const emailFilter = { in: unused };
   await tx.parentAccessSession.deleteMany({ where: { email: emailFilter } });
   await tx.parentAccessToken.deleteMany({ where: { email: emailFilter } });
 }

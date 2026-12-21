@@ -119,6 +119,11 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
 
   app.get('/api/public/checkout-sessions/:sessionId/status', async (req, reply) => {
     const { sessionId } = req.params as { sessionId: string };
+    // The pending page polls every 3-5s; this leaves room for a few tabs.
+    const statusKey = createHash('sha256').update(`checkout-status\0${rateLimitClientKey(req.ip)}`).digest('hex');
+    if (!(await consumeRateLimit(deps.prisma, statusKey, new Date(), 120, 60_000))) {
+      return reply.code(429).send({ error: 'try_again_later' });
+    }
     const registration = await deps.prisma.registration.findUnique({
       where: { checkoutSessionId: sessionId },
       select: { status: true, qrToken: true },
@@ -162,6 +167,10 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
   app.post('/api/public/events/:id/registrations', async (req, reply) => {
     const { id } = req.params as { id: string };
     const now = new Date();
+    // Unknown event ids must not mint rate-limit buckets.
+    if (!await deps.prisma.event.findUnique({ where: { id }, select: { id: true } })) {
+      return reply.code(404).send({ error: 'not_found' });
+    }
     const key = registrationRateKey(id, rateLimitClientKey(req.ip));
     if (!(await consumeRateLimit(deps.prisma, key, now, REGISTRATION_LIMIT, REGISTRATION_WINDOW_MS))) {
       return reply.code(429).send({ error: 'try_again_later' });
