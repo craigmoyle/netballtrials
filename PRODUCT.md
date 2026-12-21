@@ -194,7 +194,7 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 
 ### Communications and reminders
 
-Communications have a single Admin workspace for event participants and association contacts. Admins can preview every selected registration/recipient, with a distinct-email count and visible household grouping, before sending or scheduling. Scheduled sends revalidate eligibility at dispatch; immediate sends must use the reviewed snapshot and reject a changed recipient set.
+Event communications (inside an event) reach that event's families. Association contacts are messaged only from Club communications (`/admin/communications`), which can cover one or more events. The event screen points there and offers no association audience. Admins can preview every selected registration/recipient, with a distinct-email count and visible household grouping, before sending or scheduling. Scheduled sends revalidate eligibility at dispatch; immediate sends must use the reviewed snapshot and reject a changed recipient set.
 
 Reusable templates and scheduled messages remain editable only while scheduled. Delivery state and safe retry history are visible in Communications.
 
@@ -212,7 +212,7 @@ Reminder copy keeps system-controlled statements such as “registration is inco
 
 An unresolved, failed or ambiguous delivery appears in the Needs attention/Communications workflow. Never automatically retry a delivery with an ambiguous provider outcome. An Admin must first confirm that they accept the risk of a duplicate message.
 
-Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
+Association messages sent from Club communications do not attach an event's selection policy PDF; link the published policy in the message instead. Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
 
 ### Review, audit and exception handling
 
@@ -264,14 +264,6 @@ One family's personal data is never shown to another family. Association contact
 - Backups require their own encrypted expiry/restore policy and are not considered application retention overrides.
 - Selector sheets are paper output. Completed ratings and notes are handled and disposed of by the committee; no scans, photos or digital rating records are imported into the app.
 
-## Known Overlaps and Open Decisions
-
-These are observed in the current build and need a product decision before more is added to either side:
-
-- Association contacts can be messaged from Event communications (one event) and from Club communications, Association messages (one or more events). This contradicts the single communications workspace described above. Choose one primary home.
-- Event settings (details, format, selection rules) and Event operations (registration open/close, volunteer PIN, check-in, team colours) have similar names. Event operations holds controls, not settings. Rename only together with the Help copy and tests.
-- The club logo is a raster image. A vector original would be better for large print.
-
 ## Release and Operational Targets
 
 No additional approval gate is required for production release. The following are engineering expectations rather than organisational roles:
@@ -297,7 +289,7 @@ TEST screens and emails always say they are TEST. Production screens never carry
 ## Evidence on Hand
 
 - Chisholm Netball's public site and published selection policy.
-- The club's logo as a 3456 by 1152 pixel image, used at 684 by 228 pixels so it stays sharp on high-density screens and printed sheets. A vector original has not been supplied.
+- The club's logo as a vector SVG (`apps/web/public/chisholm-netball-logo.svg`), optimised to about 55 KB, so it stays sharp at any screen density and on printed sheets.
 - Hosted TEST on the shared VPS and local/CI fake integrations demonstrate the current implementation boundaries. They do not prove how future live production will behave.
 - No testimonials, customer quotes or usage numbers exist and none should be invented.
 

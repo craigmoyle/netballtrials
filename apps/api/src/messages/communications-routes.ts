@@ -15,11 +15,13 @@ import { sendConfirmation } from '../registrations/confirmation';
 import { isUniqueViolation } from '../errors';
 
 const audience = z.enum(['participants', 'associations']);
-const selectedSchema = z.object({ audience, recipientIds: z.array(z.string().min(1)).max(500) });
+// Event communications reach participants only; association contacts are messaged from /admin/communications.
+const eventAudience = z.literal('participants');
+const selectedSchema = z.object({ audience: eventAudience, recipientIds: z.array(z.string().min(1)).max(500) });
 const previewedRecipientSchema = z.object({ id: z.string().min(1), email: z.email() }).strict();
 const messageFields = {
   previewedRecipients: z.array(previewedRecipientSchema).min(1).max(500).optional(),
-  audience,
+  audience: eventAudience,
   recipientIds: z.array(z.string().min(1)).max(500),
   subject: z.string().trim().min(1).max(200),
   text: z.string().trim().min(1).max(5000),

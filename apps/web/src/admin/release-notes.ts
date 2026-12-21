@@ -15,6 +15,8 @@ export const releaseNotes: ReleaseNote[] = [
       'The Club audit log shows who made each change.',
       'The roster search and filters show on phones again, and the Event communications audience buttons show which one is selected.',
       'Public pages end with the club email for questions, and a wrong address now leads back to the trials list.',
+      'Member association messages are now sent only from Communications in Admin areas. Event communications is for that event\'s families and links there.',
+      'The club logo is now a vector image, sharp on every screen and on printed sheets.',
     ],
   },
   {

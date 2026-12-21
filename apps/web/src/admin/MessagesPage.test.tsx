@@ -10,7 +10,6 @@ const participant = (id: string, name: string, email: string, extra: Partial<Rec
 });
 const recipients = {
   participants: [participant('p1', 'Ada Lovelace', 'ada@example.test', { number: 7, checkedIn: true }), participant('p2', 'Grace Hopper', 'grace@example.test'), participant('pending', 'Pending Player', 'pending@example.test', { registrationStatus: 'PENDING' }), participant('unverified', 'Unverified Player', 'unverified@example.test', { registrationStatus: 'PENDING', eligible: false, emailVerified: false })],
-  associations: [{ id: 'a1', name: 'MENA — Casey Contact', email: 'mena@example.test', number: null, association: 'MENA', registrationStatus: null, checkedIn: null, positions: [], eligible: true, emailVerified: null }],
 };
 
 function renderPage(overrides: Record<string, unknown> = {}) {
@@ -76,9 +75,8 @@ describe('CommunicationsPage', () => {
     fireEvent.change(screen.getByLabelText('Filter by payment or attendance'), { target: { value: 'checked-in' } });
     expect(screen.getByRole('row', { name: /Ada Lovelace/ })).toBeInTheDocument();
     expect(screen.queryByRole('row', { name: /Grace Hopper/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Member associations' }));
-    expect(screen.getByText('MENA — Casey Contact')).toBeInTheDocument();
-    expect(screen.getByText('mena@example.test')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Member associations' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Club communications' })).toHaveAttribute('href', '/admin/communications');
   });
 
   it('previews explicit recipients before sending and uses the confirmed list', async () => {
@@ -107,7 +105,7 @@ describe('CommunicationsPage', () => {
       participant('p2', 'Grace Hopper', 'family@example.test', { number: 8 }),
     ];
     const client = renderPage({
-      getCommunicationRecipients: vi.fn().mockResolvedValue({ participants: household, associations: [] }),
+      getCommunicationRecipients: vi.fn().mockResolvedValue({ participants: household }),
       previewCommunication: vi.fn().mockResolvedValue({ count: 1, recipients: household }),
       sendCommunication: vi.fn().mockResolvedValue({ batchId: 'batch-household', sent: 1, simulated: 0, failed: 0, ambiguous: 0, pending: 0, deliveryIds: ['delivery'] }),
     });
@@ -152,7 +150,7 @@ describe('CommunicationsPage', () => {
     expect(await screen.findByText('2 sent, 0 simulated, 0 failed.')).toBeInTheDocument();
   });
 
-  it('saves and applies audience-specific email templates', async () => {
+  it('saves and applies participant email templates', async () => {
     const template = { id: 'template-1', name: 'Trial update', audience: 'participants', subject: 'Saved subject', body: 'Saved body', createdAt: '', updatedAt: '' };
     const client = renderPage({
       listCommunicationTemplates: vi.fn().mockResolvedValue([template]),
@@ -168,12 +166,7 @@ describe('CommunicationsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save template' }));
     await waitFor(() => expect(client.saveCommunicationTemplate).toHaveBeenCalledWith({ name: 'Another template', audience: 'participants', subject: 'Saved subject', body: 'Saved body' }));
     expect(await screen.findByText('Template saved.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '1 Audience & recipients' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Member associations' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Include MENA — Casey Contact' }));
-    continueToCompose();
     expect(screen.getByRole('option', { name: 'Choose a template' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Trial update' })).not.toBeInTheDocument();
   });
 
   it('edits a scheduled message through the existing composer and keeps its schedule id', async () => {
