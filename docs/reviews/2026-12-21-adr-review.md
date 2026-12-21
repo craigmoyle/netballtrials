@@ -106,3 +106,29 @@ holds. The number of associations and whether any are committed decides this.
 6. Can week 2 differ in venue, courts and times?
 7. Is a one-way migration acceptable, or do you want the smaller reversible option B for now?
 8. For ADR 0002, would each association bring its own Stripe account, mailbox and domain?
+
+## Decisions recorded (21 December 2026)
+
+1. Member associations would run their own trials, so they need their own portal, branding and Admins (tenancy).
+2. Up to five associations. Interest is not known and must be canvassed first.
+3. When the first multi-week trial happens is unknown.
+4. Players pay once for a series and keep their Number.
+5. Cuts are entered in the app. Cut players are told either through the app or separately by the people running the trial.
+6. The venue is the same each week; courts and times can change.
+7. Weekly records (ADR 0001, option A) are preferred. The linked-event option was rejected: it needs a payment exception, shows families two entries, and needs registration blocked on the second event.
+8. Each association brings its own provider accounts and is the data controller for its registrations.
+
+## Recommendation
+
+- **ADR 0001**: chosen. Schedule it when a multi-week trial is planned. If the first production trial is single-day, cut over first and migrate later; the migration (one event becomes a series with one week) is mechanical at this size.
+- **ADR 0002**: stay parked until at least one association commits. Do not build tenancy on speculation. Canvass interest first (see below).
+- **Cheap preparation that helps either path**: move Chisholm-specific values (sender address, default policy URL, logo, legal text, timezone) behind configuration, and keep new code free of hard-coded Chisholm identity.
+
+## Questions to put to the associations
+
+- How many trials a year, and how many players in each?
+- Do they want their own domain, branding, Stripe account and mailbox, and who would administer it?
+- Would they accept a shared hosted service operated by Chisholm, with a data-processing agreement and an exit process?
+- What would they expect to pay, if anything, and what support do they expect?
+- Do their trials run over more than one week?
+- By when would they need it?
