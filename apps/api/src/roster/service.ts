@@ -2,7 +2,6 @@ import { Prisma, type PrismaClient, type Position } from '@prisma/client';
 import { melbourneDateKey, type AdminRegistrationCorrectionDTO, type RosterDTO, type RosterRegistrationDTO } from '@netball-trials/types';
 import { ageAtDecember31, isAgeInRange } from '../registrations/eligibility';
 import { isPastRetentionCutoff } from '../retention/service';
-import { appendRosterSnapshot } from './snapshots';
 
 const ACTIVE_STATUSES = ['PENDING', 'PAID'] as const;
 
@@ -174,8 +173,6 @@ export async function correctRegistration(
       beforeState: { dateOfBirth: registration.dateOfBirth.toISOString().slice(0, 10), memberAssociation: registration.memberAssociation },
       afterState: { dateOfBirth: dateOfBirthKey, memberAssociation }, createdAt: now,
     } });
-    // The roster snapshot records each player's association, so a change to it is a new revision.
-    if (changeData.memberAssociation && registration.status === 'PAID' && registration.checkedInAt) await afterRosterMutation(tx, eventId);
     return toRosterRegistration(updated);
   });
 }
@@ -204,10 +201,6 @@ function mutationState(registration: RegistrationState) {
 }
 
 type RegistrationState = Prisma.RegistrationGetPayload<{}>;
-
-async function afterRosterMutation(tx: Prisma.TransactionClient, eventId: string): Promise<void> {
-  if (await tx.rosterSnapshot.count({ where: { eventId } }) > 0) await appendRosterSnapshot(tx, eventId);
-}
 
 export async function removeFromRoster(
   prisma: PrismaClient,
@@ -249,7 +242,6 @@ export async function removeFromRoster(
         createdAt: now,
       },
     });
-    await afterRosterMutation(tx, eventId);
     return updated;
   });
 }
@@ -301,7 +293,6 @@ export async function markRegistrationDuplicate(
         createdAt: now,
       },
     });
-    await afterRosterMutation(tx, eventId);
     return updated;
   });
 }

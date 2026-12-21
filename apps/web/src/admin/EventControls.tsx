@@ -138,7 +138,7 @@ export function EventControls({
   }
 
   async function closeCheckIn() {
-    if (!window.confirm('Close volunteer check-in and revoke current sessions? The first close also creates the initial final-roster snapshot.')) return;
+    if (!window.confirm('Close volunteer check-in and revoke current sessions? ')) return;
     setBusy(true);
     setCheckInCloseError(null);
     setCheckInCloseMessage(null);
@@ -227,7 +227,7 @@ export function EventControls({
       <div className="event-action-group">
         {checkInClosedAt
           ? <><button type="button" className="button-secondary" disabled={busy} onClick={reopenCheckIn}>Reopen check-in</button><p className="event-consequence-note">You'll confirm before check-in reopens. The configured PIN becomes usable again on the Melbourne event date.</p></>
-          : <><button type="button" className="button-secondary" disabled={busy} onClick={closeCheckIn}>Close check-in</button><p className="event-consequence-note">Closing check-in revokes active volunteer sessions and creates the initial final-roster snapshot.</p></>}
+          : <><button type="button" className="button-secondary" disabled={busy} onClick={closeCheckIn}>Close check-in</button><p className="event-consequence-note">Closing check-in revokes active volunteer sessions.</p></>}
         {checkInCloseError ? <p role="alert">{checkInCloseError}</p> : null}
         {checkInCloseMessage ? <p role="status">{checkInCloseMessage}</p> : null}
       </div>

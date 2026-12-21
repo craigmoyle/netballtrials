@@ -161,7 +161,7 @@ A player removed on the day retains their registration, payment evidence and his
 
 If removing or adding a player makes the current plan invalid, the Admin sees the exact shortfall. A late addition or removal regenerates only future rounds and never silently changes completed rounds.
 
-### Check-in and final roster
+### Check-in and Numbers
 
 - Check-in helpers use a six-to-eight-digit event PIN, available only during the Melbourne event date while check-in is open.
 - Admin check-in does not need the event PIN but has the same event-day restriction.
@@ -170,8 +170,7 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - A paid player is assigned an event-specific Number on check-in. A volunteer never sees parent contacts or payment identifiers.
 - Check-in can be closed explicitly by an Admin. Reopening it is an explicit, confirmed operational action.
 - Public/PIN check-in closure does not disable Admin late-add completion.
-- Closing check-in for the first time creates an immutable initial roster snapshot for the event. Later Admin additions/removals create subsequent revisions and preserve the earlier snapshot.
-- Snapshots are append-only in the database; only the retention job may replace a snapshot's contents with its scrubbed marker. Changing a checked-in player's association appends a new revision, because the snapshot records it. A date-of-birth correction does not, because the snapshot does not hold it.
+- Closing check-in revokes active volunteer sessions and is audited. There is no separate roster snapshot: the audit log records late additions, removals and duplicate marking with before and after states, and each plan keeps its own record of who played each round. Do not reintroduce persisted roster snapshots without a named user and a screen that reads them.
 - A player's Number is unique within an event and never reused there, enforced by the database. Removed players keep their Number; only unassigned players share an empty one.
 
 ### Planner and selector sheets

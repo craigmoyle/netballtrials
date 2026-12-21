@@ -131,7 +131,6 @@ describe('POST /api/admin/events/:id/day-of-registration', () => {
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).toMatchObject({
       status: 'PAID', checkedInAt: now, checkedInBy: 'Chisholm Admin', bibNumber: 1,
     });
-    expect(await prisma.rosterSnapshot.count({ where: { eventId } })).toBe(2);
     expect(await prisma.auditEvent.findFirst({ where: { eventId, registrationId: registration.id, action: 'LATE_ARRIVAL_COMPLETED' } })).toBeTruthy();
   });
 

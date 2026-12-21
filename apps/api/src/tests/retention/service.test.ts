@@ -54,10 +54,6 @@ describe('anonymizeExpiredRegistrations', () => {
     const checkInSession = await prisma.checkInSession.create({
       data: { eventId: old.id, tokenHash: 'a'.repeat(64), expiresAt: new Date('2025-09-13T00:00:00Z') },
     });
-    const rosterSnapshot = await prisma.rosterSnapshot.create({ data: {
-      eventId: old.id, revision: 1, reconstructed: true,
-      data: { registrations: [{ id: reg.id, playerName: 'Ada Lovelace', parentEmail: reg.parentEmail }] },
-    } });
     const audit = await prisma.auditEvent.create({ data: {
       eventId: old.id, action: 'registration.check_in', entityType: 'Registration', entityId: reg.id,
       reason: 'Volunteer: Ada', metadata: { parentEmail: reg.parentEmail },
@@ -99,9 +95,6 @@ describe('anonymizeExpiredRegistrations', () => {
     expect(anonymisedLog).toMatchObject({ to: '', subject: '', body: '', registrationId: null, error: null, messagePayload: null, status: 'ANONYMIZED', kind: 'retention' });
     expect(await prisma.emailLog.findUniqueOrThrow({ where: { id: eventMessage.id } })).toMatchObject({ to: '', subject: '', body: '', status: 'ANONYMIZED', kind: 'retention' });
     expect(await prisma.checkInSession.findUnique({ where: { id: checkInSession.id } })).toBeNull();
-    expect(await prisma.rosterSnapshot.findUniqueOrThrow({ where: { id: rosterSnapshot.id } })).toMatchObject({
-      data: { scrubbed: true },
-    });
     expect(await prisma.auditEvent.findUniqueOrThrow({ where: { id: audit.id } })).toMatchObject({
       reason: null, beforeState: null, afterState: null, metadata: null,
     });
