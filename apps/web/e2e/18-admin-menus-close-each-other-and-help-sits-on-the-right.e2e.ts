@@ -15,6 +15,7 @@ test('Admin menus close each other, close on outside click or Escape, and Help s
   await setup.locator('summary').click();
   await expect(setup).toHaveJSProperty('open', true);
   await expect(reports).toHaveJSProperty('open', false);
+  await expect(reports.getByRole('link')).toHaveCount(0);
   await help.locator('summary').click();
   await expect(help).toHaveJSProperty('open', true);
   await expect(setup).toHaveJSProperty('open', false);
