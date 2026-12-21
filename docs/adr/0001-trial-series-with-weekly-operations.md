@@ -4,7 +4,7 @@ Status: accepted — architecture direction; implementation not scheduled yet.
 
 ## Context
 
-The current product models each Event as one date and stores attendance, check-in state, the active plan and planning settings on that Event. This works for a single-day trial, but cannot safely represent a screening week followed by a second week for the successful athletes, and later weeks after further cuts.
+The current product models each Event as one date and stores attendance, check-in state, the active plan and planning settings on that Event. This works for a single-day trial, but cannot safely represent a trial that runs over more than one week, where some players are cut after week 1 and the rest go through to week 2 (and so on for later weeks).
 
 The feature must still support ordinary single-day trials. It must preserve one registration and payment, keep the player Number stable across the series, and leave completed weekly history unchanged.
 
@@ -35,7 +35,7 @@ Trial Series / Event
 - Each player checks in separately for each invited week.
 - A cut is represented by a `cutEffectiveWeek` on the series Registration and an attributable audit event.
 - Eligibility for a week is derived. A registration is invited when it is paid, eligible and not withdrawn, and its cut has not taken effect for that week.
-- Successful athletes go through to the next week. Selectors identify the players who do not progress, and the Admin records each of those as a cut. Anyone not cut progresses automatically, so putting the successful group through to a second week needs no per-player action.
+- Some players are cut after a week. Those who are not cut go through to the next week, so week 2 is the successful group from week 1. The Admin records each cut player; nobody else needs any action to progress.
 - A cut player remains paid and visible in historical records, cannot check in or be planned for the affected or later weeks, and can be explicitly reinstated by an Admin.
 - A no-show is attendance state, not a cut. It requires a separate Admin selection decision.
 - Reinstating a player changes future eligibility only; it never rewrites completed weeks or completed rounds.
