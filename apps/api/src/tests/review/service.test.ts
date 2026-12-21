@@ -3,7 +3,7 @@ import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 import { updateEvent } from '../../events/service';
-import { ensureReviewItems, listReviewQueue, resolveReviewItem } from '../../review/service';
+import { ensureReviewItems, listReviewQueue, resolveReviewItem, ReviewResolutionError } from '../../review/service';
 import { seedPaidFlagged } from '../helpers/review';
 
 beforeEach(resetDb);
@@ -193,5 +193,39 @@ describe('review queue', () => {
     );
     const row = await prisma.reviewItem.findUnique({ where: { id: item.id } });
     expect(row?.resolvedByUserId).toBe('u1');
+  });
+  it('raises a new item when a delivery fails again after an earlier failure was resolved', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const log = await prisma.emailLog.create({ data: { eventId: event.id, batchId: 'b', idempotencyKey: 'k1', to: 'a@x.com', subject: 's', kind: 'x', body: 'b', status: 'FAILED', attempts: 1, error: 'boom' } });
+    await ensureReviewItems(prisma, event.id);
+    const [first] = await listReviewQueue(prisma, event.id);
+    await resolveReviewItem(prisma, event.id, first.id, { resolvedByUserId: 'u1', note: 'will retry' }, new Date());
+    expect(await ensureReviewItems(prisma, event.id)).toBe(0);
+
+    await prisma.emailLog.update({ where: { id: log.id }, data: { status: 'FAILED', attempts: 2, error: 'boom again' } });
+    expect(await ensureReviewItems(prisma, event.id)).toBe(1);
+    expect(await ensureReviewItems(prisma, event.id)).toBe(0);
+    expect(await listReviewQueue(prisma, event.id)).toHaveLength(1);
+
+    // A further attempt while that item is still open does not stack a duplicate.
+    await prisma.emailLog.update({ where: { id: log.id }, data: { attempts: 3 } });
+    expect(await ensureReviewItems(prisma, event.id)).toBe(0);
+  });
+
+  it('does not reopen a delivery item resolved under the earlier attempt-less key', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const log = await prisma.emailLog.create({ data: { eventId: event.id, batchId: 'b', idempotencyKey: 'k1', to: 'a@x.com', subject: 's', kind: 'x', body: 'b', status: 'FAILED', attempts: 1, error: 'boom' } });
+    await prisma.reviewItem.create({ data: { eventId: event.id, emailLogId: log.id, reason: 'delivery_failed', dedupeKey: `email:${log.id}:failed`, resolvedAt: new Date() } });
+    expect(await ensureReviewItems(prisma, event.id)).toBe(0);
+  });
+
+  it('will not resolve an orphaned-payment item while the registration is still pending', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const registration = await prisma.registration.create({ data: registrationFixture(event.id, { status: 'PENDING' }) });
+    const item = await prisma.reviewItem.create({ data: { eventId: event.id, registrationId: registration.id, reason: 'payment_without_registration' } });
+    await expect(resolveReviewItem(prisma, event.id, item.id, { resolvedByUserId: 'u1', note: 'ok!' }, new Date())).rejects.toBeInstanceOf(ReviewResolutionError);
+    expect((await prisma.reviewItem.findUniqueOrThrow({ where: { id: item.id } })).resolvedAt).toBeNull();
+    await prisma.registration.update({ where: { id: registration.id }, data: { status: 'WITHDRAWN' } });
+    expect((await resolveReviewItem(prisma, event.id, item.id, { resolvedByUserId: 'u1', note: 'Refunded' }, new Date()))?.resolvedAt).not.toBeNull();
   });
 });

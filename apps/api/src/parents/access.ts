@@ -9,6 +9,8 @@ import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_EMAIL_LIMIT, PARENT_EMAI
 
 const PARENT_LINK_LIMIT = 5;
 const PARENT_LINK_WINDOW_MS = 15 * 60_000;
+// Unauthenticated registration can name any address, so cap verification mail per recipient.
+const REGISTRATION_VERIFY_EMAIL_LIMIT = 10;
 
 export async function expireParentAccessSession(prisma: PrismaClient, token: string): Promise<void> {
   await prisma.parentAccessSession.deleteMany({ where: { tokenHash: hashToken(token) } });
@@ -19,20 +21,23 @@ export async function sendRegistrationEmailVerification(
   registration: Pick<Registration, 'id' | 'eventId' | 'parentEmail'>,
   now = new Date(),
 ): Promise<boolean> {
+  const recipientKey = createHash('sha256').update(`registration-verify-email\0${normalizeEmail(registration.parentEmail)}`).digest('hex');
+  if (!(await consumeRateLimit(deps.prisma, recipientKey, now, REGISTRATION_VERIFY_EMAIL_LIMIT, 60 * 60_000))) return false;
   try {
     await sendParentToken(deps, registration.parentEmail, 'REGISTRATION_VERIFY', now, registration.id);
     return true;
   } catch {
-    await deps.prisma.reviewItem.createMany({
-      data: [{
-        eventId: registration.eventId,
-        registrationId: registration.id,
-        reason: 'email_verification_failed',
-        note: 'The email-verification link could not be delivered.',
-        dedupeKey: `registration:${registration.id}:email_verification_failed`,
-      }],
-      skipDuplicates: true,
-    }).catch(() => undefined);
+    // One open item at a time; a failure after a resolved one gets a fresh item.
+    await deps.prisma.reviewItem.findFirst({ where: { registrationId: registration.id, reason: 'email_verification_failed', resolvedAt: null }, select: { id: true } })
+      .then((open) => open ? undefined : deps.prisma.reviewItem.create({
+        data: {
+          eventId: registration.eventId,
+          registrationId: registration.id,
+          reason: 'email_verification_failed',
+          note: 'The email-verification link could not be delivered.',
+          dedupeKey: `registration:${registration.id}:email_verification_failed:${now.getTime()}`,
+        },
+      })).catch(() => undefined);
     return false;
   }
 }
@@ -53,7 +58,7 @@ export async function requestParentAccessLink(
   setImmediate(() => {
     void (async () => {
       const registrations = await deps.prisma.registration.findMany({
-        where: { parentEmail: { equals: email, mode: 'insensitive' }, anonymizedAt: null },
+        where: { parentEmail: email, anonymizedAt: null },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: { id: true, parentEmail: true, parentEmailVerifiedAt: true },
       });
@@ -91,7 +96,7 @@ async function consumeRegistrationEmailCorrection(
       const registration = await tx.registration.findFirst({
         where: {
           id: token.registrationId!,
-          parentEmail: { equals: currentEmail, mode: 'insensitive' },
+          parentEmail: currentEmail,
           parentEmailVerifiedAt: null,
           createdAt: { gte: cutoff },
           anonymizedAt: null,
@@ -108,7 +113,7 @@ async function consumeRegistrationEmailCorrection(
       const updated = await tx.registration.updateMany({
         where: {
           id: registration.id,
-          parentEmail: { equals: currentEmail, mode: 'insensitive' },
+          parentEmail: currentEmail,
           parentEmailVerifiedAt: null,
           createdAt: { gte: cutoff },
           anonymizedAt: null,
@@ -156,7 +161,7 @@ export async function consumeParentAccessToken(
   if (found.purpose === 'REGISTRATION_EMAIL_CHANGE') return consumeRegistrationEmailCorrection(prisma, found, now);
 
   const matching = await prisma.registration.findMany({
-    where: { parentEmail: { equals: found.email, mode: 'insensitive' }, anonymizedAt: null },
+    where: { parentEmail: normalizeEmail(found.email), anonymizedAt: null },
     select: { id: true, parentEmailVerifiedAt: true },
   });
   if (!matching.length) return null;
@@ -172,13 +177,13 @@ export async function consumeParentAccessToken(
 
     const email = normalizeEmail(found.email);
     await tx.registration.updateMany({
-      where: { parentEmail: { equals: email, mode: 'insensitive' }, anonymizedAt: null, parentEmailVerifiedAt: null },
+      where: { parentEmail: email, anonymizedAt: null, parentEmailVerifiedAt: null },
       data: { parentEmailVerifiedAt: now },
     });
     const checkoutRegistrationIds = found.purpose === 'REGISTRATION_VERIFY'
       ? (await tx.registration.findMany({
           where: {
-            parentEmail: { equals: email, mode: 'insensitive' }, anonymizedAt: null,
+            parentEmail: email, anonymizedAt: null,
             parentEmailVerifiedAt: now,
             OR: [
               { status: 'PENDING', expiresAt: { gt: now } },

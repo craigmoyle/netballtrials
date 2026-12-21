@@ -62,7 +62,7 @@ async function resetFixtures(): Promise<Record<string, string>> {
         playerLastName: sample.playerLastName,
         playerNameNormalized: sample.playerNameNormalized,
         parentName: `Parent ${index + 1}`,
-        parentEmail: sample.isTicketPlayer ? 'PARENT1@example.test' : `parent${index + 1}@example.test`,
+        parentEmail: sample.isTicketPlayer ? 'parent1@example.test' : `parent${index + 1}@example.test`,
         parentEmailVerifiedAt: new Date(),
         dateOfBirth: new Date('2012-04-02T00:00:00Z'),
         memberAssociation: sample.association.name,

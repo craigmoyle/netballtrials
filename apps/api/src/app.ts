@@ -174,6 +174,7 @@ export function createApp(overrides: Partial<AppDeps> = {}, options: AppOptions 
   };
   let loadedInfisicalUpdatedAt: number | null = null;
   let integrationRefresh: Promise<void> | null = null;
+  let integrationRetryAfter = 0;
   const reloadIntegrations = async () => {
     const saved = readsInfisical
       ? await database.infisicalConnectionSettings.findUnique({ where: { id: 'infisical' } })
@@ -186,12 +187,14 @@ export function createApp(overrides: Partial<AppDeps> = {}, options: AppOptions 
     loadedInfisicalUpdatedAt = saved?.updatedAt.getTime() ?? null;
   };
   const refreshIntegrationsIfChanged = async () => {
-    if (!readsInfisical) return;
+    if (!readsInfisical || Date.now() < integrationRetryAfter) return;
     integrationRefresh ??= (async () => {
       try {
         const saved = await database.infisicalConnectionSettings.findUnique({ where: { id: 'infisical' }, select: { updatedAt: true } });
         if ((saved?.updatedAt.getTime() ?? null) !== loadedInfisicalUpdatedAt) await reloadIntegrations();
       } catch {
+        // Back off so an Infisical outage does not add its timeouts to every request.
+        integrationRetryAfter = Date.now() + 30_000;
         deps.log?.warn({ code: 'integration_refresh_failed' }, 'integration_refresh_failed');
       }
     })().finally(() => { integrationRefresh = null; });
@@ -231,6 +234,17 @@ export function createApp(overrides: Partial<AppDeps> = {}, options: AppOptions 
   // without logging it.
   app.setNotFoundHandler((request, reply) => {
     reply.code(404).send({ message: `Route ${request.method}:${request.url} not found`, error: 'Not Found', statusCode: 404 });
+  });
+
+  // Fastify's default handler echoes error.message, which for Prisma errors can
+  // include query arguments (personal data). Client errors keep their message.
+  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
+    const statusCode = error.statusCode && error.statusCode >= 400 ? error.statusCode : 500;
+    if (statusCode >= 500) {
+      request.log.error({ err: error }, 'request error');
+      return reply.code(statusCode).send({ statusCode, error: 'internal_error' });
+    }
+    return reply.send(error);
   });
 
   app.register(cors, {

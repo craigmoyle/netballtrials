@@ -5,7 +5,7 @@ import { requireAdmin } from '../auth/guard';
 import { REMOVAL_REASONS, removeFromRoster, RosterMutationError } from '../roster/service';
 import { reconcileRosterChanges } from '../planner/service';
 import { requestNow } from '../http-time';
-import { ensureReviewItems, listReviewQueue, resolveReviewItem } from './service';
+import { ensureReviewItems, listReviewQueue, resolveReviewItem, ReviewResolutionError } from './service';
 
 const resolveSchema = z.object({ reason: z.string().trim().min(3).max(500) }).strict();
 const withdrawalSchema = z.object({
@@ -36,9 +36,10 @@ export function registerReviewRoutes(app: FastifyInstance, deps: AppDeps): void 
         deps.prisma,
         id,
         itemId,
-        { resolvedByUserId: req.adminUserId ?? '', note: parsed.data.reason },
+        { resolvedByUserId: req.adminUserId!, note: parsed.data.reason },
         new Date(),
-      );
+      ).catch((error) => { if (error instanceof ReviewResolutionError) return error; throw error; });
+      if (resolved instanceof ReviewResolutionError) return reply.code(409).send({ error: resolved.message });
       if (!resolved) {
         return reply.code(404).send({ error: 'not_found' });
       }
@@ -53,7 +54,9 @@ export function registerReviewRoutes(app: FastifyInstance, deps: AppDeps): void 
       const parsed = resolveSchema.safeParse(req.body ?? {});
       if (!parsed.success) return reply.code(400).send({ error: 'validation_failed', fields: ['reason'] });
       const { id, itemId } = req.params as { id: string; itemId: string };
-      const resolved = await resolveReviewItem(deps.prisma, id, itemId, { resolvedByUserId: req.adminUserId!, note: parsed.data.reason }, new Date());
+      const resolved = await resolveReviewItem(deps.prisma, id, itemId, { resolvedByUserId: req.adminUserId!, note: parsed.data.reason }, new Date())
+        .catch((error) => { if (error instanceof ReviewResolutionError) return error; throw error; });
+      if (resolved instanceof ReviewResolutionError) return reply.code(409).send({ error: resolved.message });
       return resolved ? resolved : reply.code(404).send({ error: 'not_found' });
     },
   );

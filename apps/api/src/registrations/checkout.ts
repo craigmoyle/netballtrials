@@ -55,7 +55,7 @@ export async function createRegistrationCheckout(
 ): Promise<CheckoutSession | null> {
   try {
     const blocked = await deps.prisma.reviewItem.findFirst({
-      where: { registrationId: registration.id, reason: 'payment_without_registration' },
+      where: { registrationId: registration.id, reason: 'payment_without_registration', resolvedAt: null },
       select: { id: true },
     });
     if (blocked) return null;
@@ -241,7 +241,7 @@ export async function recoverRegistrationCheckout(
     }
   }
   const blocked = await deps.prisma.reviewItem.findFirst({
-    where: { registrationId, reason: 'payment_without_registration' },
+    where: { registrationId, reason: 'payment_without_registration', resolvedAt: null },
     select: { id: true },
   });
   if (blocked) return null;
