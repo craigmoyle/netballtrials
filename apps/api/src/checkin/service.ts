@@ -5,7 +5,6 @@ import { generateToken, hashToken } from '../auth/tokens';
 import { consumeRateLimit, reserveRateLimit, resetRateLimit } from '../security/rate-limit';
 import { localDateTimeToUtc } from '../time/melbourne';
 import { hashPin, isPinInput, verifyPin } from './pin';
-import { appendRosterSnapshot } from '../roster/snapshots';
 import { ageAtDecember31, isAgeInRange } from '../registrations/eligibility';
 
 const PIN_WINDOW_MS = 10 * 60_000;
@@ -57,7 +56,6 @@ export async function closeCheckIn(
       where: { id: eventId },
       data: { checkInClosedAt: now, checkInPinVersion: { increment: 1 } },
     });
-    await appendRosterSnapshot(tx, eventId);
     await tx.auditEvent.create({
       data: {
         eventId,
@@ -375,8 +373,6 @@ export async function completeLateArrival(
       where: { id: registration.id },
       data: { checkedInAt: now, checkedInBy: 'Chisholm Admin', bibNumber },
     });
-    const hasInitialSnapshot = await tx.rosterSnapshot.count({ where: { eventId } });
-    if (hasInitialSnapshot > 0) await appendRosterSnapshot(tx, eventId);
     await tx.auditEvent.create({
       data: {
         eventId,

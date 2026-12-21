@@ -3,7 +3,6 @@ import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 import { correctRegistration, markRegistrationDuplicate, removeFromRoster, RosterCorrectionError, RosterMutationError } from '../../roster/service';
-import { appendRosterSnapshot } from '../../roster/snapshots';
 
 beforeEach(resetDb);
 
@@ -23,34 +22,9 @@ describe('database guards', () => {
     await prisma.registration.create({ data: registrationFixture(event.id, { status: 'PENDING', bibNumber: null, playerFirstName: 'A', playerNameNormalized: 'a lovelace' }) });
     await prisma.registration.create({ data: registrationFixture(event.id, { status: 'PENDING', bibNumber: null, playerFirstName: 'B', playerNameNormalized: 'b lovelace' }) });
   });
-
-  it('keeps roster snapshots append-only except for the retention scrub', async () => {
-    const event = await prisma.event.create({ data: eventFixture() });
-    const snapshot = await prisma.rosterSnapshot.create({ data: { eventId: event.id, revision: 1, data: { registrations: [{ id: 'r1' }] } } });
-    await expect(prisma.rosterSnapshot.update({ where: { id: snapshot.id }, data: { data: { registrations: [] } } })).rejects.toThrow(/append-only/);
-    await expect(prisma.rosterSnapshot.update({ where: { id: snapshot.id }, data: { revision: 2 } })).rejects.toThrow(/append-only/);
-    await prisma.rosterSnapshot.update({ where: { id: snapshot.id }, data: { data: { scrubbed: true } } });
-    expect(await prisma.rosterSnapshot.findUniqueOrThrow({ where: { id: snapshot.id } })).toMatchObject({ data: { scrubbed: true } });
-  });
 });
 
 describe('roster corrections', () => {
-  it('appends a snapshot revision when a checked-in player changes association, but not for a date of birth', async () => {
-    const event = await prisma.event.create({ data: eventFixture() });
-    await prisma.memberAssociation.createMany({ data: [{ name: 'MENA' }, { name: 'Ariels' }] });
-    const player = await prisma.registration.create({ data: registrationFixture(event.id, { status: 'PAID', memberAssociation: 'MENA', checkedInAt: new Date(), bibNumber: 1 }) });
-    await appendRosterSnapshot(prisma as never, event.id);
-    expect(await prisma.rosterSnapshot.count({ where: { eventId: event.id } })).toBe(1);
-
-    await correctRegistration(prisma, event.id, player.id, { dateOfBirth: '2012-05-05' }, new Date('2027-09-01T00:00:00Z'));
-    expect(await prisma.rosterSnapshot.count({ where: { eventId: event.id } })).toBe(1);
-
-    await correctRegistration(prisma, event.id, player.id, { memberAssociation: 'Ariels' }, new Date('2027-09-01T00:00:00Z'));
-    const latest = await prisma.rosterSnapshot.findFirstOrThrow({ where: { eventId: event.id }, orderBy: { revision: 'desc' } });
-    expect(latest.revision).toBe(2);
-    expect(JSON.stringify(latest.data)).toContain('Ariels');
-  });
-
   it('lets an association-only correction proceed for a flagged player without clearing the age flag', async () => {
     const event = await prisma.event.create({ data: eventFixture() });
     await prisma.memberAssociation.create({ data: { name: 'Ariels' } });

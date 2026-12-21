@@ -62,7 +62,6 @@ describe('review routes', () => {
       where: { id: reg.id },
       data: { checkedInAt, bibNumber: 3, paidAt, paymentIntentId: 'pi_review' },
     });
-    await prisma.rosterSnapshot.create({ data: { eventId, revision: 1, data: { registrations: [] } } });
 
     const missingReason = await app.inject({
       method: 'POST', url: `/api/admin/events/${eventId}/registrations/${reg.id}/withdraw`,
@@ -81,7 +80,6 @@ describe('review routes', () => {
       status: 'WITHDRAWN', bibNumber: 3, checkedInAt, paymentIntentId: 'pi_review', paidAt,
       removalReason: 'Ineligible correction', removalNote: 'Family confirmed the recorded date.',
     });
-    expect(await prisma.rosterSnapshot.count({ where: { eventId } })).toBe(2);
     expect(await prisma.auditEvent.findFirst({ where: { registrationId: reg.id, action: 'REGISTRATION_REMOVED' } })).toBeTruthy();
   });
   it('requires an admin session', async () => {

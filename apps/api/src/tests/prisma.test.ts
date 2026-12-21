@@ -27,9 +27,6 @@ describe('Trials persistence foundation', () => {
       duplicateOfRegistrationId: retained.id, policySnapshotId: policy.id,
       removedAt: new Date(), removalReason: 'Duplicate',
     }) });
-    const roster = await prisma.rosterSnapshot.create({ data: {
-      eventId: event.id, revision: 1, reconstructed: true, data: { registrations: [retained.id] },
-    } });
     const audit = await prisma.auditEvent.create({ data: {
       eventId: event.id, action: 'registration.mark_duplicate', entityType: 'Registration', entityId: duplicate.id,
       reason: 'Same event player and DOB', afterState: { status: 'DUPLICATE', duplicateOfRegistrationId: retained.id },
@@ -45,10 +42,8 @@ describe('Trials persistence foundation', () => {
 
     expect(event.registrationClosesAt.toISOString()).toBe('2026-09-10T22:30:00.000Z');
     expect(duplicate).toMatchObject({ status: 'DUPLICATE', duplicateOfRegistrationId: retained.id });
-    expect(roster).toMatchObject({ reconstructed: true, revision: 1 });
     expect(audit.afterState).toEqual({ status: 'DUPLICATE', duplicateOfRegistrationId: retained.id });
     expect(await prisma.registration.count({ where: { eventId: event.id, ageFlagged: true } })).toBe(1);
     await expect(prisma.eventPolicySnapshot.delete({ where: { id: policy.id } })).rejects.toThrow();
-    await expect(prisma.rosterSnapshot.create({ data: { eventId: event.id, revision: 1, data: [] } })).rejects.toThrow();
   });
 });

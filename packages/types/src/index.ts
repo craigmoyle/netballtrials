@@ -179,15 +179,6 @@ export interface EventPolicySnapshotDTO {
   capturedAt: string;
 }
 
-export interface RosterSnapshotDTO {
-  id: string;
-  eventId: string;
-  revision: number;
-  reconstructed: boolean;
-  data: unknown;
-  createdAt: string;
-}
-
 export interface AuditEventDTO {
   id: string;
   eventId: string | null;

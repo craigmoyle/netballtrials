@@ -214,7 +214,6 @@ export async function anonymizeExpiredRegistrations(
         data: { note: null, resolutionHistory: Prisma.DbNull },
       });
       await tx.roundPlan.updateMany({ where: { eventId }, data: { validationWarnings: [] } });
-      await tx.rosterSnapshot.updateMany({ where: { eventId }, data: { data: { scrubbed: true } } });
       await tx.auditEvent.updateMany({
         where: { eventId },
         data: { actorEmailSnapshot: null, reason: null, beforeState: Prisma.DbNull, afterState: Prisma.DbNull, metadata: Prisma.DbNull },

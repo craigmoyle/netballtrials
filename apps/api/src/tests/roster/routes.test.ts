@@ -156,7 +156,7 @@ describe('admin roster routes', () => {
     expect(JSON.stringify(response.json())).not.toContain('qrToken');
   });
 
-  it('removes a paid player with a reason, preserves payment and attendance history, and appends a roster snapshot', async () => {
+  it('removes a paid player with a reason, preserves payment and attendance history', async () => {
     const registration = await prisma.registration.create({ data: registrationFixture(eventId, {
       status: 'PAID', paidAt: new Date('2026-08-20T00:00:00Z'), paymentIntentId: 'pi_preserved',
       bibNumber: 4, checkedInAt: new Date('2026-09-12T00:00:00Z'), checkedInBy: 'Volunteer',
@@ -177,7 +177,6 @@ describe('admin roster routes', () => {
       removalNote: 'Family left before trial play.',
     });
     expect(removed.removedAt).toBeTruthy();
-    expect(await prisma.rosterSnapshot.count({ where: { eventId } })).toBe(2);
     expect(await prisma.auditEvent.findFirst({ where: { registrationId: registration.id, action: 'REGISTRATION_REMOVED' } })).toBeTruthy();
   });
 

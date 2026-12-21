@@ -165,7 +165,7 @@ describe('EventOperationsPage', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Volunteer check-in' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 3, name: 'Team colours' })).toBeInTheDocument();
     const registrationWarning = screen.getByText(/new families cannot register after you close registration\. existing accepted registrations continue/i);
-    const checkInWarning = screen.getByText(/closing check-in revokes active volunteer sessions and creates the initial final-roster snapshot/i);
+    const checkInWarning = screen.getByText('Closing check-in revokes active volunteer sessions.', { exact: true });
     expect(closeEvent).toHaveClass('button-secondary');
     expect(closeCheckIn).toHaveClass('button-secondary');
     expect(closeEvent.compareDocumentPosition(registrationWarning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
