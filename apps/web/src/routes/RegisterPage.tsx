@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useBlocker, useLocation } from 'react-router-dom';
+import { Link, useBlocker } from 'react-router-dom';
 import { melbourneDateKey, POSITIONS, type EventDTO, type PublicAssociationDTO, type PublicEventDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
+import { CLUB_EMAIL } from '../SiteNavigation';
 import { formatFee } from '../formatFee';
 import { RegistrationProgress } from './RegistrationProgress';
 import { formatTrialDate } from '../formatTrialDate';
@@ -31,14 +32,6 @@ const POSITION_LABELS: Record<string, string> = {
   GD: 'Goal defence (GD)',
   GK: 'Goal keeper (GK)',
 };
-
-const REGISTRATION_SECTIONS = [
-  ['player-details', 'Player'],
-  ['parent-details', 'Parent / guardian'],
-  ['position-preferences', 'Positions'],
-  ['eligibility-confirmation', 'Eligibility'],
-] as const;
-type RegistrationSectionId = (typeof REGISTRATION_SECTIONS)[number][0];
 
 const EMPTY = {
   playerFirstName: '',
@@ -118,7 +111,6 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   const [eventError, setEventError] = useState(false);
   const [associationError, setAssociationError] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const { hash } = useLocation();
   const [submitted, setSubmitted] = useState(false);
   const [submittedNextStep, setSubmittedNextStep] = useState<'verify-email' | 'checkout'>('verify-email');
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
@@ -132,7 +124,6 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   const lastStoredForm = useRef(initialDraft.form);
   const [draftRestored, setDraftRestored] = useState(initialDraft.restored);
   const [draftStorageError, setDraftStorageError] = useState(initialDraft.storageError);
-  const [activeSection, setActiveSection] = useState<RegistrationSectionId>('player-details');
   const errorSummary = useRef<HTMLDivElement>(null);
   const completionHeading = useRef<HTMLHeadingElement>(null);
   const promptedLocation = useRef<string | null>(null);
@@ -213,49 +204,6 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       setDraftStorageError(true);
     }
   }, [adminAssisted, eventId, form, hasUnsavedDetails, submitted]);
-
-  useEffect(() => {
-    if (!event || eventError || submitted || typeof IntersectionObserver === 'undefined') return;
-    const sections = REGISTRATION_SECTIONS
-      .map(([id]) => document.getElementById(id))
-      .filter((section): section is HTMLElement => section !== null);
-    if (sections.length === 0) return;
-
-    const observer = new IntersectionObserver((entries) => {
-      if (document.documentElement.scrollHeight > window.innerHeight &&
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1) {
-        setActiveSection('eligibility-confirmation');
-        return;
-      }
-      const hashId = hash.slice(1);
-      const hashSectionId = REGISTRATION_SECTIONS.find(([id]) => id === hashId)?.[0] ??
-        (hashId === 'eligibility-confirmation-summary' ? 'eligibility-confirmation' : null);
-      const hashSection = hashSectionId ? document.getElementById(hashSectionId) : null;
-      const hashBounds = hashSection?.getBoundingClientRect();
-      if (hashSectionId && hashBounds && hashBounds.top < window.innerHeight && hashBounds.bottom > 0) {
-        setActiveSection(hashSectionId);
-        return;
-      }
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-      if (visible && REGISTRATION_SECTIONS.some(([id]) => id === visible.target.id)) {
-        setActiveSection(visible.target.id as RegistrationSectionId);
-      }
-    }, { rootMargin: '-10% 0px -70% 0px' });
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, [event, eventError, submitted, hash]);
-
-  useEffect(() => {
-    if (!event || !hash || eventError || submitted) return;
-    const targetId = hash.slice(1);
-    const sectionId = REGISTRATION_SECTIONS.find(([id]) => id === targetId)?.[0] ??
-      (targetId === 'eligibility-confirmation-summary' ? 'eligibility-confirmation' : null);
-    if (!sectionId) return;
-    setActiveSection(sectionId);
-    document.getElementById(targetId)?.scrollIntoView?.({ block: 'start' });
-  }, [event, eventError, hash, submitted]);
 
   useEffect(() => {
     if (submitted) completionHeading.current?.focus();
@@ -367,7 +315,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           ? <p>A secure Checkout link was sent to the parent or guardian. The registration remains pending until payment is confirmed.</p>
           : <>
             <p>Check the parent or guardian email for a secure confirmation link. Registration isn’t complete until the email is verified and payment is confirmed.</p>
-            <p>If you entered the wrong email or the player may already be registered, <a href="https://chisholmnetball.com/">contact the club</a>. The club must approve a correction to an unconfirmed email, and the new address must then be verified.</p>
+            <p>If you entered the wrong email or the player may already be registered, <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>contact the club</a>. The club must approve a correction to an unconfirmed email, and the new address must then be verified.</p>
             <p><Link to="/manage-registration">Manage registrations</Link></p>
           </>}
       </section>
@@ -398,10 +346,9 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       <RegistrationProgress current="details" />
       <section className="registration-eligibility-summary" aria-labelledby="registration-eligibility-heading">
         <div className="registration-eligibility-heading">
-          <h2 id="registration-eligibility-heading">Eligibility at a glance</h2>
-          <Link to="#eligibility-confirmation-summary">View full criteria</Link>
+          <h2 id="registration-eligibility-heading">Who can register</h2>
         </div>
-        <ul>
+        <ul id="eligibility-confirmation-summary">
           <li>Age: {event.minAge}–{event.maxAge} on 31 December {event.competitionYear}.</li>
           <li>Registered as a permanent player in a domestic or representative competition at a Chisholm Region member association.</li>
           <li>Played at least six association games in the date range published in the selection policy.</li>
@@ -421,14 +368,6 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       </section>
       {draftRestored ? <p role="status">We restored your draft from this tab.</p> : null}
       {draftStorageError ? <p role="alert">This browser couldn’t save or clear a draft. Keep this tab open. Closing or refreshing it may lose your details.</p> : null}
-      <nav className="registration-sections" aria-label="Registration sections">
-        <ol>
-          {REGISTRATION_SECTIONS.map(([id, label]) => (
-            <li key={id}><Link to={`#${id}`} aria-current={activeSection === id ? 'location' : undefined}>{label}</Link></li>
-          ))}
-        </ol>
-      </nav>
-
       {fieldErrors.length > 0 ? (
         <div ref={errorSummary} role="alert" aria-labelledby="registration-errors-title" tabIndex={-1} className="error-summary">
           <h2 id="registration-errors-title">Your registration needs changes</h2>
@@ -506,8 +445,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
 
         <fieldset id="position-preferences" className="form-group">
           <legend>Position preferences</legend>
-          <p>Choose up to three positions in preference order. The first choice is required; the second and third are optional.</p>
-          <p>Choose each position only once. Clear a lower-ranked choice before moving it higher.</p>
+          <p>Choose up to three positions, most preferred first. Only the first is required, and each position can be chosen once.</p>
           {(['rank1Position', 'rank2Position', 'rank3Position'] as const).map((field, index) => (
             <p key={field}>
               <label htmlFor={field}>{['First', 'Second', 'Third'][index]} position{index === 0 ? ' (required)' : ' (optional)'}</label>
@@ -537,16 +475,11 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
 
         <fieldset id="eligibility-confirmation" className="form-group">
           <legend>Eligibility confirmation</legend>
-          <ul id="eligibility-confirmation-summary" className="eligibility-criteria">
-            <li>The player must be {event.minAge}–{event.maxAge} years old as at 31 December {event.competitionYear}.</li>
-            <li>The player must be a permanent player in a domestic or representative competition at a Chisholm Region member association.</li>
-            <li>The player must have played at least six association games in the date range published in the selection policy.</li>
-          </ul>
           {invalid('eligibilityConfirmed') ? <p id="eligibilityConfirmed-error">Confirm the player meets the eligibility requirements.</p> : null}
           <p>
             <label htmlFor="eligibilityConfirmed">
               <input id="eligibilityConfirmed" required type="checkbox" checked={form.eligibilityConfirmed} aria-invalid={invalid('eligibilityConfirmed') || undefined} aria-describedby={['eligibility-confirmation-summary', describedBy('eligibilityConfirmed')].filter(Boolean).join(' ')} onChange={(e) => set('eligibilityConfirmed', e.target.checked)} />{' '}
-              I confirm the player meets these eligibility requirements (required).
+              I confirm the player meets the eligibility requirements listed under Who can register (required).
             </label>
           </p>
         </fieldset>

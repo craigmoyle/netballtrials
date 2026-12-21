@@ -14,6 +14,10 @@ export function registerAuditRoutes(app: FastifyInstance, deps: AppDeps): void {
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: parsed.data.limit,
     });
+    // actorEmailSnapshot is rarely written, so fall back to the staff account's current email.
+    const actorIds = [...new Set(records.map((record) => record.actorUserId).filter((id): id is string => Boolean(id)))];
+    const staff = actorIds.length ? await deps.prisma.staffUser.findMany({ where: { id: { in: actorIds } }, select: { id: true, email: true } }) : [];
+    const staffEmails = new Map(staff.map((user) => [user.id, user.email]));
     return {
       events,
       records: records.map((record) => ({
@@ -23,7 +27,7 @@ export function registerAuditRoutes(app: FastifyInstance, deps: AppDeps): void {
         registrationId: record.registrationId,
         actorType: record.actorType,
         actorUserId: record.actorUserId,
-        actorEmail: record.actorEmailSnapshot,
+        actorEmail: record.actorEmailSnapshot ?? (record.actorUserId ? staffEmails.get(record.actorUserId) ?? null : null),
         action: record.action,
         entityType: record.entityType,
         entityId: record.entityId,

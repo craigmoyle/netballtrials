@@ -63,7 +63,7 @@ export function EventsPage({ client }: { client: Client }) {
 
   return (
     <section className="events-page">
-      <header className="events-masthead"><div><h1>Events</h1><p>Open an event, then use its lifecycle stages to manage registrations, planning, trial day and follow-up.</p></div><Link className="events-new-action" to="/admin/events/new">New event</Link></header>
+      <header className="events-masthead"><div><h1>Events</h1><p>Open an event to manage its registrations, planning, trial day and communications.</p></div><Link className="events-new-action" to="/admin/events/new">New event</Link></header>
       {actionError ? <p role="alert">{actionError}</p> : null}
       {events.length === 0 ? (
         <p>No events yet.</p>

@@ -52,9 +52,9 @@ export function AuditLogPage({ client }: { client: Client }) {
               <tr key={record.id}>
                 <td><time dateTime={record.createdAt}>{new Date(record.createdAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' })}</time></td>
                 <td>{record.eventName ?? 'Club administration'}</td>
-                <td>{record.actorEmail ?? record.actorType}</td>
+                <td>{record.actorEmail ?? (record.actorType === 'SYSTEM' ? 'System' : 'Admin (account removed)')}</td>
                 <td>{actionLabel(record.action)}</td>
-                <td>{record.entityType}</td>
+                <td>{record.entityType.replace(/([a-z])([A-Z])/g, '$1 $2')}</td>
                 <td>{record.reason ?? '—'}</td>
               </tr>
             ))}</tbody>

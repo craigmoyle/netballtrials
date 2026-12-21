@@ -31,7 +31,7 @@ test('Admin assists a family on a closed event day and parent verifies email bef
   await page.getByLabel('Member association').selectOption({ label: 'MENA' });
   await page.getByLabel('First position').selectOption('C');
   await page.locator('#parentAuthorityConfirmed').check();
-  await page.getByLabel(/I confirm the player meets these eligibility requirements/).check();
+  await page.getByLabel(/I confirm the player meets the eligibility requirements/).check();
   await page.getByRole('button', { name: 'Send next-step link' }).click();
   await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible();
   await expect(page.getByText(/isn’t complete until the email is verified and payment is confirmed/i)).toBeVisible();

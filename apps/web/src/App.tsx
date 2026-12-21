@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, usePar
 import { apiClient, type ApiClient as Client } from './api/client';
 import { AdminLayout } from './AdminLayout';
 import { EventWorkflowNav } from './admin/EventWorkflowNav';
-import { PublicSiteHeader } from './SiteNavigation';
+import { PublicSiteFooter, PublicSiteHeader } from './SiteNavigation';
 import { GAME_VIEWS, gameViewFromSearch } from './planner/game-views';
 
 const EventOperationsPage = lazy(() => import('./admin/EventOperationsPage').then((module) => ({ default: module.EventOperationsPage })));
@@ -129,6 +129,7 @@ function PageContent({ children, showPublicHeader = true }: { children: ReactNod
     <>
       {showPublicHeader ? <PublicSiteHeader /> : null}
       <main id="main-content" className="app-main" tabIndex={-1}>{children}</main>
+      {showPublicHeader ? <PublicSiteFooter /> : null}
     </>
   );
 }
@@ -269,7 +270,7 @@ export function App() {
       {appEnv === 'testing' ? <div className="environment-banner" role="note"><span className="environment-screen-label">{testAccessRequired ? 'HOSTED TEST — access is restricted to current Admins; provider mode is shown in Admin Settings' : 'LOCAL TEST — payments and email are simulated'}</span><span className="environment-print-label">TEST — not for operational use</span></div> : null}
       <Suspense fallback={<p role="status">Loading page…</p>}>
         <Routes>
-      <Route path="/" element={<><PublicSiteHeader /><PublicHomePage client={client} /></>} />
+      <Route path="/" element={<><PublicSiteHeader /><PublicHomePage client={client} /><PublicSiteFooter /></>} />
       <Route path="/register/:eventId" element={<PageContent><RegisterRoute client={client} /></PageContent>} />
       <Route path="/register/:eventId/pending" element={<PageContent><PendingRoute client={client} /></PageContent>} />
       <Route path="/ticket/:token" element={<PageContent><TicketRoute client={client} /></PageContent>} />
@@ -318,7 +319,7 @@ export function App() {
         <Route path="staff" element={<Navigate to="/admin/settings" replace />} />
         <Route path="player-history" element={<PlayerHistoryPage client={client} />} />
       </Route>
-      <Route path="*" element={<PageContent><h1>Page not found</h1><Link to="/admin/login">Admin sign-in</Link></PageContent>} />
+      <Route path="*" element={<PageContent><section className="public-page"><h1>Page not found</h1><p>That address doesn’t match a page on this site. Check the link, or start from one of these.</p><p><Link to="/">See upcoming trials</Link></p><p><Link to="/manage-registration">Manage a registration</Link></p></section></PageContent>} />
         </Routes>
       </Suspense>
     </>

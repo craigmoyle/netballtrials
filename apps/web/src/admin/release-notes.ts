@@ -7,6 +7,18 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-21',
+    title: 'Simpler registration, a tidier planner and a fixed roster on phones',
+    changes: [
+      'Registration lists who can register once, before the form. The extra section menu is gone and the position choices are explained in one line.',
+      'The Round planner now shows its buttons first. The full schedule lives in the Full Game List, and a new draft stays open for review until you publish it.',
+      'Admin check-in now says when it only opens on the day of the event, instead of offering a retry that cannot work.',
+      'The Club audit log shows who made each change.',
+      'The roster search and filters show on phones again, and the Event communications audience buttons show which one is selected.',
+      'Public pages end with the club email for questions, and a wrong address now leads back to the trials list.',
+    ],
+  },
+  {
+    date: '2026-12-21',
     title: 'Safer parent access, reliable Needs attention and steadier planning',
     changes: [
       'Parent sign-in matches the email address exactly, so one family can never reach another family\'s registrations. Addresses are stored in lowercase and typing capitals still works.',
