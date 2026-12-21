@@ -109,6 +109,9 @@ export function SettingsPage({ client }: { client: Client }) {
           <p>{settings.infisical.connected ? 'Infisical is reachable with the current settings.' : 'Infisical could not be reached with the current settings; update them below to restore the connection.'}</p>
           <p>Stripe and Gmail credentials are managed in Infisical, not on this page.</p>
           {settings.infisical.connected ? <p>Stripe credentials: {settings.stripe.configured ? 'configured' : 'missing'}. Gmail OAuth credentials: {settings.gmail.configured ? 'configured' : 'missing'}.</p> : null}
+          {settings.infisical.connected && (settings.stripe.updatedAt || settings.gmail.updatedAt) ? <p>Credentials last changed in Infisical: {[
+            ['Stripe', settings.stripe.updatedAt], ['Gmail', settings.gmail.updatedAt],
+          ].filter(([, at]) => at).map(([name, at]) => `${name} ${new Date(at!).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}`).join('; ')}. A changed credential takes effect after the next deploy or restart.</p> : null}
           {settings.infisical.updatedAt ? <p>Infisical connection or integration settings last updated {new Date(settings.infisical.updatedAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}.</p> : null}
           <form onSubmit={(event) => void saveInfisical(event)}>
             <label htmlFor="infisical-api-url">Infisical Cloud region</label>

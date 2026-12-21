@@ -91,6 +91,7 @@ describe('SettingsPage', () => {
     });
 
     expect(await screen.findByText('Stripe credentials: configured. Gmail OAuth credentials: configured.')).toBeInTheDocument();
+    expect(screen.getByText(/Credentials last changed in Infisical: Stripe 30\/10\/2026.*; Gmail 29\/10\/2026/)).toBeInTheDocument();
     expect(screen.getByText(/Stripe and Gmail credentials are managed in Infisical, not on this page/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/New Stripe secret key|New Gmail OAuth/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Replace (Stripe|Gmail) credentials/i })).not.toBeInTheDocument();
