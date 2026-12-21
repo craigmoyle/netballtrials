@@ -6,6 +6,6 @@ ARG VITE_API_URL=
 ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build --workspace=@netball-trials/web
 
-FROM caddy:2@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+FROM caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
 COPY --from=build /app/apps/web/dist /srv/trials
 COPY deploy/vps/Caddyfile.web /etc/caddy/Caddyfile
