@@ -29,7 +29,7 @@ export const releaseNotes: ReleaseNote[] = [
       'A delivery that fails again after you resolved it now appears in Needs attention as a new item. Resolved items stay resolved.',
       'A payment that needs review cannot be resolved while the registration is still pending. Once it is resolved, the parent can start Checkout again.',
       'Removing a pending registration now stops if a new Checkout was created in the meantime. Duplicates are marked only with the Duplicate action, which links the registration you keep.',
-      'The planner no longer rejects some rosters that can be filled, and it gives up after about ten seconds on a roster it cannot solve instead of running on.',
+      'The planner no longer rejects some rosters that can be filled, and it gives up after about fifteen seconds on a roster it cannot solve instead of running on.',
       'Registration emails are capped per recipient, internal error details are no longer shown, and checkout status checks are rate limited.',
     ],
   },
