@@ -25,7 +25,7 @@ Email uses the Gmail API with OAuth. TEST uses the approved test mailbox; produc
 
 Run Chisholm Netball Region's annual State Titles trials, usually held in September, from strict registration and online payment through QR check-in, constrained round generation and printable selector sheets.
 
-Success is a trial that runs on time, with every court full at 14 players where constraints permit, clear explanations when they do not, and fewer complaints from parents. The product is Chisholm-specific and is not for sale. Offering trials to a limited group, probably member associations, may become relevant later; `docs/adr/0002-managed-multi-association-platform.md` parks that direction. Do not add multi-organisation structure until it is scheduled.
+Success is a trial that runs on time, with every court full at 14 players where constraints permit, clear explanations when they do not, and fewer complaints from parents. The product is Chisholm-specific and is not for sale. Neither `docs/adr/0001-trial-series-with-weekly-operations.md` (multi-week trials with cuts) nor `docs/adr/0002-managed-multi-association-platform.md` (other organisations) is required for Chisholm. Chisholm's first trial is a single week. Both matter only if the product is offered to other organisations: member associations (up to five) would run their own trials, each with its own portal, branding and Admins and as data controller for its own registrations. Their interest has not been canvassed. Do not add multi-week or multi-organisation structure until an association commits.
 
 ## Positioning
 
