@@ -6,7 +6,7 @@ const TEMPLATE_FIELDS: Record<CommunicationAudience, string[]> = {
     'parentName', 'associationName', 'eventName', 'eventDate', 'arrivalTime', 'startTime',
     'venue',
   ],
-  associations: ['associationName', 'contactName', 'eventName', 'eventDate', 'arrivalTime', 'startTime', 'venue', 'eventList'],
+  associations: ['associationName', 'contactName', 'eventName', 'eventDate', 'arrivalTime', 'startTime', 'venue', 'policyUrl', 'eventList'],
 };
 
 const PLACEHOLDER_PATTERN = /{{\s*([^{}]*?)\s*}}/g;

@@ -17,6 +17,7 @@ export const releaseNotes: ReleaseNote[] = [
       'Public pages end with the club email for questions, and a wrong address now leads back to the trials list.',
       'Member association messages are now sent only from Communications in Admin areas. Event communications is for that event\'s families and links there.',
       'The club logo is now a vector image, sharp on every screen and on printed sheets.',
+      'Association messages now link to each event\'s selection policy instead of attaching the PDF. Use {{eventList}} for every event, or {{policyUrl}} for a single event.',
     ],
   },
   {
