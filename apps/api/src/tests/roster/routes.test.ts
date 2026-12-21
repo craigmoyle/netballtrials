@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app';
+import { createFakePaymentProvider } from '../../payments/fake';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { signInAsNewAdmin } from '../helpers/auth';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 
-const app = createApp();
+const payment = createFakePaymentProvider();
+const app = createApp({ payment });
 let cookie: string;
 let eventId: string;
 
@@ -271,5 +273,23 @@ describe('admin roster routes', () => {
     const response = await app.inject({ method: 'POST', url: `/api/admin/events/${old.id}/roster/print`, cookies: { nt_session: cookie } });
     expect(response.statusCode).toBe(410);
     expect(response.json()).toEqual({ error: 'roster_retention_expired' });
+  });
+  it('rejects a duplicate mark on a pending registration without expiring its Checkout session', async () => {
+    const retained = await prisma.registration.create({ data: registrationFixture(eventId, { status: 'PAID', paidAt: new Date() }) });
+    const pending = await prisma.registration.create({ data: registrationFixture(eventId, {
+      status: 'PENDING', playerNameNormalized: 'zed lovelace', playerFirstName: 'Zed', dateOfBirth: new Date('2011-05-05T00:00:00.000Z'),
+    }) });
+    const checkout = await payment.createCheckout({
+      registrationId: pending.id, amountCents: 100, currency: 'aud', productName: 'x', successUrl: 'http://x', cancelUrl: 'http://x',
+      expiresAt: new Date(Date.now() + 7_200_000),
+    }, pending.id);
+    await prisma.registration.update({ where: { id: pending.id }, data: { checkoutSessionId: checkout.sessionId } });
+    const response = await app.inject({
+      method: 'POST', url: `/api/admin/events/${eventId}/registrations/${pending.id}/duplicate`, cookies: { nt_session: cookie },
+      payload: { duplicateOfRegistrationId: retained.id, reason: 'Duplicate' },
+    });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ error: 'invalid_duplicate' });
+    expect(payment.expiredCheckouts).not.toContain(checkout.sessionId);
   });
 });

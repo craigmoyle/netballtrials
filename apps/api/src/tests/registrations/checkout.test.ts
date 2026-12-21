@@ -241,4 +241,17 @@ describe('createRegistrationCheckout', () => {
     const saved = await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } });
     expect(saved).toMatchObject({ status: 'PENDING', checkoutSessionId: 'cs_existing' });
   });
+  it('creates Checkout again once an orphaned-payment review item is resolved, and not before', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const registration = await prisma.registration.create({ data: registrationFixture(event.id, { status: 'PENDING', expiresAt: new Date(Date.now() + 3_600_000) }) });
+    const item = await prisma.reviewItem.create({ data: { eventId: event.id, registrationId: registration.id, reason: 'payment_without_registration' } });
+    let created = 0;
+    const payment = { createCheckout: async () => { created += 1; return { sessionId: 'cs_1', url: 'https://c/1' }; } } as unknown as AppDeps['payment'];
+    const deps = { prisma, mailer: createDevMailer([]), payment, env: { PAYMENT_PROVIDER: 'stripe', WEB_ORIGIN: 'http://x' } } as unknown as Parameters<typeof createRegistrationCheckout>[0];
+    expect(await createRegistrationCheckout(deps, registration)).toBeNull();
+    expect(created).toBe(0);
+    await prisma.reviewItem.update({ where: { id: item.id }, data: { resolvedAt: new Date() } });
+    expect(await createRegistrationCheckout(deps, registration)).not.toBeNull();
+    expect(created).toBe(1);
+  });
 });
