@@ -212,7 +212,7 @@ Reminder copy keeps system-controlled statements such as “registration is inco
 
 An unresolved, failed or ambiguous delivery appears in the Needs attention/Communications workflow. Never automatically retry a delivery with an ambiguous provider outcome. An Admin must first confirm that they accept the risk of a duplicate message.
 
-Association messages sent from Club communications do not attach an event's selection policy PDF; link the published policy in the message instead. Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
+Association messages link to each event's selection policy (the event's policy URL, or the club default) in `{{eventList}}` and, for a single event, `{{policyUrl}}`. They never attach the policy PDF. Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
 
 ### Review, audit and exception handling
 

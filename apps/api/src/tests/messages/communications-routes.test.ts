@@ -203,6 +203,27 @@ describe('event communications routes', () => {
     expect(outbox.sent).toHaveLength(sentBefore);
   });
 
+  it('links each event\'s selection policy in association messages instead of attaching a PDF', async () => {
+    const first = await prisma.event.create({ data: { ...eventFixture(), name: 'Spring Trials', eventDate: new Date('2027-09-12T00:00:00.000Z'), policyUrl: 'https://club.example/policy-2027/' } });
+    const second = await prisma.event.create({ data: { ...eventFixture(), name: 'Open Trials', eventDate: new Date('2027-10-12T00:00:00.000Z'), policyUrl: null } });
+    await prisma.eventPolicyDocument.create({ data: { eventId: first.id, fileName: 'policy.pdf', bytes: Buffer.from('%PDF-1.4 test') } });
+    const association = await prisma.memberAssociation.create({ data: { name: 'MENA', primaryContactName: 'Morgan Contact', primaryContactEmail: 'morgan@example.test' } });
+
+    const many = await app.inject({ method: 'POST', url: '/api/admin/communications/site/preview', cookies: { nt_session: cookie },
+      payload: { eventIds: [first.id, second.id], associationIds: [association.id], subject: 'Trials', text: '{{eventList}}' } });
+    expect(many.statusCode).toBe(200);
+    expect(many.json().text).toContain('Selection policy: https://club.example/policy-2027/');
+    expect(many.json().text).toContain('Selection policy: https://chisholmnetball.com/selection-policy/');
+
+    const single = await app.inject({ method: 'POST', url: '/api/admin/communications/site/send', cookies: { nt_session: cookie },
+      payload: { eventIds: [first.id], associationIds: [association.id], previewedRecipients: [{ id: association.id, email: 'morgan@example.test' }], batchId: '00000000-0000-4000-8000-000000000077',
+        subject: 'Policy', text: 'Read {{policyUrl}}' } });
+    expect(single.statusCode).toBe(200);
+    const email = outbox.sent.at(-1)!;
+    expect(email.text).toContain('Read https://club.example/policy-2027/');
+    expect(email.attachments ?? []).toHaveLength(0);
+  });
+
   it('anchors a multi-event campaign to its latest event', async () => {
     const later = await prisma.event.create({ data: eventFixture({ name: 'Later event', eventDate: new Date('2027-10-12T00:00:00.000Z') }) });
     const earlier = await prisma.event.create({ data: eventFixture({ name: 'Earlier event', eventDate: new Date('2027-09-12T00:00:00.000Z') }) });

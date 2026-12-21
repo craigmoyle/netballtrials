@@ -5,6 +5,7 @@ import type { EmailProvider } from '../mail/provider';
 import { lockMailEvent } from '../mail/lifecycle';
 import { isPastRetentionCutoff } from '../retention/service';
 import { deliveryStatusesByBatch, dispatchSelectedRows, EmailBatchConflictError, prepareDeliveryRows, retryFailedDeliveries, type DeliverySummary } from './service';
+import { DEFAULT_POLICY_URL } from '../policy';
 import { renderEmailTemplate } from './template-renderer';
 
 export type SiteAssociationCommunicationInput = {
@@ -29,6 +30,7 @@ type SiteEvent = {
   venue: string;
   startTime: string;
   gameStartTime: string;
+  policyUrl: string | null;
 };
 
 type SiteAssociation = { id: string; name: string; primaryContactName: string | null; primaryContactEmail: string | null };
@@ -53,10 +55,15 @@ function formatEventDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+// Link to the published policy rather than attaching the PDF.
+function policyLink(event: SiteEvent): string {
+  return event.policyUrl ?? DEFAULT_POLICY_URL;
+}
+
 function formatEventList(events: SiteEvent[]): string {
   return events.map((event) => {
     const group = [event.division, event.section].filter(Boolean).join(' ');
-    return `• ${event.name}${group ? ` (${group})` : ''} — ${formatEventDate(event.eventDate)} at ${event.startTime}, ${event.venue}`;
+    return `• ${event.name}${group ? ` (${group})` : ''} — ${formatEventDate(event.eventDate)} at ${event.startTime}, ${event.venue}\n  Selection policy: ${policyLink(event)}`;
   }).join('\n');
 }
 
@@ -69,6 +76,7 @@ function eventTemplateFields(events: SiteEvent[]): Record<string, string> {
     arrivalTime: one?.startTime ?? '',
     startTime: one?.gameStartTime ?? '',
     venue: one?.venue ?? '',
+    policyUrl: one ? policyLink(one) : '',
   };
 }
 
@@ -86,7 +94,7 @@ async function getSiteContext(
 
   const events = await prisma.event.findMany({
     where: { id: { in: uniqueEventIds } },
-    select: { id: true, name: true, division: true, section: true, eventDate: true, venue: true, startTime: true, gameStartTime: true },
+    select: { id: true, name: true, division: true, section: true, eventDate: true, venue: true, startTime: true, gameStartTime: true, policyUrl: true },
   });
   if (events.length !== uniqueEventIds.length || events.some((event) => isPastRetentionCutoff(event.eventDate, now))) return null;
   const orderedEvents = uniqueEventIds.map((id) => events.find((event) => event.id === id)!).filter(Boolean);
@@ -250,7 +258,7 @@ async function createSiteDeliveryRows(
     }
     const events = await tx.event.findMany({
       where: { id: { in: eventIds } },
-      select: { id: true, name: true, division: true, section: true, eventDate: true, venue: true, startTime: true, gameStartTime: true },
+      select: { id: true, name: true, division: true, section: true, eventDate: true, venue: true, startTime: true, gameStartTime: true, policyUrl: true },
     });
     if (events.length !== eventIds.length) return null;
     const orderedEvents = eventIds.map((id) => events.find((event) => event.id === id)!).filter(Boolean);
@@ -324,7 +332,7 @@ export async function listSiteAssociationCommunications(prisma: PrismaClient): P
     include: { deliveries: { orderBy: { to: 'asc' }, include: { association: { select: { name: true } } } } },
   });
   const eventIds = [...new Set(campaigns.flatMap((campaign) => campaign.eventIds as string[]))];
-  const events = await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, name: true, division: true, section: true, eventDate: true, venue: true, startTime: true, gameStartTime: true } });
+  const events = await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, name: true, division: true, section: true, eventDate: true, venue: true, startTime: true, gameStartTime: true, policyUrl: true } });
   const eventById = new Map(events.map((event) => [event.id, event]));
   return campaigns.map((campaign) => toCampaignDTO(
     campaign,
