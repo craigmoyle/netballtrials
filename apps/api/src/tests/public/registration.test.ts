@@ -337,6 +337,28 @@ describe('POST /api/public/events/:id/registrations', () => {
     expect(response.json()).toEqual({ error: 'try_again_later' });
   });
 
+  it('caps verification emails per recipient even when the client address changes', async () => {
+    const statuses: number[] = [];
+    for (let index = 0; index < 11; index += 1) {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/public/events/${eventId}/registrations`,
+        remoteAddress: `203.0.113.${index + 1}`,
+        payload: { ...payload, playerFirstName: `Player${index}` },
+      });
+      statuses.push(response.statusCode);
+    }
+    expect(statuses.slice(0, 10).every((status) => status === 202)).toBe(true);
+    expect(statuses[10]).toBe(503);
+    expect(mailer.sent).toHaveLength(10);
+  });
+
+  it('does not create rate-limit buckets for unknown events', async () => {
+    const response = await app.inject({ method: 'POST', url: '/api/public/events/no-such-event/registrations', payload });
+    expect(response.statusCode).toBe(404);
+    expect(await prisma.requestRateLimitBucket.count()).toBe(0);
+  });
+
   it('uses the opaque Checkout session for public status and not the registration ID', async () => {
     const { registration, checkout } = await registerAndContinue();
     const sessionId = checkout.json().simulationToken as string;

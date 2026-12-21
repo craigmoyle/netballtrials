@@ -10,6 +10,8 @@ import { isPastRetentionCutoff } from '../retention/service';
 import type { WebhookEvent } from './provider';
 import { isUniqueViolation } from '../errors';
 
+const CONFIRMATION_WAIT_MS = 5_000;
+
 export type PaymentOutcome = 'paid' | 'already_paid' | 'expired' | 'failed' | 'orphaned' | 'ignored';
 
 export type PaymentConfirmationResult = {
@@ -210,11 +212,12 @@ export async function processPaymentEvent(
   });
   if (registration?.qrToken) {
     const ticketUrl = `${deps.env.WEB_ORIGIN}/ticket/${registration.qrToken}`;
-    try {
-      await sendConfirmation(deps, registration, registration.event, ticketUrl);
-    } catch {
-      // Delivery is made durable/retryable by the email log.
-    }
+    // Delivery is durable/retryable via the email log. Wait only briefly so a slow
+    // mail provider cannot push the webhook response past Stripe's timeout.
+    const sending = sendConfirmation(deps, registration, registration.event, ticketUrl).catch(() => undefined);
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([sending, new Promise<void>((resolve) => { timer = setTimeout(resolve, CONFIRMATION_WAIT_MS); })]);
+    clearTimeout(timer);
   }
   return result;
 }

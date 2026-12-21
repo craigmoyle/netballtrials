@@ -198,7 +198,7 @@ async function prepareBatch(
         where: {
           id: { in: registrationIds },
           eventId,
-          ...(kind === 'payment-1h-admin-warning' ? {} : { parentEmail: { equals: onlyRecipient.email, mode: 'insensitive' } }),
+          ...(kind === 'payment-1h-admin-warning' ? {} : { parentEmail: onlyRecipient.email }),
           ...mailRegistrationEligibility(kind, now),
         },
       }) : null;
@@ -320,7 +320,7 @@ async function dispatchOne(
     }
     const eligible = current.kind === 'association'
       ? current.associationId ? await tx.memberAssociation.findFirst({
-          where: { id: current.associationId, active: true, primaryContactEmail: { equals: current.to, mode: 'insensitive' } },
+          where: { id: current.associationId, active: true, primaryContactEmail: current.to },
           select: { id: true },
         }) : null
       : current.kind === 'email-change'
@@ -332,7 +332,7 @@ async function dispatchOne(
             where: {
               id: { in: eligibleRegistrationIds },
               eventId: current.eventId,
-              ...(current.kind === 'payment-1h-admin-warning' ? {} : { parentEmail: { equals: current.to, mode: 'insensitive' } }),
+              ...(current.kind === 'payment-1h-admin-warning' ? {} : { parentEmail: current.to }),
               ...mailRegistrationEligibility(current.kind, now),
             },
             select: { id: true },

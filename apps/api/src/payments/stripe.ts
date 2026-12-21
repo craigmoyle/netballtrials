@@ -30,7 +30,7 @@ export function createStripePaymentProvider(config: {
   secretKey: string;
   webhookSecret: string;
 }): PaymentProvider {
-  const stripe = new Stripe(config.secretKey);
+  const stripe = new Stripe(config.secretKey, { timeout: 15_000, maxNetworkRetries: 1 });
 
   return {
     async createCheckout(request: CheckoutRequest, idempotencyKey: string): Promise<CheckoutSession> {
