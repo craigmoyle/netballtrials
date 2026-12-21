@@ -1,10 +1,12 @@
 # Prefer a managed, logically isolated multi-association platform
 
-Status: parked — future architecture direction; implementation not scheduled.
+Status: parked — not required for Chisholm. Relevant only if the product is offered to other organisations. Revisit when at least one association has confirmed that it wants to run trials in the product.
 
 ## Context
 
 Trials currently assumes one Chisholm deployment: one database, Admin roster, Stripe/Gmail credential set, domain, legal identity, timezone and visual theme. A possible future requirement is to support a small number of associations while keeping Admins, data, branding and bring-your-own provider credentials separate.
+
+Associations would run their own trials, each with its own portal, branding and Admins, for up to five associations. Their interest has not been canvassed yet. Each association is the data controller for its own registrations; the platform operator acts on its behalf.
 
 The operating intent is a centrally managed white-label platform, not self-service SaaS. Logical separation is acceptable, and physical database isolation is not mandatory. This direction is parked because there is no decision to support other associations yet.
 
@@ -50,6 +52,10 @@ Prefer logical database isolation to a fleet of dedicated instances for a small,
 
 Each Organization brings its own Stripe account, Gmail/mailbox credentials, domain and privacy/policy material. Store provider references as organisation-specific Infisical paths. Do not store raw secrets in the product database.
 
+## Choice still open
+
+With up to five associations and unconfirmed interest, the choice between this ADR's shared database with row-level security, one schema per association, and a dedicated instance per association is deferred until the number of committed associations is known. `docs/reviews/2026-12-21-adr-review.md` compares them. Nothing here should start before an association commits.
+
 ## Rejected alternatives
 
 ### Dedicated instance per association
@@ -71,6 +77,7 @@ The proposed product is centrally managed for a small number of associations. Bi
 - Branding cannot remain in global CSS, static assets or hard-coded copy; it must be resolved from trusted Organization configuration.
 - Payment, mail and reminder services become Organization-resolved dependencies rather than process-global providers.
 - Retention, backups, restore and deletion need Organization-aware operational procedures.
+- Each association being the data controller means a data-processing agreement, a privacy notice per association, and an export and exit process are needed before any association goes live.
 - Cross-tenant tests become a release requirement, including direct-ID, token, search, audit and background-job cases.
 - Implement a future physical-isolation requirement as an operational boundary for that Organization, rather than redefining the product model.
 
