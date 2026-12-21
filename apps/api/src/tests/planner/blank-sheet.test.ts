@@ -16,8 +16,8 @@ describe('renderBlankGameSheet', () => {
     expect(html).toContain('alt="Chisholm Netball"');
     expect(html).toMatch(/Round: <span class="blank-sheet__line"/);
     expect(html).toMatch(/Court: <span class="blank-sheet__line"/);
-    expect(html).toMatch(/Team A color: <span class="blank-sheet__line"/);
-    expect(html).toMatch(/Team B color: <span class="blank-sheet__line"/);
+    expect(html).toMatch(/Team A colour: <span class="blank-sheet__line"/);
+    expect(html).toMatch(/Team B colour: <span class="blank-sheet__line"/);
     expect(html).not.toMatch(/Round [1-9]|Court [1-9]|White|Black|Grey|Orange/);
     expect(html).toContain('Team A');
     expect(html).toContain('Team B');

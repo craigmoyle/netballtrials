@@ -53,7 +53,7 @@ function renderTeam(input: SheetInput, team: 0 | 1, players: Map<string, RoundPl
   }).join('');
 
   return `<section class="selector-print__team">
-<header><h2>${teamName}</h2><p class="selector-print__team-color">${renderSwatch(color)}<span>Bib color: ${escapeHtml(colorName)}</span></p></header>
+<header><h2>${teamName}</h2><p class="selector-print__team-color">${renderSwatch(color)}<span>Bib colour: ${escapeHtml(colorName)}</span></p></header>
 <table><caption>${teamName} — ${escapeHtml(colorName)}</caption><thead><tr><th scope="col">Position</th><th scope="col">Number</th><th scope="col">Player</th><th scope="col">Choices</th><th scope="col">Rating</th><th scope="col">Notes/Feedback</th></tr></thead><tbody>${rows}</tbody></table>
 </section>`;
 }

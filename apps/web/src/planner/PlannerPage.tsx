@@ -161,63 +161,74 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
   const canRegenerate = Boolean(publishedPlan && publishedPlan.frozenThroughRound < publishedPlan.rounds);
 
   return (
-    <section>
+    <section className="planner-page">
       <div className="admin-page-title-row"><h1>Round planner</h1><HelpTip label="Drafts and publishing">Generate a draft to review it. The live schedule changes only when you publish that revision.</HelpTip></div>
       <p>{event.name} · {event.division} {event.section}</p>
       <p>
-        Settings: {event.courts} courts, {event.playMinutes}-minute games, {event.changeoverMinutes}-minute changeover, rank minimums {event.rank1Min}/{event.rank2Min}/{event.rank3Min}, playing window {event.gameStartTime}–{event.endTime}.
+        {event.courts} courts · {event.playMinutes}-minute games · {event.changeoverMinutes}-minute changeover · rank minimums {event.rank1Min}/{event.rank2Min}/{event.rank3Min} · playing window {event.gameStartTime}–{event.endTime}. <Link to={`/admin/events/${eventId}`}>Adjust event settings</Link>
       </p>
       <p>
-        {preview.checkedInPlayers} checked-in players. Minimum round lower bound: {preview.minimumRounds}. At that lower bound, the games need {preview.requiredMinutes} minutes of the {preview.windowMinutes}-minute window.
+        {preview.checkedInPlayers} checked-in players. Minimum round lower bound: {preview.minimumRounds}. At that lower bound, the games need {preview.requiredMinutes} minutes of the {preview.windowMinutes}-minute window. The lower bound is an estimate; the planner may need more rounds to meet every court, position and fairness rule.
       </p>
-      <p>The lower bound is an estimate. The planner may need more rounds to meet every court, position and fairness rule.</p>
       {!preview.fitsTimeWindow ? <p role="alert">The lower bound does not fit the playing window. Adjust the settings before generating.</p> : null}
-      <p><Link to={`/admin/events/${eventId}`}>Adjust event settings</Link></p>
 
-      {publishedPlan ? (
-        <p>{plan?.id === publishedPlan.id ? 'Published' : 'Active published'} revision {publishedPlan.revision} · {publishedPlan.rounds} rounds</p>
-      ) : <p>No published revision yet.</p>}
-      {plan && plan.id !== publishedPlan?.id ? <p>Draft revision {plan.revision} · {plan.rounds} rounds</p> : !plan ? <p>No draft yet.</p> : null}
-      {plan && plan.slots.length > 0 ? (
-        <div className="table-scroll" role="region" aria-label="Schedule preview" tabIndex={0}>
-          <table className="schedule-preview">
-            <caption>Schedule preview — {plan.status.toLowerCase()} revision {plan.revision}</caption>
-            <thead><tr><th scope="col">Round</th><th scope="col">Court</th><th scope="col">Team</th><th scope="col">Position</th><th scope="col">Number</th><th scope="col">Player</th></tr></thead>
-            <tbody>
-              {plan.slots.map((slot) => <tr key={slot.id}><td>{slot.round}</td><td>{slot.court}</td><td>{slot.team + 1}</td><td>{slot.position}</td><td>{slot.bibNumber ?? '—'}</td><td>{slot.playerName}</td></tr>)}
-            </tbody>
-          </table>
-        </div>
-      ) : plan ? <p>No player assignments in this revision.</p> : <p>Generate a draft to preview the schedule.</p>}
+      <section aria-labelledby="planner-status-heading" className="planner-status">
+        <h2 id="planner-status-heading">Current plan</h2>
+        {publishedPlan ? (
+          <p>{plan?.id === publishedPlan.id ? 'Published' : 'Active published'} revision {publishedPlan.revision} · {publishedPlan.rounds} rounds</p>
+        ) : <p>No published revision yet.</p>}
+        {plan && plan.id !== publishedPlan?.id ? <p>Draft revision {plan.revision} · {plan.rounds} rounds</p> : !plan ? <p>No draft yet.</p> : null}
+        {publishedPlan ? <p><Link to={`/admin/events/${eventId}/games`}>View the Full Game List</Link> · <Link to={`/admin/events/${eventId}/sheets`}>Print selector sheets</Link></p> : null}
+      </section>
 
       {gaps.length > 0 ? <div role="alert"><h2>Plan needs attention</h2><ul>{gaps.map((gap) => <li key={`${gap.code}-${gap.message}`}>{gap.message}</li>)}</ul><p>Adjust the event settings or checked-in roster, then generate a new draft.</p></div> : null}
       {actionError ? <p role="alert">{actionError}</p> : null}
 
-      <fieldset className="selector-position-order">
-        <legend>Selector sheet position order</legend>
-        <label><input type="radio" name="selector-position-order" value="MIRRORED" checked={selectorPositionOrder === 'MIRRORED'} disabled={busy} onChange={() => setSelectorPositionOrder('MIRRORED')} /> Team A GS–GK, Team B GK–GS (default)</label>
-        <label><input type="radio" name="selector-position-order" value="REVERSED" checked={selectorPositionOrder === 'REVERSED'} disabled={busy} onChange={() => setSelectorPositionOrder('REVERSED')} /> Team A GK–GS, Team B GS–GK</label>
-        <label><input type="radio" name="selector-position-order" value="SAME" checked={selectorPositionOrder === 'SAME'} disabled={busy} onChange={() => setSelectorPositionOrder('SAME')} /> Both teams GS–GK</label>
-      </fieldset>
-      <p><button type="button" onClick={onGenerate} disabled={busy}>{busy ? 'Working...' : 'Generate draft'}</button></p>
-      {plan?.status === 'DRAFT' ? <p><button type="button" onClick={onPublish} disabled={busy}>{busy ? 'Working...' : 'Publish revision'}</button></p> : null}
+      <section aria-labelledby="planner-draft-heading">
+        <h2 id="planner-draft-heading">Generate and publish</h2>
+        <fieldset className="selector-position-order">
+          <legend>Selector sheet position order</legend>
+          <label><input type="radio" name="selector-position-order" value="MIRRORED" checked={selectorPositionOrder === 'MIRRORED'} disabled={busy} onChange={() => setSelectorPositionOrder('MIRRORED')} /> Team A GS–GK, Team B GK–GS (default)</label>
+          <label><input type="radio" name="selector-position-order" value="REVERSED" checked={selectorPositionOrder === 'REVERSED'} disabled={busy} onChange={() => setSelectorPositionOrder('REVERSED')} /> Team A GK–GS, Team B GS–GK</label>
+          <label><input type="radio" name="selector-position-order" value="SAME" checked={selectorPositionOrder === 'SAME'} disabled={busy} onChange={() => setSelectorPositionOrder('SAME')} /> Both teams GS–GK</label>
+        </fieldset>
+        <p className="button-row">
+          <button type="button" onClick={onGenerate} disabled={busy}>{busy ? 'Working...' : 'Generate draft'}</button>
+          {plan?.status === 'DRAFT' ? <button type="button" onClick={onPublish} disabled={busy}>{busy ? 'Working...' : 'Publish revision'}</button> : null}
+        </p>
+        {plan?.status === 'DRAFT' && plan.slots.length > 0 ? (
+          <details open className="planner-draft-preview">
+            <summary>Draft schedule preview ({plan.rounds} rounds)</summary>
+            <div className="table-scroll" role="region" aria-label="Schedule preview" tabIndex={0}>
+              <table className="schedule-preview">
+                <caption>Schedule preview — {plan.status.toLowerCase()} revision {plan.revision}</caption>
+                <thead><tr><th scope="col">Round</th><th scope="col">Court</th><th scope="col">Team</th><th scope="col">Position</th><th scope="col">Number</th><th scope="col">Player</th></tr></thead>
+                <tbody>
+                  {plan.slots.map((slot) => <tr key={slot.id}><td>{slot.round}</td><td>{slot.court}</td><td>{slot.team + 1}</td><td>{slot.position}</td><td>{slot.bibNumber ?? '—'}</td><td>{slot.playerName}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ) : plan?.status === 'DRAFT' ? <p>No player assignments in this draft.</p> : null}
+      </section>
+
       {publishedPlan ? (
-        <>
-          <p><Link to={`/admin/events/${eventId}/sheets`}>Print selector sheets</Link></p>
+        <section aria-labelledby="planner-live-heading">
+          <h2 id="planner-live-heading">During the trial</h2>
           {publishedPlan.frozenThroughRound < publishedPlan.rounds ? (
             <p><button type="button" onClick={onCompleteRound} disabled={busy}>{busy ? 'Working...' : `Complete round ${publishedPlan.frozenThroughRound + 1}`}</button></p>
           ) : <p>All rounds are complete.</p>}
           {canRegenerate ? (
-            <p><button type="button" className="button-secondary" onClick={onReconcile} disabled={busy}>{busy ? 'Working...' : 'Reconcile roster changes'}</button></p>
-          ) : null}
-          {canRegenerate ? (
-            <p>
-              <label htmlFor="fromRound">Regenerate from round</label>
-              <input id="fromRound" type="number" min={Math.max(1, publishedPlan.frozenThroughRound + 1)} max={publishedPlan.rounds} value={fromRound} onChange={(eventChange) => setFromRound(Number(eventChange.target.value))} />
-              <button type="button" onClick={onRegenerate} disabled={busy || fromRound < Math.max(1, publishedPlan.frozenThroughRound + 1) || fromRound > publishedPlan.rounds}>{busy ? 'Working...' : 'Regenerate future rounds'}</button>
-            </p>
+            <>
+              <p><button type="button" className="button-secondary" onClick={onReconcile} disabled={busy}>{busy ? 'Working...' : 'Reconcile roster changes'}</button></p>
+              <p>
+                <label htmlFor="fromRound">Regenerate from round</label>
+                <input id="fromRound" type="number" min={Math.max(1, publishedPlan.frozenThroughRound + 1)} max={publishedPlan.rounds} value={fromRound} onChange={(eventChange) => setFromRound(Number(eventChange.target.value))} />
+                <button type="button" onClick={onRegenerate} disabled={busy || fromRound < Math.max(1, publishedPlan.frozenThroughRound + 1) || fromRound > publishedPlan.rounds}>{busy ? 'Working...' : 'Regenerate future rounds'}</button>
+              </p>
+            </>
           ) : <p>All rounds in the published revision are frozen. There are no later rounds to regenerate.</p>}
-        </>
+        </section>
       ) : null}
     </section>
   );

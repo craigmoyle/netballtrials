@@ -40,3 +40,13 @@ export function PublicSiteHeader(): ReactElement {
     </>
   );
 }
+
+export const CLUB_EMAIL = 'chisholmnetball@gmail.com';
+
+export function PublicSiteFooter(): ReactElement {
+  return (
+    <footer className="public-site-footer">
+      <p>Questions about a registration or a payment? <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>Email the club at {CLUB_EMAIL}</a>.</p>
+    </footer>
+  );
+}

@@ -7,7 +7,7 @@ function renderTeam(teamName: 'Team A' | 'Team B'): string {
   const rows = COURT_POSITIONS.map((position) =>
     `<tr><th scope="row">${position}</th><td></td><td></td><td class="blank-sheet__choices"></td><td class="blank-sheet__rating"></td><td class="blank-sheet__notes"></td></tr>`,
   ).join('');
-  return `<section class="blank-sheet__team"><header><h2>${teamName}</h2><p>${teamName} color: <span class="blank-sheet__line" aria-hidden="true"></span></p></header>
+  return `<section class="blank-sheet__team"><header><h2>${teamName}</h2><p>${teamName} colour: <span class="blank-sheet__line" aria-hidden="true"></span></p></header>
 <table><caption>${teamName}</caption><thead><tr><th scope="col">Position</th><th scope="col">Number</th><th scope="col">Player</th><th scope="col">Choices (1/2/3)</th><th scope="col">Rating</th><th scope="col">Notes/Feedback</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 

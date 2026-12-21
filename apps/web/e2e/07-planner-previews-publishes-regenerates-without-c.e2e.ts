@@ -72,7 +72,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   await expect(page.getByRole('heading', { name: 'Blank game sheet' })).toBeVisible();
   await expect(page.locator('.sheet-preview .sheet')).toHaveCount(1);
   const blankText = await page.locator('.sheet-preview').innerText();
-  for (const value of ['E2E 15/U Ladies', '2027-09-12', 'Round:', 'Court:', 'Team A color:', 'Team B color:', 'GS', 'GA', 'WA', 'C', 'WD', 'GD', 'GK', 'Number', 'Player', 'Rating', 'Notes/Feedback']) expect(blankText).toContain(value);
+  for (const value of ['E2E 15/U Ladies', '2027-09-12', 'Round:', 'Court:', 'Team A colour:', 'Team B colour:', 'GS', 'GA', 'WA', 'C', 'WD', 'GD', 'GK', 'Number', 'Player', 'Rating', 'Notes/Feedback']) expect(blankText).toContain(value);
   expect(blankText).not.toMatch(/parent\d+@example\.test|amountCents|paymentIntentId/);
   expect(await page.locator('.sheet-preview .sheet').count()).toBe(1);
   await expect(page.getByRole('link', { name: 'Back to selector sheets' })).toHaveAttribute('href', `/admin/events/${h.fixtures.mainEventId}/sheets`);

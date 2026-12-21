@@ -202,12 +202,7 @@ button:disabled { opacity: 0.62; cursor: not-allowed; }
 .eligibility-criteria { max-width: 70ch; margin-block: 0.5rem 1rem; padding-inline-start: 1.25rem; }
 .eligibility-criteria li + li { margin-top: 0.35rem; }
 .registration-page > p { margin-block: 0.5rem; }
-.registration-sections { position: sticky; top: 0; z-index: 2; margin-block: 0.2rem; padding-block: 0.15rem; background: var(--canvas); border-block: 1px solid var(--line); }
 .registration-form .form-group, #eligibility-confirmation-summary { scroll-margin-top: 6rem; }
-.registration-sections ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem 0.75rem; margin: 0; padding-inline-start: 1.25rem; }
-.registration-sections li { min-width: 0; }
-.registration-sections a { display: flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
-.registration-sections a[aria-current="location"] { font-weight: 700; text-decoration-thickness: 2px; }
 
 .public-home-banner { color: var(--ink); background: var(--club-blue); border-bottom: 0.25rem solid var(--burgundy); }
 .public-home-banner-inner { width: min(100% - 2rem, 76rem); margin-inline: auto; padding-block: clamp(2rem, 7vw, 4rem); }
@@ -353,7 +348,6 @@ thead { background: var(--blue-pale); }
 .lookup-result-status { color: var(--success-ink); font-size: 0.9rem; font-weight: 650; }
 
 @media (max-width: 38rem) {
-  .roster-correction-fields { grid-template-columns: 1fr; }
   .public-site-header { gap: 0.35rem 1rem; padding-block: 0.5rem; }
   .public-site-header .public-access-nav { width: 100%; margin-left: 0; column-gap: 0.75rem; row-gap: 0.25rem; }
   .public-site-header .public-access-group { column-gap: 0.5rem; row-gap: 0.25rem; }
@@ -367,14 +361,10 @@ thead { background: var(--blue-pale); }
   .event-workflow-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.125rem 0.5rem; }
   .event-workflow-group-label { grid-column: 1 / -1; margin-top: 0.15rem; }
   .event-workflow-links a, .event-workflow-links [aria-current="page"] { display: flex; align-items: center; min-height: 2.75rem; }
-  .registration-sections ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .registration-form .form-group, #eligibility-confirmation-summary { scroll-margin-top: 7.5rem; }
+    .registration-form .form-group, #eligibility-confirmation-summary { scroll-margin-top: 7.5rem; }
   .court-color-grid { grid-template-columns: minmax(0, 1fr); }
 
   .position-counts { grid-template-columns: 1fr; }
-  .roster-workbar { grid-template-columns: 1fr; }
-  .roster-filter-group { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; }
-  .roster-filter-button { flex: 0 0 auto; }
   .roster-page .roster-table, .roster-page .roster-table tbody, .roster-page .roster-table tr, .roster-page .roster-table th, .roster-page .roster-table td { min-width: 0; }
   .roster-page .roster-table { width: 100%; min-width: 0; table-layout: fixed; }
   .roster-page .roster-table thead th:first-child { width: 42%; }
@@ -548,6 +538,7 @@ thead { background: var(--blue-pale); }
 .communications-history > summary { display: flex; align-items: center; min-height: 3rem; margin-block: 2rem 0; padding-block: 0.5rem; color: var(--burgundy); border-block: 1px solid var(--line); font-weight: 750; cursor: pointer; }
 .communication-audience { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 1rem; }
 .communication-audience button[aria-pressed="true"] { color: var(--paper); background: var(--burgundy); }
+.communication-audience button[aria-pressed="false"] { color: var(--burgundy); background: transparent; border: 1px solid var(--burgundy); }
 .communication-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
 .communication-filters label { display: grid; gap: 0.25rem; }
 .communication-recipient-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block: 0.75rem; }
@@ -637,6 +628,7 @@ thead { background: var(--blue-pale); }
 .roster-filter-group { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
 .roster-filter-button { min-height: 2.75rem; padding: 0.35rem 0.65rem; color: var(--burgundy); background: var(--paper); border: 1px solid var(--line); }
 .roster-filter-button[aria-pressed="true"] { color: var(--paper); background: var(--burgundy); border-color: var(--burgundy); }
+@media (max-width: 38rem) { .roster-workbar { grid-template-columns: 1fr; } }
 .roster-result-count { grid-column: 1 / -1; margin: 0; color: var(--placeholder-ink); font-size: 0.9rem; font-weight: 650; }
 .roster-empty-state { margin-block: 1.5rem; padding-block: 1.25rem; border-block: 1px solid var(--line); }
 .roster-empty-state h2 { margin-top: 0; }
@@ -671,6 +663,7 @@ thead { background: var(--blue-pale); }
 .roster-correction-form { max-width: 46rem; margin: 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); }
 .roster-correction-form h3 { margin-block: 0 0.35rem; }
 .roster-correction-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 38rem) { .roster-correction-fields { grid-template-columns: 1fr; } }
 .roster-correction-fields p { margin-block: 0.5rem; }
 .roster-correction-fields input, .roster-correction-fields select { width: 100%; }
 .roster-correction-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0; }
@@ -850,3 +843,10 @@ thead { background: var(--blue-pale); }
 }
 
 ::selection { color: var(--paper); background: var(--burgundy); }
+
+.button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.planner-draft-preview > summary { cursor: pointer; font-weight: 650; margin-block: 0.5rem; }
+
+.public-site-footer { width: min(100% - 2rem, 76rem); margin: 2rem auto 0; padding-block: 1rem 2rem; border-top: 1px solid var(--line); }
+.public-site-footer p { margin: 0; }
+@media print { .public-site-footer { display: none; } }

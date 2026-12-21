@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
+import { CLUB_EMAIL } from '../SiteNavigation';
 import { formatFee } from '../formatFee';
 import { formatTrialDate } from '../formatTrialDate';
 import { RegistrationProgress } from './RegistrationProgress';
@@ -275,7 +276,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
         ) : (
           <>
             <p>Request a password-free sign-in link at the email address used to register.</p>
-            <p>Can’t access that inbox, or entered the wrong address? <a href="https://chisholmnetball.com/">Contact the club</a> for help.</p>
+            <p>Can’t access that inbox, or entered the wrong address? <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>Contact the club</a> for help.</p>
             {error ? <p role="alert">{error}</p> : null}
             <form onSubmit={(event) => void requestLink(event)}>
               <p><label htmlFor="parent-access-email">Parent or guardian email</label><input id="parent-access-email" type="email" autoComplete="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} /></p>
@@ -314,7 +315,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
         return (
           <section className="parent-registration" key={registration.id} aria-labelledby={`parent-registration-${registration.id}`}>
             <h3 id={`parent-registration-${registration.id}`}>{registration.playerName} · {registration.event.name}</h3>
-            {registration.status === 'PAID' || registration.status === 'PENDING' ? <RegistrationProgress current={registration.status === 'PAID' ? 'complete' : 'pay'} /> : null}
+            {registration.status === 'PENDING' ? <RegistrationProgress current="pay" /> : null}
             <p>{formatTrialDate(registration.event.eventDate)} · {registration.event.venue} · Number {registration.number ?? 'Not assigned'}</p>
             <p role="status">{registrationStatus(registration)}</p>
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}

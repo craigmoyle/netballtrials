@@ -33,6 +33,14 @@ describe('club audit log', () => {
     expect(filtered.json().records).toEqual([expect.objectContaining({ eventId: first.id, eventName: 'First trial', actorEmail: 'audit@example.test' })]);
   });
 
+  it('shows the acting Admin\'s email even when no snapshot was stored', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const admin = await prisma.staffUser.findFirstOrThrow({ where: { email: 'audit@example.test' } });
+    await prisma.auditEvent.create({ data: { eventId: event.id, actorType: 'ADMIN', actorUserId: admin.id, action: 'EVENT_OPENED', entityType: 'Event', entityId: event.id } });
+    const response = await app.inject({ method: 'GET', url: `/api/admin/audit-log?eventId=${event.id}`, cookies: { nt_session: cookie } });
+    expect(response.json().records).toEqual([expect.objectContaining({ actorEmail: 'audit@example.test' })]);
+  });
+
   it('requires Admin access', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/admin/audit-log' });
     expect(response.statusCode).toBe(401);

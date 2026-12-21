@@ -41,7 +41,7 @@ test('parent registration stays neutral, checkout return stays pending, and tick
   await page.getByLabel('Member association').selectOption({ label: 'MENA' });
   await page.getByLabel('First position').selectOption('WA');
   await page.locator('#parentAuthorityConfirmed').check();
-  await page.getByLabel(/I confirm the player meets these eligibility requirements/).check();
+  await page.getByLabel(/I confirm the player meets the eligibility requirements/).check();
   const sessionId = await h.submitPublicRegistration(page, request);
   await expect(page.getByText(/no real payment will be taken/i)).toBeVisible();
   await expect(page.getByText(/duplicate/i)).toHaveCount(0);

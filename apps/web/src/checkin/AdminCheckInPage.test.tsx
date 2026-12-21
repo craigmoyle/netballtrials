@@ -52,4 +52,16 @@ describe('AdminCheckInPage', () => {
     expect(openAdminCheckIn).toHaveBeenCalledWith('event-1');
     await waitFor(() => expect(screen.getByLabelText('Current path')).toHaveTextContent('/check-in/scan'));
   });
+  it('explains that check-in only opens on the event day instead of offering a retry', async () => {
+    const openAdminCheckIn = vi.fn().mockRejectedValue({ status: 404 });
+    render(
+      <MemoryRouter initialEntries={['/admin/events/event-1/check-in']}>
+        <Routes><Route path="/admin/events/:id/check-in" element={<AdminCheckInRoute client={{ openAdminCheckIn }} />} /></Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('only open on the day of the event');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Event operations' })).toHaveAttribute('href', '/admin/events/event-1/operations');
+  });
 });

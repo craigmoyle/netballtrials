@@ -57,7 +57,7 @@ describe('renderSelectorSheets', () => {
     expect(html).toContain('height: 17mm;');
     expect(html).toContain('font-size: 12px;');
     expect(html).toContain('print-color-adjust: exact');
-    expect(html).toContain('Bib color: White');
+    expect(html).toContain('Bib colour: White');
     expect(html).toContain('.sheet:not(:last-child)');
     expect(html).not.toContain('.sheet { page-break-after: always; }');
   });

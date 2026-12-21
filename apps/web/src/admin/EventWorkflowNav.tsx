@@ -78,7 +78,7 @@ export function EventWorkflowNav({ eventId, client }: Props) {
 
   return (
     <nav aria-label="Event workflows" className="event-workflow-nav">
-      <div className="event-workflow-masthead"><div><strong>{event?.name ?? currentGroup}</strong><span>{event ? `${formatTrialDate(event.eventDate)} · ${event.status?.toLowerCase() ?? 'draft'}` : currentLabel ?? 'Choose a task'}</span></div><b>{currentGroup} · {currentLabel ?? 'Choose a task'}</b></div>
+      <div className="event-workflow-masthead"><div><strong>{event?.name ?? currentGroup}</strong><span>{event ? `${formatTrialDate(event.eventDate)} · ${event.status?.toLowerCase() ?? 'draft'}` : currentLabel ?? 'Choose a task'}</span></div></div>
       <button
         type="button"
         className="button-secondary event-workflow-toggle"

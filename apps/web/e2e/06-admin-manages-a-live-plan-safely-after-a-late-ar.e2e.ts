@@ -115,7 +115,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await page.getByLabel('Member association').selectOption({ label: 'MENA' });
   await page.getByLabel('First position').selectOption('GS');
   await page.locator('#parentAuthorityConfirmed').check();
-  await page.getByLabel(/I confirm the player meets these eligibility requirements/).check();
+  await page.getByLabel(/I confirm the player meets the eligibility requirements/).check();
   await page.getByRole('button', { name: 'Send next-step link' }).click();
   await expect(page.getByRole('heading', { name: 'Confirm your email' })).toBeVisible();
   const verificationOutbox = await request.get(`${h.CONTROL_ORIGIN}/__test/outbox?to=${encodeURIComponent(parentEmail)}`).then((response) => response.json());

@@ -50,7 +50,7 @@ export function AdminHelpPage() {
       <section id="privacy" aria-labelledby="privacy-help-heading">
         <h2 id="privacy-help-heading">Privacy and records</h2>
         <p>Use player history only to review possible matches across event registrations. Verify a match yourself; the app does not merge people or create permanent player profiles.</p>
-        <p>Incomplete unpaid submissions are anonymized after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
+        <p>Incomplete unpaid submissions are anonymised after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
       </section>
     </article>
   );

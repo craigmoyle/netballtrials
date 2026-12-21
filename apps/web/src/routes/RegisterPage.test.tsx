@@ -1,6 +1,6 @@
 import { isValidElement, type ComponentProps, type ReactElement } from 'react';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { act, cleanup, fireEvent, render as renderWithTestingLibrary, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderWithTestingLibrary, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom';
 import { RegisterPage } from './RegisterPage';
 import { ApiError } from '../api/client';
@@ -72,7 +72,7 @@ async function fillRegistrationForm() {
   await screen.findByRole('option', { name: 'MENA' });
   fireEvent.change(screen.getByLabelText(/member association/i), { target: { value: 'MENA' } });
   fireEvent.click(document.getElementById('parentAuthorityConfirmed')!);
-  fireEvent.click(screen.getByLabelText(/I confirm the player meets these eligibility requirements/));
+  fireEvent.click(screen.getByLabelText(/I confirm the player meets the eligibility requirements/));
 }
 
 describe('RegisterPage', () => {
@@ -144,7 +144,7 @@ describe('RegisterPage', () => {
       ['memberAssociation', 'Member association'],
       ['rank1Position', 'First position'],
       ['parentAuthorityConfirmed', 'I am authorised to provide these details and consent to their use as described in Privacy details'],
-      ['eligibilityConfirmed', 'I confirm the player meets these eligibility requirements'],
+      ['eligibilityConfirmed', 'I confirm the player meets the eligibility requirements'],
     ];
     for (const [id, label] of requiredFields) {
       const control = document.getElementById(id)! as HTMLInputElement | HTMLSelectElement;
@@ -305,15 +305,18 @@ describe('RegisterPage', () => {
     expect(dayOfRegistration).not.toHaveBeenCalled();
   });
 
-  it('presents eligibility criteria as three scannable items', async () => {
+  it('lists the eligibility criteria once, before data entry, and confirms them at the end', async () => {
     render(<RegisterPage client={client(vi.fn())} eventId="e1" />);
-    const eligibility = await screen.findByRole('group', { name: 'Eligibility confirmation' });
-    const criteria = within(eligibility).getByRole('list');
+    const summary = await screen.findByRole('region', { name: 'Who can register' });
+    const criteria = within(summary).getByRole('list');
 
     expect(within(criteria).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(criteria).getByText(/12–15 years old as at 31 December 2027/i)).toBeInTheDocument();
+    expect(within(criteria).getByText(/12–15 on 31 December 2027/i)).toBeInTheDocument();
     expect(within(criteria).getByText(/permanent player in a domestic or representative competition/i)).toBeInTheDocument();
     expect(within(criteria).getByText(/six association games in the date range published in the selection policy/i)).toBeInTheDocument();
+    const confirmation = screen.getByRole('group', { name: 'Eligibility confirmation' });
+    expect(within(confirmation).queryByRole('list')).not.toBeInTheDocument();
+    expect(within(confirmation).getByLabelText(/I confirm the player meets the eligibility requirements/i)).toBeInTheDocument();
   });
 
   it('omits the selection-policy link when the event has no policy URL', async () => {
@@ -357,7 +360,7 @@ describe('RegisterPage', () => {
     expect(first).toHaveValue('');
     expect(second).toHaveValue('GA');
     expect(third).toHaveValue('WA');
-    expect(screen.getByText(/clear a lower-ranked choice before moving it higher/i)).toBeInTheDocument();
+    expect(screen.getByText(/each position can be chosen once/i)).toBeInTheDocument();
   });
 
   it('keeps a concise collection notice before player and parent details and preserves full privacy information', async () => {
@@ -373,14 +376,13 @@ describe('RegisterPage', () => {
     expect(notice.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('shows eligibility at a glance before data entry and links to the full criteria', async () => {
+  it('shows who can register before data entry', async () => {
     render(<RegisterPage client={client(vi.fn())} eventId="e1" />);
 
-    const summary = await screen.findByRole('region', { name: 'Eligibility at a glance' });
+    const summary = await screen.findByRole('region', { name: 'Who can register' });
     expect(within(summary).getByText(/Age: 12–15 on 31 December 2027/i)).toBeInTheDocument();
     expect(within(summary).getByText(/Permanent player in a domestic or representative competition at a Chisholm Region member association/i)).toBeInTheDocument();
     expect(within(summary).getByText(/at least six association games in the date range published in the selection policy/i)).toBeInTheDocument();
-    expect(within(summary).getByRole('link', { name: 'View full criteria' })).toHaveAttribute('href', '/register/e1#eligibility-confirmation-summary');
 
     const firstField = await screen.findByLabelText(/player first name/i);
     expect(summary.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -390,38 +392,17 @@ describe('RegisterPage', () => {
     expect(privacySummary.closest('details')).not.toHaveAttribute('open');
     expect(privacySummary.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(firstField.compareDocumentPosition(screen.getByRole('link', { name: 'Selection policy (new tab)' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const eligibility = screen.getByRole('group', { name: 'Eligibility confirmation' });
-    expect(within(eligibility).getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('groups registration details and keeps eligibility criteria beside confirmation', async () => {
+  it('groups registration details with the eligibility confirmation last', async () => {
     render(<RegisterPage client={client(vi.fn())} eventId="e1" />);
 
     expect(await screen.findByRole('group', { name: 'Player details' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Parent or guardian details' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Position preferences' })).toBeInTheDocument();
     const eligibility = screen.getByRole('group', { name: 'Eligibility confirmation' });
-    expect(screen.getByRole('region', { name: 'Eligibility at a glance' })).toBeInTheDocument();
-    expect(within(eligibility).getByText(/12–15 years old as at 31 December 2027/i)).toBeInTheDocument();
-    expect(within(eligibility).getByText(/six association games in the date range published in the selection policy/i)).toBeInTheDocument();
-    expect(within(eligibility).getByLabelText(/I confirm the player meets these eligibility requirements/i)).toBeInTheDocument();
-  });
-
-  it('offers section links to the four registration groups', async () => {
-    render(<RegisterPage client={client(vi.fn())} eventId="e1" />);
-
-    const sectionsNav = await screen.findByRole('navigation', { name: 'Registration sections' });
-    expect(within(sectionsNav).getByText('Parent / guardian')).toBeInTheDocument();
-    const sections = [
-      ['Player', 'Player details', '#player-details'],
-      ['Parent / guardian', 'Parent or guardian details', '#parent-details'],
-      ['Positions', 'Position preferences', '#position-preferences'],
-      ['Eligibility', 'Eligibility confirmation', '#eligibility-confirmation'],
-    ];
-    for (const [linkLabel, sectionLabel, href] of sections) {
-      expect(within(sectionsNav).getByRole('link', { name: linkLabel })).toHaveAttribute('href', `/register/e1${href}`);
-      expect(screen.getByRole('group', { name: sectionLabel })).toHaveAttribute('id', href.slice(1));
-    }
+    expect(screen.getByRole('region', { name: 'Who can register' })).toBeInTheDocument();
+    expect(within(eligibility).getByLabelText(/I confirm the player meets the eligibility requirements/i)).toBeInTheDocument();
   });
 
   it('shows the event date in the same Australian long-date format as the home listing', async () => {
@@ -489,9 +470,8 @@ describe('RegisterPage', () => {
     expect(association.tagName).toBe('SELECT');
     expect(screen.getByRole('option', { name: 'MENA' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Old Club' })).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Eligibility at a glance' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View full criteria' })).toHaveAttribute('href', '/register/e1#eligibility-confirmation-summary');
-    expect(screen.getAllByText(/permanent player in a domestic or representative competition/i)).toHaveLength(2);
+    expect(screen.getByRole('region', { name: 'Who can register' })).toBeInTheDocument();
+    expect(screen.getAllByText(/permanent player in a domestic or representative competition/i)).toHaveLength(1);
     const policyLink = screen.getByRole('link', { name: 'Selection policy (new tab)' });
     expect(policyLink).toHaveAttribute('href', publicEvent().policyUrl);
     expect(policyLink).toHaveAttribute('target', '_blank');
@@ -522,52 +502,6 @@ describe('RegisterPage', () => {
     }
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
     expect(screen.getByLabelText(/member association/i)).toHaveValue('MENA');
-  });
-
-  it('keeps section hash navigation inside the page and does not trigger the leave blocker', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
-    render(<RegisterPage client={client(vi.fn())} eventId="e1" />);
-    fireEvent.change(await screen.findByLabelText(/player first name/i), { target: { value: 'Ada' } });
-    const router = testRouters.at(-1)!;
-
-    fireEvent.click(screen.getByRole('link', { name: 'Eligibility' }));
-
-    await waitFor(() => expect(router.state.location.hash).toBe('#eligibility-confirmation'));
-    expect(confirm).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: 'Eligibility' })).toHaveAttribute('aria-current', 'location');
-    fireEvent.click(screen.getByRole('link', { name: 'View full criteria' }));
-    await waitFor(() => expect(router.state.location.hash).toBe('#eligibility-confirmation-summary'));
-    expect(confirm).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: 'Eligibility' })).toHaveAttribute('aria-current', 'location');
-  });
-
-  it('marks the section currently intersecting the viewport in the anchor navigation', async () => {
-    let observerCallback: IntersectionObserverCallback | undefined;
-    const observed: Element[] = [];
-    class TestIntersectionObserver {
-      root = null;
-      rootMargin = '0px';
-      thresholds = [0];
-      constructor(callback: IntersectionObserverCallback) { observerCallback = callback; }
-      observe(target: Element) { observed.push(target); }
-      unobserve() {}
-      disconnect() {}
-      takeRecords() { return []; }
-    }
-    vi.stubGlobal('IntersectionObserver', TestIntersectionObserver);
-    render(<RegisterPage client={client(vi.fn())} eventId="e1" />);
-
-    await screen.findByRole('group', { name: 'Eligibility confirmation' });
-    expect(observed.map((element) => element.id)).toEqual([
-      'player-details', 'parent-details', 'position-preferences', 'eligibility-confirmation',
-    ]);
-    const position = document.getElementById('position-preferences')!;
-    const bounds = position.getBoundingClientRect();
-    act(() => observerCallback?.([{
-      target: position, isIntersecting: true, intersectionRatio: 1,
-      boundingClientRect: bounds, intersectionRect: bounds, rootBounds: null, time: 1,
-    }], {} as IntersectionObserver));
-    expect(screen.getByRole('link', { name: 'Positions' })).toHaveAttribute('aria-current', 'location');
   });
 
   it('stores public drafts only in this tab and warns that closing it clears the draft', async () => {
