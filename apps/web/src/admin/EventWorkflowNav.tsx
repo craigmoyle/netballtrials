@@ -53,7 +53,10 @@ type Props = { eventId: string; client?: Client };
 export function EventWorkflowNav({ eventId, client }: Props) {
   const [event, setEvent] = useState<EventDTO | null>(null);
   const { pathname, search } = useLocation();
-  const [open, setOpen] = useState(false);
+  // The menu is open only for the location it was opened at, so navigating closes it with no effect to race.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const locationKey = `${pathname}${search}`;
+  const open = openAt === locationKey;
   const basePath = `/admin/events/${eventId}`;
   const path = pathname.replace(/\/$/, '');
   const current = path === basePath && !search
@@ -66,7 +69,6 @@ export function EventWorkflowNav({ eventId, client }: Props) {
   const currentLabel = workflows.find((workflow) => workflow.id === current)?.label ?? null;
   const currentGroup = workflowGroups.find((group) => group.workflows.some((workflow) => workflow.id === current))?.label ?? 'Event workflow';
 
-  useEffect(() => setOpen(false), [pathname, search]);
   useEffect(() => {
     if (!client) return;
     let active = true;
@@ -84,7 +86,7 @@ export function EventWorkflowNav({ eventId, client }: Props) {
         className="button-secondary event-workflow-toggle"
         aria-expanded={open}
         aria-controls="event-workflow-links"
-        onClick={() => setOpen((wasOpen) => !wasOpen)}
+        onClick={() => setOpenAt(open ? null : locationKey)}
       >
         Event tools{currentLabel ? `: ${currentLabel}` : ''}
       </button>
