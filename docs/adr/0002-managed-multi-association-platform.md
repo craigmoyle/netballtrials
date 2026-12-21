@@ -1,6 +1,6 @@
 # Prefer a managed, logically isolated multi-association platform
 
-Status: parked — future architecture direction; implementation not scheduled. Revisit when at least one association has confirmed that it wants to run trials in the product.
+Status: parked — not required for Chisholm. Relevant only if the product is offered to other organisations. Revisit when at least one association has confirmed that it wants to run trials in the product.
 
 ## Context
 

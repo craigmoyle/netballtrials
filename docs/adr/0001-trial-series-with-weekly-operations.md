@@ -1,6 +1,6 @@
 # Model trials as a series with explicit weekly operations
 
-Status: accepted — architecture direction; implementation not scheduled yet. Weekly records (this ADR) are chosen over linking separate Events. When to build it relative to production cutover is undecided.
+Status: parked — not required for Chisholm, whose first trial is a single week. This becomes relevant only if the product is offered to other organisations whose trials run over several weeks. If revisited, weekly records (this ADR) are chosen over linking separate Events.
 
 ## Context
 
@@ -8,7 +8,7 @@ The current product models each Event as one date and stores attendance, check-i
 
 The feature must still support ordinary single-day trials. It must preserve one registration and payment, keep the player Number stable across the series, and leave completed weekly history unchanged.
 
-Record this before production cutover. Do not run a compatibility-first migration that carries the old single-date model alongside the corrected one.
+Record this so the direction is fixed if it is ever needed. If it is built after Chisholm is live, migrate each existing Event to a series with one week in a single migration, and do not carry the old single-date model alongside the new one.
 
 ## Decision
 
@@ -34,9 +34,10 @@ Trial Series / Event
 - Each player checks in separately for each invited week.
 - A cut is represented by a `cutEffectiveWeek` on the series Registration and an attributable audit event. An Admin enters cuts in the app, expected to be several players at once by Number from the selectors' paper sheets.
 - Telling cut players is optional for the app. The Admin may send a message through Communications or tell them outside the app, as the people running the trial prefer.
-- Eligibility for a week is derived. A registration is invited when it is paid, eligible and not withdrawn, and its cut has not taken effect for that week.
+- Eligibility for a week is derived. A registration is invited when it is paid, eligible and not withdrawn, the week is not before its `firstWeek`, and its cut has not taken effect for that week.
+- A player can join after week 1. A late joiner registers and pays through the normal Stripe flow, takes the next Number from the series counter and has a `firstWeek` on the Registration set to the week they join (1 for everyone else). They are invited from that week and are never treated as cut.
 - Some players are cut after a week. Those who are not cut go through to the next week, so week 2 is the successful group from week 1. The Admin records each cut player; nobody else needs any action to progress.
-- A cut player remains paid and visible in historical records, cannot check in or be planned for the affected or later weeks, and can be explicitly reinstated by an Admin.
+- A cut player remains paid and visible in historical records, cannot check in or be planned for the affected or later weeks, and can be explicitly reinstated by an Admin. A cut can be reversed at any time, for example when another player pulls out and the cut player is brought back. Reversal is an audited Admin action.
 - A no-show is attendance state, not a cut. It requires a separate Admin selection decision.
 - Reinstating a player changes future eligibility only; it never rewrites completed weeks or completed rounds.
 - Every plan, completed-round boundary, attendance record, PIN and check-in state belongs to one Trial Week.
@@ -45,7 +46,7 @@ Trial Series / Event
 
 Do not add a `TrialWeekParticipant` table. Derive participant eligibility from Registration and the cut-effective week unless a future requirement proves that approach insufficient.
 
-Do not keep the old single-date API as a parallel compatibility model. Before production, migrate TEST records directly to the new shape. Make code and routes explicitly week-scoped wherever the operation is weekly.
+Do not keep the old single-date API as a parallel compatibility model. Make code and routes explicitly week-scoped wherever the operation is weekly.
 
 ## Single-day trials
 
@@ -83,9 +84,8 @@ This would reduce short-term migration pressure, but leave a long-lived translat
 
 ## Open questions
 
-- Whether a player who was not in week 1 can join in week 2, and how.
-- The exact cut entry screen and whether a cut can be undone before the week starts.
-- Whether to build this before the first production trial or migrate live data afterwards. A single event table to series plus one week is a mechanical migration at this size, but it is a real migration of live data.
+- How a late joiner registers (Admin-assisted, public while registration is open, or both), the registration deadline for later weeks, and whether the full series fee applies.
+- The exact cut entry screen.
 
 ## Suggested implementation sequence
 
