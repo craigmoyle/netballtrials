@@ -89,4 +89,13 @@ describe('review routes', () => {
       (await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/review` })).statusCode,
     ).toBe(401);
   });
+  it('rejects Duplicate as a withdrawal reason', async () => {
+    const reg = await seedPaidFlagged(eventId);
+    const response = await app.inject({
+      method: 'POST', url: `/api/admin/events/${eventId}/registrations/${reg.id}/withdraw`,
+      cookies: { nt_session: cookie }, payload: { reason: 'Duplicate' },
+    });
+    expect(response.statusCode).toBe(400);
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: reg.id } })).status).toBe('PAID');
+  });
 });

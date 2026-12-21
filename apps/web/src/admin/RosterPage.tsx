@@ -438,7 +438,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                               {actionMode === 'remove' ? <>
                                 <p><label htmlFor={`removal-reason-${registration.id}`}>Removal reason</label><select id={`removal-reason-${registration.id}`} required autoFocus value={removalReason} onChange={(event) => setRemovalReason(event.target.value)}>
                                   <option value="">Choose a reason</option>
-                                  <option>Duplicate</option><option>Unable to attend</option><option>Late withdrawal</option><option>Ineligible correction</option><option>Did not arrive</option><option>Other</option>
+                                  <option>Unable to attend</option><option>Late withdrawal</option><option>Ineligible correction</option><option>Did not arrive</option><option>Other</option>
                                 </select></p>
                                 <p><label htmlFor={`removal-note-${registration.id}`}>Reason note</label><textarea id={`removal-note-${registration.id}`} maxLength={2000} aria-required={removalReason === 'Other'} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /></p>
                               </> : actionMode === 'duplicate' ? <>

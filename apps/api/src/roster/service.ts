@@ -179,7 +179,7 @@ export const REMOVAL_REASONS = [
 export type RemovalReason = (typeof REMOVAL_REASONS)[number];
 
 export class RosterMutationError extends Error {
-  constructor(readonly code: 'not_found' | 'already_removed' | 'invalid_duplicate') {
+  constructor(readonly code: 'not_found' | 'already_removed' | 'invalid_duplicate' | 'checkout_in_progress') {
     super(code);
     this.name = 'RosterMutationError';
   }
@@ -206,7 +206,8 @@ export async function removeFromRoster(
   prisma: PrismaClient,
   eventId: string,
   registrationId: string,
-  input: { reason: RemovalReason; note: string | null },
+  // expectedCheckoutSessionId: the session the caller already expired; a different one now means a Checkout was created in between.
+  input: { reason: RemovalReason; note: string | null; expectedCheckoutSessionId?: string | null },
   actorUserId: string,
   now = new Date(),
 ): Promise<RegistrationState> {
@@ -218,6 +219,10 @@ export async function removeFromRoster(
     if (!registration) throw new RosterMutationError('not_found');
     if (registration.removedAt || registration.status === 'WITHDRAWN' || registration.status === 'DUPLICATE') {
       throw new RosterMutationError('already_removed');
+    }
+    if (input.expectedCheckoutSessionId !== undefined && registration.status === 'PENDING' &&
+      registration.checkoutSessionId !== input.expectedCheckoutSessionId) {
+      throw new RosterMutationError('checkout_in_progress');
     }
     const updated = await tx.registration.update({
       where: { id: registrationId },
