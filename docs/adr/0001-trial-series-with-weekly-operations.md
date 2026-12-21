@@ -4,7 +4,7 @@ Status: accepted — architecture direction; implementation not scheduled yet.
 
 ## Context
 
-The current product models each Event as one date and stores attendance, check-in state, the active plan and planning settings on that Event. This works for a single-day trial, but cannot safely represent a screening week followed by a cut and later trial weeks.
+The current product models each Event as one date and stores attendance, check-in state, the active plan and planning settings on that Event. This works for a single-day trial, but cannot safely represent a trial that runs over more than one week, where some players are cut after week 1 and the rest go through to week 2 (and so on for later weeks).
 
 The feature must still support ordinary single-day trials. It must preserve one registration and payment, keep the player Number stable across the series, and leave completed weekly history unchanged.
 
@@ -27,7 +27,7 @@ Trial Series / Event
     ├── PIN and check-in state
     ├── weekly attendance
     ├── plan revisions and frozen rounds
-    └── roster snapshots and print outputs
+    └── print outputs
 ```
 
 - A paid, eligible registration covers the whole series.
@@ -35,11 +35,11 @@ Trial Series / Event
 - Each player checks in separately for each invited week.
 - A cut is represented by a `cutEffectiveWeek` on the series Registration and an attributable audit event.
 - Eligibility for a week is derived. A registration is invited when it is paid, eligible and not withdrawn, and its cut has not taken effect for that week.
-- Players not explicitly cut automatically progress to the next week.
+- Some players are cut after a week. Those who are not cut go through to the next week, so week 2 is the successful group from week 1. The Admin records each cut player; nobody else needs any action to progress.
 - A cut player remains paid and visible in historical records, cannot check in or be planned for the affected or later weeks, and can be explicitly reinstated by an Admin.
 - A no-show is attendance state, not a cut. It requires a separate Admin selection decision.
 - Reinstating a player changes future eligibility only; it never rewrites completed weeks or completed rounds.
-- Every plan, completed-round boundary, roster snapshot, attendance record, PIN and check-in state belongs to one Trial Week.
+- Every plan, completed-round boundary, attendance record, PIN and check-in state belongs to one Trial Week.
 - New weeks begin with no attendance and no plan. Registration state is not copied into operational week records.
 - Each week may have different date, venue, arrival/game/finish times, courts and planner settings.
 
