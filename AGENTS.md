@@ -23,3 +23,4 @@ Follow `docs/agents/domain.md` for terminology and architecture decisions. Treat
 - Add an entry to `apps/web/src/admin/release-notes.ts` for each user-visible change, newest first.
 - Put mobile `@media` overrides in `apps/web/src/styles.css` after the base rule they change. An earlier media rule loses to a later base rule, which once hid the roster filters on phones.
 - Deploy hosted TEST with the Deploy Trials TEST workflow from `main`: run `check`, then `deploy`. See `deploy/vps/README.md`.
+- Keep `prisma`, `@prisma/client` and `@prisma/adapter-pg` pinned to 7.x (currently 7.10.1). `npm install prisma` without a version installs the Prisma 8 release candidate, which is a rewrite that lacks `increment`, P2002 error codes and JSON filters that this app uses. Revisit when Prisma 8 is generally available.
