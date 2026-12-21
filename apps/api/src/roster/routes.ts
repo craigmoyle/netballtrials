@@ -79,7 +79,6 @@ export function registerRosterRoutes(app: FastifyInstance, deps: AppDeps): void 
     const { id, registrationId } = request.params as { id: string; registrationId: string };
     try {
       const now = requestNow(request);
-      if (!(await expireRosterCheckout(deps, id, registrationId))) return reply.code(409).send({ error: 'checkout_in_progress' });
       const duplicate = await markRegistrationDuplicate(deps.prisma, id, registrationId,
         parsed.data.duplicateOfRegistrationId, { note: parsed.data.note ?? null }, request.adminUserId!, now);
       return {

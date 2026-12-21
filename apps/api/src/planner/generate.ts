@@ -312,7 +312,7 @@ function globalAssignmentPlan(input: PlannerInput, seed: number, rounds: number,
     if (active.length < seats.length) return null;
     const maxAppearances = Math.max(...active.map((state) => state.appearances));
     const weights = seats.map(({ court, position }) => active.map((state) => {
-      if (!(state.allowedMask & (1 << COURT_POSITIONS.indexOf(position)))) return -1_000_000_000;
+      if (!(state.allowedMask & (1 << COURT_POSITIONS.indexOf(position)))) return -1_000_000_000_000; // must outweigh every legal weight total (<1e11 at 6 courts)
       const rank = [state.player.rank1, state.player.rank2, state.player.rank3].indexOf(position);
       const quota = owedPositions(state, input).includes(position);
       const constraints = 7 - state.allowedMask.toString(2).replace(/0/g, '').length;
@@ -588,7 +588,7 @@ export function failureFrom(candidates: PlannerResult[]): PlannerResult {
   };
 }
 
-export function generatePlan(input: PlannerInput, seed: number): PlannerResult {
+export function generatePlan(input: PlannerInput, seed: number, options: { searchBudgetMs?: number } = {}): PlannerResult {
   const minimumRounds = Math.max(computeMinimumRounds(input), input.rounds);
   const maxRounds = maxRoundsWithinWindow(input);
   if (input.players.filter((player) => !(input.inactiveRegistrationIds ?? []).includes(player.registrationId)).length < input.courts * 14) {
@@ -599,7 +599,7 @@ export function generatePlan(input: PlannerInput, seed: number): PlannerResult {
     return { ok: false, gaps: [{ code: 'time_window', message: `${needed} minutes needed but the window is ${input.windowMinutes}`, detail: { needed, window: input.windowMinutes } }] };
   }
 
-  return searchPlans(input, seed, minimumRounds, maxRounds, []);
+  return searchPlans(input, seed, minimumRounds, maxRounds, [], options.searchBudgetMs);
 }
 
 export function generatePlanFromPrefix(
@@ -652,13 +652,18 @@ function fixedPositionRotation(input: PlannerInput, rounds: number, frozenSlots:
   return verifyPlan(input, plan).length === 0 ? plan : null;
 }
 
-function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum: number, frozenSlots: PlanSlot[]): PlannerResult {
+// shortcut: wall-clock budget so a failing roster cannot try every round count and burn the 30s worker deadline; make it deterministic if results must be reproducible.
+const SEARCH_BUDGET_MS = 10_000;
+
+function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum: number, frozenSlots: PlanSlot[], budgetMs = SEARCH_BUDGET_MS): PlannerResult {
+  const started = Date.now();
   const impossible = preflightGaps(input, maximum);
   if (impossible) return { ok: false, gaps: impossible };
   const shortfallCache = new Map<string, number>();
   const terminalFailures = new Map<number, PlannerResult>();
   let lastCandidates: PlannerResult[] = [];
   for (let rounds = minimum; rounds <= maximum; rounds += 1) {
+    if (rounds > minimum && Date.now() - started > budgetMs) break;
     const rotation = fixedPositionRotation(input, rounds, frozenSlots);
     if (rotation) return { ok: true, plan: rotation };
     const first = buildPlan(input, seed, rounds, frozenSlots, shortfallCache);

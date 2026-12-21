@@ -264,7 +264,7 @@ export async function markRegistrationDuplicate(
     const retainedPolicy = retained?.policySnapshot ?? event;
     if (!retained || retained.id === registration.id || retained.removedAt || registration.removedAt ||
       !ACTIVE_STATUSES.includes(retained.status as (typeof ACTIVE_STATUSES)[number]) ||
-      registration.status === 'DUPLICATE' || registration.status === 'WITHDRAWN' || retained.ageFlagged ||
+      registration.status === 'DUPLICATE' || registration.status === 'WITHDRAWN' || registration.status === 'PENDING' || retained.ageFlagged ||
       !isAgeInRange(ageAtDecember31(retained.dateOfBirth, retainedPolicy.competitionYear), retainedPolicy.minAge, retainedPolicy.maxAge) ||
       retained.playerNameNormalized !== registration.playerNameNormalized ||
       retained.dateOfBirth.getTime() !== registration.dateOfBirth.getTime()) {

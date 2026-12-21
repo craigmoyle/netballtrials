@@ -7,6 +7,8 @@ type ItemWithRegistration = Prisma.ReviewItemGetPayload<{
 
 export const ORPHANED_PAYMENT_REVIEW_REASON = 'payment_without_registration';
 
+export class ReviewResolutionError extends Error {}
+
 function attentionLink(eventId: string, reason: string): { path: string; label: string } {
   if (reason.startsWith('delivery_') || reason === 'scheduled_message_failed') {
     return { path: `/admin/events/${eventId}/communications`, label: 'Open communications' };
@@ -66,14 +68,14 @@ export async function ensureReviewItems(prisma: PrismaClient, eventId: string): 
     }),
     prisma.emailLog.findMany({
       where: { eventId, status: { in: ['FAILED', 'AMBIGUOUS'] } },
-      select: { id: true, registrationId: true, registrationIds: true, status: true, error: true },
+      select: { id: true, registrationId: true, registrationIds: true, status: true, error: true, attempts: true },
     }),
     prisma.scheduledMessage.findMany({
       where: { eventId, status: 'FAILED' },
-      select: { id: true, error: true },
+      select: { id: true, error: true, attempts: true },
     }),
     prisma.siteAssociationCommunication.findMany({
-      where: { anchorEventId: eventId, status: 'FAILED' }, select: { id: true, error: true },
+      where: { anchorEventId: eventId, status: 'FAILED' }, select: { id: true, error: true, attempts: true },
     }),
     prisma.roundPlan.findFirst({
       where: { eventId }, orderBy: [{ revision: 'desc' }], select: { id: true, validationWarnings: true },
@@ -98,23 +100,34 @@ export async function ensureReviewItems(prisma: PrismaClient, eventId: string): 
       emailLogId: delivery.id,
       reason: delivery.status === 'AMBIGUOUS' ? 'delivery_ambiguous' : 'delivery_failed',
       note: delivery.error,
-      dedupeKey: `email:${delivery.id}:${delivery.status.toLowerCase()}`,
+      dedupeKey: `email:${delivery.id}:${delivery.status.toLowerCase()}:${delivery.attempts}`,
     })),
     ...scheduled.map((message) => ({
       eventId, registrationId: null, reason: 'scheduled_message_failed', note: message.error,
-      dedupeKey: `scheduled:${message.id}:failed`,
+      dedupeKey: `scheduled:${message.id}:failed:${message.attempts}`,
     })),
     ...siteScheduled.map((message) => ({
       eventId, registrationId: null, reason: 'scheduled_message_failed', note: message.error,
-      dedupeKey: `site-scheduled:${message.id}:failed`,
+      dedupeKey: `site-scheduled:${message.id}:failed:${message.attempts}`,
     })),
     ...(latestPlan && warningText(latestPlan.validationWarnings) ? [{
       eventId, registrationId: null, reason: 'planner_reconciliation',
       note: warningText(latestPlan.validationWarnings), dedupeKey: `plan:${latestPlan.id}:warnings`,
     }] : []),
   ];
-  if (data.length === 0) return 0;
-  return (await prisma.reviewItem.createMany({ data, skipDuplicates: true })).count;
+  // Delivery keys carry the attempt so a failure after a resolved one is a new item. Skip it while an
+  // earlier attempt's item is still open, and skip legacy attempt-less keys (`base`) that already exist.
+  const attemptKey = /^((?:email|scheduled|site-scheduled):.+):\d+$/;
+  const known = await prisma.reviewItem.findMany({
+    where: { eventId, OR: ['email:', 'scheduled:', 'site-scheduled:'].map((dedupeKey) => ({ dedupeKey: { startsWith: dedupeKey } })) },
+    select: { dedupeKey: true, resolvedAt: true },
+  });
+  const fresh = data.filter((item) => {
+    const base = attemptKey.exec(item.dedupeKey ?? '')?.[1];
+    return !base || !known.some((row) => row.dedupeKey === base || (!row.resolvedAt && row.dedupeKey?.startsWith(`${base}:`)));
+  });
+  if (fresh.length === 0) return 0;
+  return (await prisma.reviewItem.createMany({ data: fresh, skipDuplicates: true })).count;
 }
 
 export async function listReviewQueue(
@@ -143,6 +156,10 @@ export async function resolveReviewItem(
       include: { registration: true, emailLog: { select: { id: true, status: true, attempts: true, to: true } } },
     });
     if (!existing || existing.resolvedAt) return existing ? toDTO(existing) : null;
+    // A PENDING registration with an unresolved payment outcome could be charged twice once unblocked; Stripe must settle it (PAID) or an Admin must withdraw it first.
+    if (existing.reason === ORPHANED_PAYMENT_REVIEW_REASON && existing.registration?.status === 'PENDING') {
+      throw new ReviewResolutionError('registration_pending');
+    }
     const resolutionNote = resolution.note?.trim() || null;
     const note = existing.note && resolutionNote ? `${existing.note}\n\nResolution: ${resolutionNote}` : existing.note ?? resolutionNote;
     const previousHistory = Array.isArray(existing.resolutionHistory) ? existing.resolutionHistory : [];

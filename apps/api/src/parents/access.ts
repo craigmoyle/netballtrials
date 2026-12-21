@@ -27,16 +27,17 @@ export async function sendRegistrationEmailVerification(
     await sendParentToken(deps, registration.parentEmail, 'REGISTRATION_VERIFY', now, registration.id);
     return true;
   } catch {
-    await deps.prisma.reviewItem.createMany({
-      data: [{
-        eventId: registration.eventId,
-        registrationId: registration.id,
-        reason: 'email_verification_failed',
-        note: 'The email-verification link could not be delivered.',
-        dedupeKey: `registration:${registration.id}:email_verification_failed`,
-      }],
-      skipDuplicates: true,
-    }).catch(() => undefined);
+    // One open item at a time; a failure after a resolved one gets a fresh item.
+    await deps.prisma.reviewItem.findFirst({ where: { registrationId: registration.id, reason: 'email_verification_failed', resolvedAt: null }, select: { id: true } })
+      .then((open) => open ? undefined : deps.prisma.reviewItem.create({
+        data: {
+          eventId: registration.eventId,
+          registrationId: registration.id,
+          reason: 'email_verification_failed',
+          note: 'The email-verification link could not be delivered.',
+          dedupeKey: `registration:${registration.id}:email_verification_failed:${now.getTime()}`,
+        },
+      })).catch(() => undefined);
     return false;
   }
 }
