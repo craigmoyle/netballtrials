@@ -12,7 +12,8 @@ import {
 } from './service';
 
 const removalSchema = z.object({
-  reason: z.enum(REMOVAL_REASONS),
+  // 'Duplicate' goes through /duplicate, which validates and links the retained registration.
+  reason: z.enum(REMOVAL_REASONS).exclude(['Duplicate']),
   note: z.string().trim().max(2000).optional(),
 }).strict().refine((value) => value.reason !== 'Other' || Boolean(value.note), { path: ['note'] });
 const duplicateSchema = z.object({
@@ -21,12 +22,13 @@ const duplicateSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 }).strict();
 
-async function expireRosterCheckout(deps: AppDeps, eventId: string, registrationId: string): Promise<boolean> {
+async function expireRosterCheckout(deps: AppDeps, eventId: string, registrationId: string): Promise<{ ok: boolean; sessionId: string | null }> {
   const registration = await deps.prisma.registration.findFirst({
     where: { id: registrationId, eventId, status: 'PENDING' },
     select: { checkoutSessionId: true },
   });
-  return !registration?.checkoutSessionId || await deps.payment.expireCheckout(registration.checkoutSessionId);
+  const sessionId = registration?.checkoutSessionId ?? null;
+  return { sessionId, ok: !sessionId || await deps.payment.expireCheckout(sessionId) };
 }
 
 async function planningAfterRosterChange(deps: AppDeps, eventId: string, actorUserId: string, now: Date) {
@@ -58,9 +60,10 @@ export function registerRosterRoutes(app: FastifyInstance, deps: AppDeps): void 
     const { id, registrationId } = request.params as { id: string; registrationId: string };
     try {
       const now = requestNow(request);
-      if (!(await expireRosterCheckout(deps, id, registrationId))) return reply.code(409).send({ error: 'checkout_in_progress' });
+      const checkout = await expireRosterCheckout(deps, id, registrationId);
+      if (!checkout.ok) return reply.code(409).send({ error: 'checkout_in_progress' });
       const removed = await removeFromRoster(deps.prisma, id, registrationId, {
-        reason: parsed.data.reason, note: parsed.data.note ?? null,
+        reason: parsed.data.reason, note: parsed.data.note ?? null, expectedCheckoutSessionId: checkout.sessionId,
       }, request.adminUserId!, now);
       return {
         id: removed.id, status: removed.status, removedAt: removed.removedAt,

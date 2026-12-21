@@ -523,4 +523,11 @@ describe('parent registration access', () => {
     const listAfter = await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/incomplete-registrations`, cookies: { nt_session: adminCookie } });
     expect(listAfter.json().find((registration: { id: string }) => registration.id === pending.id).followUpSentAt).toBeTruthy();
   });
+  it('signs in with a differently cased email and reaches registrations stored in lowercase', async () => {
+    const ada = await addRegistration('Ada', 'Lovelace', 'parent1@example.test');
+    const cookie = await parentSession('PARENT1@Example.TEST');
+    const listed = await app.inject({ method: 'GET', url: '/api/parent/registrations', cookies: { nt_parent: cookie } });
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json().map((registration: { id: string }) => registration.id)).toEqual([ada.id]);
+  });
 });

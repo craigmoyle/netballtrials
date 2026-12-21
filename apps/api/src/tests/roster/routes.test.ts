@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../app';
 import { createFakePaymentProvider } from '../../payments/fake';
+import { removeFromRoster } from '../../roster/service';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { signInAsNewAdmin } from '../helpers/auth';
@@ -291,5 +292,24 @@ describe('admin roster routes', () => {
     expect(response.statusCode).toBe(409);
     expect(response.json()).toEqual({ error: 'invalid_duplicate' });
     expect(payment.expiredCheckouts).not.toContain(checkout.sessionId);
+  });
+  it('rejects Duplicate as a plain removal reason so the retained registration is always linked', async () => {
+    const registration = await prisma.registration.create({ data: registrationFixture(eventId, { status: 'PAID', paidAt: new Date() }) });
+    const response = await app.inject({
+      method: 'POST', url: `/api/admin/events/${eventId}/registrations/${registration.id}/remove`,
+      cookies: { nt_session: cookie }, payload: { reason: 'Duplicate' },
+    });
+    expect(response.statusCode).toBe(400);
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).status).toBe('PAID');
+  });
+
+  it('refuses to remove a pending registration whose Checkout changed after the session was expired', async () => {
+    const registration = await prisma.registration.create({ data: registrationFixture(eventId, { status: 'PENDING', checkoutSessionId: 'cs_new' }) });
+    const admin = await prisma.staffUser.findFirstOrThrow();
+    await expect(removeFromRoster(prisma, eventId, registration.id, { reason: 'Unable to attend', note: null, expectedCheckoutSessionId: 'cs_old' }, admin.id))
+      .rejects.toMatchObject({ code: 'checkout_in_progress' });
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).status).toBe('PENDING');
+    await removeFromRoster(prisma, eventId, registration.id, { reason: 'Unable to attend', note: null, expectedCheckoutSessionId: 'cs_new' }, admin.id);
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).status).toBe('WITHDRAWN');
   });
 });

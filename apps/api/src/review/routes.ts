@@ -9,7 +9,7 @@ import { ensureReviewItems, listReviewQueue, resolveReviewItem, ReviewResolution
 
 const resolveSchema = z.object({ reason: z.string().trim().min(3).max(500) }).strict();
 const withdrawalSchema = z.object({
-  reason: z.enum(REMOVAL_REASONS),
+  reason: z.enum(REMOVAL_REASONS).exclude(['Duplicate']),
   note: z.string().trim().max(2000).optional(),
 }).strict().refine((value) => value.reason !== 'Other' || Boolean(value.note), { path: ['note'] });
 export function registerReviewRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -78,7 +78,7 @@ export function registerReviewRoutes(app: FastifyInstance, deps: AppDeps): void 
           return reply.code(409).send({ error: 'checkout_in_progress' });
         }
         const withdrawn = await removeFromRoster(deps.prisma, id, registrationId, {
-          reason: parsed.data.reason, note: parsed.data.note ?? null,
+          reason: parsed.data.reason, note: parsed.data.note ?? null, expectedCheckoutSessionId: pending?.checkoutSessionId ?? null,
         }, req.adminUserId!, now);
         let planning: { draftPlanId: string | null; gaps: Array<{ code: string; message: string }> } = { draftPlanId: null, gaps: [] };
         try {
