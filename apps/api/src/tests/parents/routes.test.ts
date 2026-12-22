@@ -275,6 +275,46 @@ describe('parent registration access', () => {
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: paid.id } })).toMatchObject({ status: 'WITHDRAWN', qrToken: 'ticket-token' });
   });
 
+  it('includes a sibling being registered when the email change starts', async () => {
+    await addRegistration('Ada', 'Lovelace', 'parent@example.test');
+    const cookies = { nt_parent: await parentSession('parent@example.test') };
+    await app.inject({ method: 'POST', url: '/api/parent/email-change', cookies, payload: { email: 'family@example.test' } });
+    const token = rawToken(mailer.sent.at(-1)!.text);
+
+    // Hold the event until registration queues, then queue the email change behind it.
+    const pending: Promise<number>[] = [];
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
+      const waiting = () => tx.$queryRaw<{ pid: number }[]>`
+        SELECT pid FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+      `;
+      pending.push(app.inject({
+        method: 'POST', url: `/api/public/events/${eventId}/registrations`,
+        payload: {
+          playerFirstName: 'Grace', playerLastName: 'Hopper', dateOfBirth: '2012-04-02',
+          parentName: 'Anne', parentEmail: 'Parent@Example.test', parentMobile: '0400000000',
+          memberAssociation: 'MENA', rank1Position: 'GS', optInExtraPositions: false,
+          parentAuthorityConfirmed: true, eligibilityConfirmed: true,
+        },
+      }).then((res) => res.statusCode));
+      const registrationPid = await vi.waitFor(async () => {
+        const [blocked] = await waiting();
+        expect(blocked).toBeDefined();
+        return blocked.pid;
+      });
+      pending.push(app.inject({ method: 'POST', url: '/api/parent/email-change/confirm', cookies, payload: { token } })
+        .then((res) => res.statusCode));
+      await vi.waitFor(async () => {
+        const blocked = await tx.$queryRaw`
+          SELECT pid FROM pg_locks WHERE NOT granted AND ${registrationPid}::int = ANY(pg_blocking_pids(pid))
+        `;
+        expect(blocked).toHaveLength(1);
+      });
+    }).finally(() => Promise.allSettled(pending));
+    expect(await Promise.all(pending)).toEqual([202, 200]);
+    expect(await prisma.registration.count({ where: { parentEmail: 'family@example.test' } })).toBe(2);
+  });
+
   it('changes every registration only after the new address confirms and keeps an audit trail', async () => {
     const ada = await addRegistration('Ada', 'Lovelace', 'parent@example.test');
     const grace = await addRegistration('Grace', 'Hopper', 'parent@example.test', { parentEmailVerifiedAt: null });
@@ -525,7 +565,7 @@ describe('parent registration access', () => {
   });
   it('signs in with a differently cased email and reaches registrations stored in lowercase', async () => {
     const ada = await addRegistration('Ada', 'Lovelace', 'parent1@example.test');
-    const cookie = await parentSession('PARENT1@Example.TEST');
+    const cookie = await parentSession('  PARENT1@Example.TEST  ');
     const listed = await app.inject({ method: 'GET', url: '/api/parent/registrations', cookies: { nt_parent: cookie } });
     expect(listed.statusCode).toBe(200);
     expect(listed.json().map((registration: { id: string }) => registration.id)).toEqual([ada.id]);

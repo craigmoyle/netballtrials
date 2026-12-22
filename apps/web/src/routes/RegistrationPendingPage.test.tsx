@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { ApiError } from '../api/client';
 import { RegistrationPendingPage } from './RegistrationPendingPage';
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderPending(getRegistrationStatus: ReturnType<typeof vi.fn>) {
   return render(<MemoryRouter><RegistrationPendingPage client={{ getRegistrationStatus } as any} checkoutSessionId="cs_opaque" /></MemoryRouter>);
@@ -25,6 +29,29 @@ describe('RegistrationPendingPage', () => {
     expect(screen.getByRole('link', { name: /download calendar/i })).toHaveAttribute('href', 'https://api.example/calendar.ics');
     await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
     expect(getRegistrationStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps seven pending families on one network under 120 checks per minute', async () => {
+    vi.useFakeTimers();
+    const getRegistrationStatus = vi.fn().mockResolvedValue({ status: 'PENDING' });
+    for (let i = 0; i < 7; i++) {
+      render(<MemoryRouter><RegistrationPendingPage client={{ getRegistrationStatus } as any} checkoutSessionId={`cs_${i}`} /></MemoryRouter>);
+    }
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(getRegistrationStatus.mock.calls.length).toBeGreaterThan(7);
+    expect(getRegistrationStatus.mock.calls.length).toBeLessThan(120);
+  });
+
+  it('pauses for a minute on a 429, then checks automatically', async () => {
+    vi.useFakeTimers();
+    const check = vi.fn().mockRejectedValueOnce(new ApiError(429, 'try_again_later')).mockResolvedValue({ status: 'EXPIRED' });
+    renderPending(check);
+    await act(async () => { await vi.advanceTimersByTimeAsync(59_999); });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent(/one minute/i);
+    expect(screen.getByRole('button', { name: /check payment again/i })).toBeDisabled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(screen.getByRole('heading', { name: /payment not completed/i })).toBeInTheDocument();
   });
 
   it('stops polling when the Checkout session reaches a terminal status', async () => {

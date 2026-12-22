@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ParentAccessTokenPurpose } from '@prisma/client';
+import type { ParentAccessTokenPurpose, Prisma } from '@prisma/client';
 import type { AppDeps } from '../app';
 import { normalizeEmail } from '../auth/service';
 import { generateToken, hashToken, LOGIN_TOKEN_TTL_MINUTES } from '../auth/tokens';
@@ -12,6 +12,13 @@ export class ParentAccessError extends Error {
   constructor(readonly code: 'not_found' | 'registration_locked' | 'duplicate_player' | 'email_change_conflict' | 'checkout_unavailable' | 'checkout_in_progress' | 'invalid_positions' | 'email_change_busy' | 'email_rate_limited') {
     super(code);
     this.name = 'ParentAccessError';
+  }
+}
+
+// Lock normalised addresses in the same order before taking any event locks.
+export async function lockParentEmails(tx: Prisma.TransactionClient, ...emails: string[]): Promise<void> {
+  for (const email of emails.sort()) {
+    await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(0, hashtext(${email}))) AS lock`;
   }
 }
 

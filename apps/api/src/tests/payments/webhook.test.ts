@@ -24,6 +24,43 @@ beforeEach(async () => {
 });
 
 describe('stripe webhook', () => {
+  it('returns a generic 500 and leaves a failed payment transaction retryable', async () => {
+    const other = await prisma.registration.create({ data: registrationFixture(eventId, {
+      playerFirstName: 'Grace', playerNameNormalized: 'grace lovelace', paymentIntentId: 'pi_conflict',
+    }) });
+    const post = () => app.inject({
+      method: 'POST', url: '/api/webhooks/stripe', headers: { 'stripe-signature': 'ok' },
+      payload: { kind: 'checkout_completed', stripeEventId: 'evt_retry', registrationId, sessionId: 'cs_1',
+        amountCents: 3500, currency: 'aud', paymentStatus: 'paid', paymentIntentId: 'pi_conflict' },
+    });
+    const failed = await post();
+    expect(failed.statusCode).toBe(500);
+    expect(failed.json()).toEqual({ statusCode: 500, error: 'internal_error' });
+    await prisma.registration.update({ where: { id: other.id }, data: { paymentIntentId: null } });
+    expect((await post()).json()).toEqual({ status: 'ok' });
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: registrationId } })).status).toBe('PAID');
+  });
+
+  it('acknowledges slow delivery but drains its late failure before closing', async () => {
+    let release!: () => void;
+    const slow = new Promise<void>((resolve) => { release = resolve; });
+    app = createApp({ payment: createFakePaymentProvider(), mailer: {
+      send: async () => { await slow; throw new Error('late provider failure'); },
+    } });
+    const response = await app.inject({
+      method: 'POST', url: '/api/webhooks/stripe', headers: { 'stripe-signature': 'ok' },
+      payload: { kind: 'checkout_completed', stripeEventId: 'evt_slow', registrationId, sessionId: 'cs_1',
+        amountCents: 3500, currency: 'aud', paymentStatus: 'paid', paymentIntentId: 'pi_slow' },
+    });
+    expect(response.statusCode).toBe(200);
+    const status = async () => (await prisma.emailLog.findFirstOrThrow({ where: { registrationId } })).status;
+    expect(await status()).toBe('SENDING');
+    const closing = app.close();
+    setTimeout(release, 50);
+    await closing;
+    expect(await status()).toBe('AMBIGUOUS');
+  }, 12_000);
+
   it('rejects an invalid signature', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/webhooks/stripe', payload: { bad: true } });
     expect(res.statusCode).toBe(400);

@@ -349,8 +349,35 @@ describe('POST /api/public/events/:id/registrations', () => {
       statuses.push(response.statusCode);
     }
     expect(statuses.slice(0, 10).every((status) => status === 202)).toBe(true);
-    expect(statuses[10]).toBe(503);
+    expect(statuses[10]).toBe(429);
     expect(mailer.sent).toHaveLength(10);
+    const pending = await prisma.registration.findFirstOrThrow({ where: { playerFirstName: 'Player10', status: 'PENDING' } });
+    const retry = () => app.inject({
+      method: 'POST', url: `/api/public/events/${eventId}/registrations`,
+      payload: { ...payload, playerFirstName: 'Player10' },
+    });
+    const limited = await retry();
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json().error).toBe('verification_rate_limited');
+    expect(await prisma.reviewItem.count({
+      where: { registrationId: pending.id, reason: 'email_verification_failed', resolvedAt: null },
+    })).toBe(1);
+    await prisma.reviewItem.updateMany({
+      where: { registrationId: pending.id, reason: 'email_verification_failed' }, data: { resolvedAt: new Date() },
+    });
+    const repeated = await Promise.all([retry(), retry()]);
+    expect(repeated.map((res) => res.statusCode)).toEqual([429, 429]);
+    // The duplicate follow-up cap must not turn the recipient throttle into a success.
+    expect((await retry()).statusCode).toBe(429);
+    const reviews = await prisma.reviewItem.findMany({ where: { registrationId: pending.id, reason: 'email_verification_failed' } });
+    expect(reviews).toHaveLength(2);
+    expect(reviews.filter((row) => !row.resolvedAt)).toHaveLength(1);
+    await prisma.requestRateLimitBucket.updateMany({ data: { windowStartedAt: new Date(Date.now() - 3_600_000) } });
+    expect((await retry()).statusCode).toBe(202);
+    expect(mailer.sent).toHaveLength(11);
+    expect(await prisma.registration.count({ where: { eventId } })).toBe(11);
+    expect((await verifyLatestParentEmail()).length).toBeGreaterThan(0);
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: pending.id } })).parentEmailVerifiedAt).not.toBeNull();
   });
 
   it('does not create rate-limit buckets for unknown events', async () => {

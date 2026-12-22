@@ -43,12 +43,18 @@ function deliveryTouchesRegistrations(
   return Array.isArray(delivery.registrationIds) && delivery.registrationIds.some((id) => typeof id === 'string' && registrationIds.has(id));
 }
 
-async function pruneUnusedParentArtifacts(tx: Prisma.TransactionClient, affectedEmails: string[]): Promise<void> {
-  const normalized = [...new Set(affectedEmails.map((email) => email.trim().toLowerCase()).filter(Boolean))].sort();
-  if (!normalized.length) return;
-  for (const email of normalized) {
-    await tx.$queryRaw(Prisma.sql`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(0, hashtext(${email}))) AS _lock`);
+// Retention already holds the event lock. Defer rather than wait on a parent holding the opposite lock.
+async function tryLockParents(tx: Prisma.TransactionClient, rows: { parentEmail: string }[]): Promise<boolean> {
+  for (const email of new Set(rows.map((row) => row.parentEmail))) {
+    const [result] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(0, hashtext(${email})) AS locked`;
+    if (!result.locked) return false;
   }
+  return true;
+}
+
+async function pruneUnusedParentArtifacts(tx: Prisma.TransactionClient, affectedEmails: string[]): Promise<void> {
+  const normalized = [...new Set(affectedEmails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
+  if (!normalized.length) return;
   const remaining = await tx.registration.findMany({
     where: { parentEmail: { in: normalized }, anonymizedAt: null },
     select: { parentEmail: true },
@@ -141,6 +147,7 @@ export async function anonymizeExpiredRegistrations(
         where: { eventId, anonymizedAt: null },
         select: { id: true, status: true, parentEmail: true },
       });
+      if (!await tryLockParents(tx, registrations)) return 0;
       const rewritten: AnonymizedReference[] = [];
       for (const registration of registrations) {
         const anonymizedRef = `anon_${randomUUID()}`;
@@ -276,6 +283,7 @@ export async function anonymizeIncompleteRegistrations(
         where: { id: { in: ids }, ...incompleteStatuses, anonymizedAt: null },
         select: { id: true, status: true, parentEmail: true },
       });
+      if (!await tryLockParents(tx, expired)) return 0;
       const rewritten: AnonymizedReference[] = [];
       for (const registration of expired) {
         const anonymizedRef = `anon_${randomUUID()}`;

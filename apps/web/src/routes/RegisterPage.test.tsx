@@ -118,6 +118,15 @@ describe('RegisterPage', () => {
     expect(window.sessionStorage.getItem(publicDraftKey)).toBeNull();
   });
 
+  it('offers recovery without resubmitting when verification is throttled', async () => {
+    const register = vi.fn().mockRejectedValue({ status: 429, message: 'verification_rate_limited' });
+    render(<RegisterPage client={client(register)} eventId="e1" />);
+    await fillRegistrationForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/manage registrations/i);
+    expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
+  });
+
   it('explains that a failed follow-up email can be retried without duplicate registration or charge', async () => {
     const register = vi.fn().mockRejectedValue({ status: 503, message: 'registration_follow_up_unavailable' });
     render(<RegisterPage client={client(register)} eventId="e1" />);

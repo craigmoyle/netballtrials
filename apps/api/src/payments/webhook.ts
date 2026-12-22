@@ -11,6 +11,16 @@ import type { WebhookEvent } from './provider';
 import { isUniqueViolation } from '../errors';
 
 const CONFIRMATION_WAIT_MS = 5_000;
+const SHUTDOWN_WAIT_MS = 55_000;
+
+async function waitForDelivery(work: Promise<unknown>, timeoutMs: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([work, new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export type PaymentOutcome = 'paid' | 'already_paid' | 'expired' | 'failed' | 'orphaned' | 'ignored';
 
@@ -202,6 +212,7 @@ export async function processPaymentEvent(
   deps: AppDeps,
   event: WebhookEvent,
   now: Date,
+  confirmations: Set<Promise<void>>,
 ): Promise<PaymentConfirmationResult | null> {
   const result = await confirmPayment(deps.prisma, event, now);
   if (!result || result.outcome !== 'paid') return result;
@@ -215,14 +226,19 @@ export async function processPaymentEvent(
     // Delivery is durable/retryable via the email log. Wait only briefly so a slow
     // mail provider cannot push the webhook response past Stripe's timeout.
     const sending = sendConfirmation(deps, registration, registration.event, ticketUrl).catch(() => undefined);
-    let timer: NodeJS.Timeout | undefined;
-    await Promise.race([sending, new Promise<void>((resolve) => { timer = setTimeout(resolve, CONFIRMATION_WAIT_MS); })]);
-    clearTimeout(timer);
+    confirmations.add(sending);
+    void sending.then(() => confirmations.delete(sending));
+    await waitForDelivery(sending, CONFIRMATION_WAIT_MS);
   }
   return result;
 }
 
-export function registerStripeWebhookRoute(app: FastifyInstance, deps: AppDeps): void {
+export function registerStripeWebhookRoute(app: FastifyInstance, deps: AppDeps, confirmations: Set<Promise<void>>): void {
+  app.addHook('onClose', async () => {
+    if (!confirmations.size) return;
+    await waitForDelivery(Promise.all(confirmations), SHUTDOWN_WAIT_MS);
+    if (confirmations.size) app.log.warn({ pending: confirmations.size }, 'confirmation_shutdown_timeout');
+  });
   // Scoped raw-body parser so the signature sees the exact bytes. Other scopes
   // keep Fastify's normal JSON parsing.
   app.register(async (instance) => {
@@ -247,7 +263,7 @@ export function registerStripeWebhookRoute(app: FastifyInstance, deps: AppDeps):
         return reply.code(400).send({ error: 'invalid_signature' });
       }
 
-      const result = await processPaymentEvent(deps, event, new Date());
+      const result = await processPaymentEvent(deps, event, new Date(), confirmations);
       if (!result || result.outcome === 'ignored') {
         return reply.code(200).send({ status: 'ignored' });
       }

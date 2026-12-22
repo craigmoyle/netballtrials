@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { RegistrationStatus, TicketDTO } from '@netball-trials/types';
-import type { ApiClient as Client } from '../api/client';
+import { ApiError, type ApiClient as Client } from '../api/client';
 import { formatTrialDate } from '../formatTrialDate';
 import { RegistrationProgress } from './RegistrationProgress';
 
@@ -16,11 +16,12 @@ export function RegistrationPendingPage({
   const [ticket, setTicket] = useState<TicketDTO | null>(null);
   const [ticketPath, setTicketPath] = useState<string | null>(null);
   const [calendarUrl, setCalendarUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<'limited' | 'failed' | null>(null);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
+    let delay = 3000;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const poll = async () => {
@@ -34,12 +35,14 @@ export function RegistrationPendingPage({
           setTicketPath(result.ticketPath ?? null);
           setCalendarUrl(result.calendarUrl ?? null);
         } else if (result.status === 'PENDING') {
-          timer = setTimeout(poll, 3000);
+          timer = setTimeout(poll, delay);
+          delay = Math.min(delay * 2, 15_000);
         }
-      } catch {
+      } catch (cause) {
         if (!active) return;
-        setError('We couldn’t check the payment status. You can retry here. Don’t pay again while we’re checking it.');
-        timer = setTimeout(poll, 5000);
+        const limited = cause instanceof ApiError && cause.status === 429;
+        setError(limited ? 'limited' : 'failed');
+        timer = setTimeout(poll, limited ? 60_000 : 5000);
       }
     };
 
@@ -96,8 +99,9 @@ export function RegistrationPendingPage({
       <h1>We’re confirming your payment</h1>
       <RegistrationProgress current="pay" />
       <p>Registration isn’t complete until email verification and payment are confirmed. This page updates automatically. Don’t start another payment while it’s pending.</p>
-      {error ? <p role="alert">{error}</p> : null}
-      <button type="button" onClick={() => { setError(null); setRetry((count) => count + 1); }}>Check payment again</button>
+      {error === 'limited' ? <p role="status">Payment checks are busy. We’ll check again in one minute.</p> : null}
+      {error === 'failed' ? <p role="alert">We couldn’t check the payment status. You can retry here. Don’t pay again while we’re checking it.</p> : null}
+      <button type="button" disabled={error === 'limited'} onClick={() => { setError(null); setRetry((count) => count + 1); }}>Check payment again</button>
       <p><Link to="/manage-registration">Manage registrations</Link></p>
     </section>
   );

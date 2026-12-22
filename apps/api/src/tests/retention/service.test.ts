@@ -17,6 +17,17 @@ describe('retentionCutoff', () => {
 });
 
 describe('anonymizeExpiredRegistrations', () => {
+  it('defers a busy parent without partially scrubbing the event', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const registration = await prisma.registration.create({ data: regFixture(event.id) });
+    const now = new Date('2031-01-01T00:00:00Z');
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(0, hashtext(${registration.parentEmail}))) AS held`;
+      expect(await anonymizeExpiredRegistrations(prisma, now)).toBe(0);
+    });
+    expect(await anonymizeExpiredRegistrations(prisma, now)).toBe(1);
+  });
+
   it('clears personal data across registration, email, review, check-in, and plan snapshots exactly once', async () => {
     const old = await prisma.event.create({ data: { ...eventFixture(), eventDate: new Date('2021-09-12T00:00:00Z') } });
     const reg = await prisma.registration.create({

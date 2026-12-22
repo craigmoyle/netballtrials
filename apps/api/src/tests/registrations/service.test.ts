@@ -52,6 +52,24 @@ describe('createPendingRegistration', () => {
     expect(await prisma.registration.count({ where: { eventId } })).toBe(1);
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: first.id } })).toMatchObject({ status: 'PENDING' });
   });
+  it('reuses the first policy PDF even after the source document changes', async () => {
+    const bytes = Buffer.from('original PDF');
+    await prisma.eventPolicyDocument.create({ data: { eventId, fileName: 'policy.pdf', bytes } });
+    const first = await createPendingRegistration(prisma, eventId, input, new Date());
+    await prisma.eventPolicyDocument.delete({ where: { eventId } });
+    const observed = prisma.$extends({ query: { eventPolicySnapshot: {
+      async findFirst({ args, query }) {
+        const row = await query(args);
+        expect(row).not.toHaveProperty('policyDocumentBytes');
+        return row;
+      },
+    } } });
+    const second = await createPendingRegistration(observed as typeof prisma, eventId, { ...input, playerFirstName: 'Grace' }, new Date());
+    expect(second.policySnapshotId).toBe(first.policySnapshotId);
+    const snapshot = await prisma.eventPolicySnapshot.findUniqueOrThrow({ where: { id: second.policySnapshotId! } });
+    expect(Buffer.from(snapshot.policyDocumentBytes!)).toEqual(bytes);
+  });
+
   it('records the immutable snapshot URL on a new registration', async () => {
     const registration = await createPendingRegistration(prisma, eventId, input, new Date(), 'http://api.test');
 

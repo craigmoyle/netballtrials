@@ -37,7 +37,7 @@ describe('registration input', () => {
   it('lowercases and trims the parent email before storing', () => {
     const parsed = registrationInputSchema.parse({
       playerFirstName: 'Ada', playerLastName: 'Lovelace', dateOfBirth: '2011-04-02', parentName: 'Anne',
-      parentEmail: 'Parent1@Example.TEST', parentMobile: '0400 000 000', memberAssociation: 'MENA',
+      parentEmail: '  Parent1@Example.TEST ', parentMobile: '0400 000 000', memberAssociation: 'MENA',
       rank1Position: 'GS', rank2Position: 'WA', optInExtraPositions: false,
       eligibilityConfirmed: true, parentAuthorityConfirmed: true,
     });

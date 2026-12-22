@@ -62,6 +62,33 @@ async function sessionCookie(email: string): Promise<string> {
 }
 
 describe('hosted test integration access gate', () => {
+  it('keeps both current providers on an incomplete refresh and retries once after 30 seconds', async () => {
+    const deps = app.testDeps;
+    const previous = { payment: deps.payment, mailer: deps.mailer };
+    const read = vi.mocked(deps.integrationSettings!.readCredentials);
+    read.mockClear().mockResolvedValueOnce({ stripe: credentials.stripe, gmail: null });
+    await prisma.infisicalConnectionSettings.create({ data: {
+      apiUrl: 'https://us.infisical.com', projectId: 'other-project', environment: 'test', secretPath: '/',
+    } });
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    const health = () => app.inject({ method: 'GET', url: '/api/health' });
+    try {
+      await Promise.all([health(), health()]);
+      expect(deps.payment).toBe(previous.payment);
+      expect(deps.mailer).toBe(previous.mailer);
+      clock.mockReturnValue(1_800_000_029_999);
+      await health();
+      expect(read).toHaveBeenCalledTimes(1);
+      clock.mockReturnValue(1_800_000_030_000);
+      await Promise.all([health(), health()]);
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(deps.payment).not.toBe(previous.payment);
+      expect(deps.mailer).not.toBe(previous.mailer);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('keeps health and sign-in public, gates application data, and exposes only signed webhooks', async () => {
     const health = await app.inject({ method: 'GET', url: '/api/health' });
     expect(health.statusCode).toBe(200);

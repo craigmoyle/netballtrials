@@ -10,7 +10,7 @@ import { continueParentCheckout, listParentRegistrations, updateParentRegistrati
 import { confirmParentEmailChange, requestParentEmailChange } from './email-change';
 import { listIncompleteRegistrations, listRegistrationChanges, requestIncompleteEmailCorrection, sendIncompleteRegistrationReminder } from './followup';
 
-const emailSchema = z.email().trim().max(320);
+const emailSchema = z.string().trim().pipe(z.email().max(320));
 const tokenSchema = z.object({ token: z.string().min(10).max(200) });
 const positionSchema = z.enum(POSITIONS);
 const parentUpdateSchema = z.object({

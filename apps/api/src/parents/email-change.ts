@@ -5,7 +5,7 @@ import { hashToken } from '../auth/tokens';
 import { INTERRUPTED_SEND, lockMailEvent } from '../mail/lifecycle';
 import { deliveryIdempotencyKey } from '../messages/service';
 import { consumeRateLimit } from '../security/rate-limit';
-import { PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, ParentAccessError, parentEmailRateKey, sendParentToken } from './shared';
+import { PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, ParentAccessError, lockParentEmails, parentEmailRateKey, sendParentToken } from './shared';
 
 export async function requestParentEmailChange(
   deps: AppDeps,
@@ -36,9 +36,7 @@ export async function confirmParentEmailChange(
   const newEmail = normalizeEmail(token.newEmail);
 
   await deps.prisma.$transaction(async (tx) => {
-    for (const address of [current, newEmail].sort()) {
-      await tx.$queryRaw(Prisma.sql`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(0, hashtext(${address}))) AS _lock`);
-    }
+    await lockParentEmails(tx, current, newEmail);
     const claimed = await tx.parentAccessToken.updateMany({
       where: { id: token.id, usedAt: null, expiresAt: { gt: now } },
       data: { usedAt: now },
