@@ -11,19 +11,11 @@ const PARENT_LINK_LIMIT = 5;
 const PARENT_LINK_WINDOW_MS = 15 * 60_000;
 // Unauthenticated registration can name any address, so cap verification mail per recipient.
 const REGISTRATION_VERIFY_EMAIL_LIMIT = 10;
-const REGISTRATION_VERIFY_WINDOW_MS = 60 * 60_000;
 
-function verificationKey(email: string): string {
-  return createHash('sha256').update(`registration-verify-email\0${normalizeEmail(email)}`).digest('hex');
-}
-
-export async function verificationThrottled(prisma: PrismaClient, email: string, now: Date): Promise<boolean> {
-  const bucket = await prisma.requestRateLimitBucket.findUnique({
-    where: { key: verificationKey(email) },
-    select: { windowStartedAt: true, hits: true },
-  });
-  return !!bucket && bucket.hits >= REGISTRATION_VERIFY_EMAIL_LIMIT &&
-    bucket.windowStartedAt.getTime() + REGISTRATION_VERIFY_WINDOW_MS > now.getTime();
+/** Count one verification email against an address. False once it is over the hourly limit. */
+export function reserveVerificationSend(prisma: PrismaClient, email: string, now: Date): Promise<boolean> {
+  const key = createHash('sha256').update(`registration-verify-email\0${normalizeEmail(email)}`).digest('hex');
+  return consumeRateLimit(prisma, key, now, REGISTRATION_VERIFY_EMAIL_LIMIT, 60 * 60_000);
 }
 
 export async function expireParentAccessSession(prisma: PrismaClient, token: string): Promise<void> {
@@ -35,7 +27,7 @@ export async function sendRegistrationEmailVerification(
   registration: Pick<Registration, 'id' | 'eventId' | 'parentEmail'>,
   now = new Date(),
 ): Promise<boolean | 'rate_limited'> {
-  const allowed = await consumeRateLimit(deps.prisma, verificationKey(registration.parentEmail), now, REGISTRATION_VERIFY_EMAIL_LIMIT, REGISTRATION_VERIFY_WINDOW_MS);
+  const allowed = await reserveVerificationSend(deps.prisma, registration.parentEmail, now);
   if (allowed) {
     try {
       await sendParentToken(deps, registration.parentEmail, 'REGISTRATION_VERIFY', now, registration.id);

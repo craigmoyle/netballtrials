@@ -380,6 +380,28 @@ describe('POST /api/public/events/:id/registrations', () => {
     expect((await prisma.registration.findUniqueOrThrow({ where: { id: pending.id } })).parentEmailVerifiedAt).not.toBeNull();
   });
 
+  it('answers another address the same whether or not the player is already registered', async () => {
+    let client = 0;
+    const submit = async (playerFirstName: string, parentEmail: string) => (await app.inject({
+      method: 'POST', url: `/api/public/events/${eventId}/registrations`,
+      remoteAddress: `198.51.100.${client += 1}`, payload: { ...payload, playerFirstName, parentEmail },
+    })).statusCode;
+    const probe = async (playerFirstName: string) => {
+      const statuses: number[] = [];
+      for (let index = 0; index < 11; index += 1) statuses.push(await submit(playerFirstName, `${playerFirstName}@stranger.test`));
+      return statuses;
+    };
+    await submit('Ada', payload.parentEmail);
+    expect(await probe('Ada')).toEqual(await probe('Grace'));
+
+    // The stored parent's limit and mail failures stay private too.
+    for (let index = 0; index < 10; index += 1) await submit(`Sibling${index}`, payload.parentEmail);
+    expect(await submit('Sibling0', 'other@stranger.test')).toBe(202);
+    await submit('Alan', 'alan@example.test');
+    vi.spyOn(mailer, 'send').mockRejectedValue(new Error('mail unavailable'));
+    expect(await submit('Alan', 'other@stranger.test')).toBe(202);
+  });
+
   it('does not create rate-limit buckets for unknown events', async () => {
     const response = await app.inject({ method: 'POST', url: '/api/public/events/no-such-event/registrations', payload });
     expect(response.statusCode).toBe(404);

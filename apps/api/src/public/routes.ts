@@ -10,7 +10,8 @@ import {
   createPendingRegistration,
 } from '../registrations/service';
 import type { RegistrationInput } from '../registrations/schemas';
-import { sendRegistrationEmailVerification, verificationThrottled } from '../parents/access';
+import { reserveVerificationSend, sendRegistrationEmailVerification } from '../parents/access';
+import { normalizeEmail } from '../auth/service';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { processPaymentEvent, registerStripeWebhookRoute } from '../payments/webhook';
 import type { WebhookEvent } from '../payments/provider';
@@ -201,20 +202,28 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
       if (error instanceof RegistrationConflictError) {
         if (error.reason === 'duplicate') {
           const registration = error.existing;
+          const submitted = normalizeEmail((req.body as RegistrationInput).parentEmail);
+          // Errors about the stored address are only shown to someone who typed that address.
+          const ownAddress = registration?.parentEmail === submitted;
+          let followUp = false;
           if (registration && ['PENDING', 'PAID'].includes(registration.status)) {
             const followUpKey = createHash('sha256').update(`registration-follow-up\0${registration.id}`).digest('hex');
-            const allowed = await consumeRateLimit(deps.prisma, followUpKey, now, REGISTRATION_FOLLOW_UP_LIMIT, REGISTRATION_WINDOW_MS);
-            if (!allowed && registration.status === 'PENDING' && !registration.parentEmailVerifiedAt &&
-                await verificationThrottled(deps.prisma, registration.parentEmail, now)) {
-              return reply.code(429).send({ error: 'verification_rate_limited' });
-            }
-            if (allowed && registration.status === 'PENDING') {
+            followUp = await consumeRateLimit(deps.prisma, followUpKey, now, REGISTRATION_FOLLOW_UP_LIMIT, REGISTRATION_WINDOW_MS);
+          }
+          const verify = followUp && registration?.status === 'PENDING' && !registration.parentEmailVerifiedAt;
+          // Every submission counts once against the address typed in, as a new registration does,
+          // so the limit cannot reveal that a player is already registered. The send below counts its own.
+          if (!(ownAddress && verify) && !(await reserveVerificationSend(deps.prisma, submitted, now))) {
+            return reply.code(429).send({ error: 'verification_rate_limited' });
+          }
+          if (registration && followUp) {
+            if (registration.status === 'PENDING') {
               const sent = registration.parentEmailVerifiedAt
                 ? await sendCheckoutContinuation(deps, registration, now)
                 : await sendRegistrationEmailVerification(deps, registration, now);
-              if (sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
-              if (!sent) return reply.code(503).send({ error: registration.parentEmailVerifiedAt ? 'registration_follow_up_unavailable' : 'email_verification_unavailable' });
-            } else if (allowed && registration.status === 'PAID') {
+              if (ownAddress && sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
+              if (ownAddress && !sent) return reply.code(503).send({ error: registration.parentEmailVerifiedAt ? 'registration_follow_up_unavailable' : 'email_verification_unavailable' });
+            } else {
               await sendDuplicateGuidance(deps, registration);
             }
           }

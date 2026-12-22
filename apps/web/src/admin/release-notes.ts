@@ -12,6 +12,7 @@ export const releaseNotes: ReleaseNote[] = [
       'Registration and parent sign-in now ignore spaces around an email address. Email changes include siblings whose registration was already being saved.',
       'If the verification email limit is reached, families can request a link from Manage registrations. Admins can see the missed email in Needs attention.',
       'Payment checks slow down on shared Wi-Fi and resume automatically after a pause. Confirmation emails have time to finish during a server restart.',
+      'A second registration for the same player from a different email now gets the same reply as a new one, so it does not show that the player is already registered.',
       'Association messages now reach older contacts whose email addresses were saved with capital letters.',
     ],
   },
