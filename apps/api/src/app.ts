@@ -183,7 +183,11 @@ export function createApp(overrides: Partial<AppDeps> = {}, options: AppOptions 
       apiUrl: saved.apiUrl, projectId: saved.projectId, environment: saved.environment, secretPath: saved.secretPath,
     }, saved.updatedAt);
     const credentials = await integrationSettings.readCredentials();
+    if (readsInfisical && (!credentials.stripe || !credentials.gmail)) {
+      throw new Error('Infisical must provide both Stripe and Gmail credentials');
+    }
     prepareIntegrationUpdate(credentials)();
+    integrationRetryAfter = 0;
     loadedInfisicalUpdatedAt = saved?.updatedAt.getTime() ?? null;
   };
   const refreshIntegrationsIfChanged = async () => {

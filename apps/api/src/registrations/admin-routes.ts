@@ -16,7 +16,8 @@ import {
   RegistrationValidationError,
 } from './service';
 
-function sendReceivedOrRetry(reply: FastifyReply, sent: boolean, nextStep: 'verify-email' | 'checkout') {
+function sendReceivedOrRetry(reply: FastifyReply, sent: boolean | 'rate_limited', nextStep: 'verify-email' | 'checkout') {
+  if (sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
   if (!sent) return reply.code(503).send({ error: nextStep === 'verify-email' ? 'email_verification_unavailable' : 'checkout_unavailable' });
   return reply.code(202).send({ status: 'received', nextStep });
 }

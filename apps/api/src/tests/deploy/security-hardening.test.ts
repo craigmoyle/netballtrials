@@ -6,6 +6,10 @@ function repoFile(path: string): string {
 }
 
 describe('deployment security hardening', () => {
+  it('starts the API so that SIGTERM reaches its shutdown handler', () => {
+    expect(repoFile('Dockerfile')).toContain('exec node --import tsx src/index.ts');
+  });
+
   it('pins production container bases and keeps Dependabot coverage for every Dockerfile directory', () => {
     const dockerfiles = [repoFile('Dockerfile'), repoFile('deploy/vps/Dockerfile.web')];
     for (const dockerfile of dockerfiles) {

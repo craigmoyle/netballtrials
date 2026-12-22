@@ -29,9 +29,10 @@ describe('GET /health', () => {
     app.post('/json', async () => 'ok');
     const boom = await app.inject({ method: 'GET', url: '/boom' });
     expect(boom.statusCode).toBe(500);
-    expect(boom.body).not.toContain('victim');
+    expect(boom.json()).toEqual({ statusCode: 500, error: 'internal_error' });
     const bad = await app.inject({ method: 'POST', url: '/json', headers: { 'content-type': 'application/json' }, payload: '{' });
     expect(bad.statusCode).toBe(400);
+    expect(bad.json()).toMatchObject({ statusCode: 400, error: 'Bad Request', message: expect.any(String) });
     await app.close();
   });
 });

@@ -10,7 +10,8 @@ import {
   createPendingRegistration,
 } from '../registrations/service';
 import type { RegistrationInput } from '../registrations/schemas';
-import { sendRegistrationEmailVerification } from '../parents/access';
+import { reserveVerificationSend, sendRegistrationEmailVerification } from '../parents/access';
+import { normalizeEmail } from '../auth/service';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { processPaymentEvent, registerStripeWebhookRoute } from '../payments/webhook';
 import type { WebhookEvent } from '../payments/provider';
@@ -68,7 +69,8 @@ async function sendDuplicateGuidance(
 }
 
 export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void {
-  registerStripeWebhookRoute(app, deps);
+  const confirmations = new Set<Promise<void>>();
+  registerStripeWebhookRoute(app, deps, confirmations);
 
   if (deps.env.PAYMENT_PROVIDER === 'fake' && deps.env.APP_ENV === 'testing') {
     app.post('/api/public/fake-checkouts/complete', async (req) => {
@@ -99,7 +101,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
         paymentStatus: 'paid',
         paymentIntentId: `fake_pi_${simulationToken}`,
       };
-      const result = await processPaymentEvent(deps, event, now);
+      const result = await processPaymentEvent(deps, event, now, confirmations);
       return {
         status: result?.outcome === 'paid' || result?.outcome === 'already_paid' ? 'paid' : 'not_completed',
       } as const;
@@ -119,10 +121,10 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
 
   app.get('/api/public/checkout-sessions/:sessionId/status', async (req, reply) => {
     const { sessionId } = req.params as { sessionId: string };
-    // The pending page polls every 3-5s; this leaves room for a few tabs.
+    // Pending pages slow down after the first checks so families can share venue Wi-Fi.
     const statusKey = createHash('sha256').update(`checkout-status\0${rateLimitClientKey(req.ip)}`).digest('hex');
     if (!(await consumeRateLimit(deps.prisma, statusKey, new Date(), 120, 60_000))) {
-      return reply.code(429).send({ error: 'try_again_later' });
+      return reply.header('Retry-After', '60').code(429).send({ error: 'try_again_later' });
     }
     const registration = await deps.prisma.registration.findUnique({
       where: { checkoutSessionId: sessionId },
@@ -184,7 +186,9 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
         now,
         publicApiOrigin(deps),
       );
-      if (!(await sendRegistrationEmailVerification(deps, registration, now))) {
+      const sent = await sendRegistrationEmailVerification(deps, registration, now);
+      if (sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
+      if (!sent) {
         return reply.code(503).send({ error: 'email_verification_unavailable' });
       }
       return reply.code(202).send(NEUTRAL_ACKNOWLEDGEMENT);
@@ -198,15 +202,28 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
       if (error instanceof RegistrationConflictError) {
         if (error.reason === 'duplicate') {
           const registration = error.existing;
+          const submitted = normalizeEmail((req.body as RegistrationInput).parentEmail);
+          // Errors about the stored address are only shown to someone who typed that address.
+          const ownAddress = registration?.parentEmail === submitted;
+          let followUp = false;
           if (registration && ['PENDING', 'PAID'].includes(registration.status)) {
             const followUpKey = createHash('sha256').update(`registration-follow-up\0${registration.id}`).digest('hex');
-            const allowed = await consumeRateLimit(deps.prisma, followUpKey, now, REGISTRATION_FOLLOW_UP_LIMIT, REGISTRATION_WINDOW_MS);
-            if (allowed && registration.status === 'PENDING') {
+            followUp = await consumeRateLimit(deps.prisma, followUpKey, now, REGISTRATION_FOLLOW_UP_LIMIT, REGISTRATION_WINDOW_MS);
+          }
+          const verify = followUp && registration?.status === 'PENDING' && !registration.parentEmailVerifiedAt;
+          // Every submission counts once against the address typed in, as a new registration does,
+          // so the limit cannot reveal that a player is already registered. The send below counts its own.
+          if (!(ownAddress && verify) && !(await reserveVerificationSend(deps.prisma, submitted, now))) {
+            return reply.code(429).send({ error: 'verification_rate_limited' });
+          }
+          if (registration && followUp) {
+            if (registration.status === 'PENDING') {
               const sent = registration.parentEmailVerifiedAt
                 ? await sendCheckoutContinuation(deps, registration, now)
                 : await sendRegistrationEmailVerification(deps, registration, now);
-              if (!sent) return reply.code(503).send({ error: registration.parentEmailVerifiedAt ? 'registration_follow_up_unavailable' : 'email_verification_unavailable' });
-            } else if (allowed && registration.status === 'PAID') {
+              if (ownAddress && sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
+              if (ownAddress && !sent) return reply.code(503).send({ error: registration.parentEmailVerifiedAt ? 'registration_follow_up_unavailable' : 'email_verification_unavailable' });
+            } else {
               await sendDuplicateGuidance(deps, registration);
             }
           }

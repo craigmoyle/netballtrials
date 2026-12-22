@@ -1,16 +1,22 @@
 import { createHash } from 'node:crypto';
-import { Prisma, type PrismaClient, type Registration } from '@prisma/client';
+import type { Prisma, PrismaClient, Registration } from '@prisma/client';
 import type { AppDeps } from '../app';
 import { normalizeEmail } from '../auth/service';
 import { generateToken, hashToken } from '../auth/tokens';
 import { sendRecoveredCheckoutContinuation } from '../registrations/checkout';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
-import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, PARENT_SESSION_TTL_HOURS, ParentAccessError, parentEmailRateKey, sendParentToken } from './shared';
+import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, PARENT_SESSION_TTL_HOURS, ParentAccessError, lockParentEmails, parentEmailRateKey, sendParentToken } from './shared';
 
 const PARENT_LINK_LIMIT = 5;
 const PARENT_LINK_WINDOW_MS = 15 * 60_000;
 // Unauthenticated registration can name any address, so cap verification mail per recipient.
 const REGISTRATION_VERIFY_EMAIL_LIMIT = 10;
+
+/** Count one verification email against an address. False once it is over the hourly limit. */
+export function reserveVerificationSend(prisma: PrismaClient, email: string, now: Date): Promise<boolean> {
+  const key = createHash('sha256').update(`registration-verify-email\0${normalizeEmail(email)}`).digest('hex');
+  return consumeRateLimit(prisma, key, now, REGISTRATION_VERIFY_EMAIL_LIMIT, 60 * 60_000);
+}
 
 export async function expireParentAccessSession(prisma: PrismaClient, token: string): Promise<void> {
   await prisma.parentAccessSession.deleteMany({ where: { tokenHash: hashToken(token) } });
@@ -20,26 +26,27 @@ export async function sendRegistrationEmailVerification(
   deps: AppDeps,
   registration: Pick<Registration, 'id' | 'eventId' | 'parentEmail'>,
   now = new Date(),
-): Promise<boolean> {
-  const recipientKey = createHash('sha256').update(`registration-verify-email\0${normalizeEmail(registration.parentEmail)}`).digest('hex');
-  if (!(await consumeRateLimit(deps.prisma, recipientKey, now, REGISTRATION_VERIFY_EMAIL_LIMIT, 60 * 60_000))) return false;
-  try {
-    await sendParentToken(deps, registration.parentEmail, 'REGISTRATION_VERIFY', now, registration.id);
-    return true;
-  } catch {
-    // One open item at a time; a failure after a resolved one gets a fresh item.
-    await deps.prisma.reviewItem.findFirst({ where: { registrationId: registration.id, reason: 'email_verification_failed', resolvedAt: null }, select: { id: true } })
-      .then((open) => open ? undefined : deps.prisma.reviewItem.create({
-        data: {
-          eventId: registration.eventId,
-          registrationId: registration.id,
-          reason: 'email_verification_failed',
-          note: 'The email-verification link could not be delivered.',
-          dedupeKey: `registration:${registration.id}:email_verification_failed:${now.getTime()}`,
-        },
-      })).catch(() => undefined);
-    return false;
+): Promise<boolean | 'rate_limited'> {
+  const allowed = await reserveVerificationSend(deps.prisma, registration.parentEmail, now);
+  if (allowed) {
+    try {
+      await sendParentToken(deps, registration.parentEmail, 'REGISTRATION_VERIFY', now, registration.id);
+      return true;
+    } catch {
+      // A provider failure and a throttled send both need Admin follow-up.
+    }
   }
+  await deps.prisma.reviewItem.createMany({
+    skipDuplicates: true,
+    data: [{
+      eventId: registration.eventId,
+      registrationId: registration.id,
+      reason: 'email_verification_failed',
+      note: allowed ? 'The email-verification link could not be delivered.' : 'Verification email limit reached. Ask the family to use Manage registrations.',
+      dedupeKey: `registration:${registration.id}:email_verification_failed:${now.getTime()}`,
+    }],
+  }).catch(() => undefined);
+  return allowed ? false : 'rate_limited';
 }
 
 export async function requestParentAccessLink(
@@ -90,9 +97,7 @@ async function consumeRegistrationEmailCorrection(
   const cutoff = new Date(now.getTime() - INCOMPLETE_REGISTRATION_RETENTION_DAYS * 24 * 60 * 60_000);
   try {
     return await prisma.$transaction(async (tx) => {
-      for (const address of [currentEmail, newEmail].sort()) {
-        await tx.$queryRaw(Prisma.sql`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(0, hashtext(${address}))) AS _lock`);
-      }
+      await lockParentEmails(tx, currentEmail, newEmail);
       const registration = await tx.registration.findFirst({
         where: {
           id: token.registrationId!,

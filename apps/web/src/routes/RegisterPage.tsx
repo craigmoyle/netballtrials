@@ -110,7 +110,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   const [associations, setAssociations] = useState<PublicAssociationDTO[] | null>(null);
   const [eventError, setEventError] = useState(false);
   const [associationError, setAssociationError] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<React.ReactNode>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submittedNextStep, setSubmittedNextStep] = useState<'verify-email' | 'checkout'>('verify-email');
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
@@ -278,6 +278,10 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
         setSubmitError('We couldn’t prepare or send the next-step email. Try again. This won’t create a second registration or charge a payment. If it still fails, contact the club.');
       } else if (!adminAssisted && status === 404) {
         setSubmitError('Registration is closed. You can still view the trial details and selection policy, but we can’t accept a new application.');
+      } else if (status === 429 && message === 'verification_rate_limited') {
+        setSubmitError(adminAssisted
+          ? 'The verification email limit has been reached. Ask the family to request a link from Manage registrations or try again in an hour.'
+          : <>We couldn’t send another verification email. Request a link from <Link to="/manage-registration">Manage registrations</Link> or try again in an hour.</>);
       } else if (status === 429) {
         setSubmitError('Too many attempts. Wait a little while, then try again. Your details are still here.');
       } else if (status === 400) {
@@ -316,7 +320,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           : <>
             <p>Check the parent or guardian email for a secure confirmation link. Registration isn’t complete until the email is verified and payment is confirmed.</p>
             <p>If you entered the wrong email or the player may already be registered, <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>contact the club</a>. The club must approve a correction to an unconfirmed email, and the new address must then be verified.</p>
-            <p><Link to="/manage-registration">Manage registrations</Link></p>
+            <p>No email? Request a link from <Link to="/manage-registration">Manage registrations</Link>.</p>
           </>}
       </section>
     );

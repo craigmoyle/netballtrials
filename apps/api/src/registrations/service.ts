@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient, type Registration } from '@prisma/client';
 import { melbourneDateKey } from '@netball-trials/types';
 import { ageAtDecember31, isAgeInRange, normalizePlayerName } from './eligibility';
+import { lockParentEmails } from '../parents/shared';
 import { DEFAULT_POLICY_URL } from '../policy';
 import { isUniqueViolation } from '../errors';
 import { registrationInputSchema, type RegistrationInput } from './schemas';
@@ -61,6 +62,7 @@ async function createPendingRegistrationWithPolicy(
 
   try {
     return await prisma.$transaction(async (tx) => {
+      await lockParentEmails(tx, values.parentEmail);
       await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`);
       const event = await tx.event.findUnique({ where: { id: eventId } });
       const allowed = adminAssisted
@@ -68,11 +70,11 @@ async function createPendingRegistrationWithPolicy(
         : event?.status === 'OPEN' && !event.registrationClosedAt && event.registrationClosesAt.getTime() > now.getTime();
       if (!event || !allowed) throw new RegistrationConflictError('closed');
       if (values.dateOfBirth > melbourneDateKey(now)) throw new RegistrationValidationError(['dateOfBirth']);
-      const policySnapshot = await tx.eventPolicySnapshot.findFirst({ where: { eventId }, orderBy: { version: 'desc' } }) ??
-        await (async () => {
-          // The PDF can be large; load it only when the first snapshot is created.
-          const policyDocument = await tx.eventPolicyDocument.findUnique({ where: { eventId } });
-          return tx.eventPolicySnapshot.create({ data: {
+      const select = { id: true, version: true, competitionYear: true, minAge: true, maxAge: true } as const;
+      let policySnapshot = await tx.eventPolicySnapshot.findFirst({ where: { eventId }, orderBy: { version: 'desc' }, select });
+      if (!policySnapshot) {
+        const policyDocument = await tx.eventPolicyDocument.findUnique({ where: { eventId } });
+        policySnapshot = await tx.eventPolicySnapshot.create({ select, data: {
           eventId,
           version: 1,
           policyReference: policySnapshotUrl(policySnapshotBaseUrl, eventId, 1),
@@ -85,8 +87,8 @@ async function createPendingRegistrationWithPolicy(
           policyDocumentHash: policyDocument
             ? createHash('sha256').update(Buffer.from(policyDocument.bytes)).digest('hex')
             : null,
-          } });
-        })();
+        } });
+      }
       const age = ageAtDecember31(dateOfBirth, policySnapshot.competitionYear);
       if (!isAgeInRange(age, policySnapshot.minAge, policySnapshot.maxAge)) {
         throw new RegistrationIneligibleError(policySnapshot.competitionYear, policySnapshot.minAge, policySnapshot.maxAge);

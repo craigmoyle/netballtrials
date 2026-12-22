@@ -22,10 +22,7 @@ export const registrationInputSchema = z
     playerLastName: z.string().trim().min(1).max(80),
     dateOfBirth: z.string().refine(isCalendarDate, 'must be a real YYYY-MM-DD date'),
     parentName: z.string().trim().min(1).max(120),
-    parentEmail: z
-      .email()
-      .max(320)
-      .transform((value) => value.trim().toLowerCase()),
+    parentEmail: z.string().trim().toLowerCase().pipe(z.email().max(320)),
     parentMobile: z
       .string()
       .trim()

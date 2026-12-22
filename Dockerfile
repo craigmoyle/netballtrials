@@ -24,4 +24,5 @@ ENV NODE_ENV=production
 WORKDIR /app
 EXPOSE 3000
 USER node
-CMD ["npm", "run", "start", "--workspace=@netball-trials/api"]
+# Not `npm run start`: npm does not pass SIGTERM on, so in-flight work would never drain.
+CMD ["sh", "-c", "cd apps/api && exec node --import tsx src/index.ts"]
