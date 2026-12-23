@@ -284,6 +284,7 @@ async function createSiteDeliveryRows(
         body: renderEmailTemplate(campaign.body, fields),
       };
     });
+    const existingDelivery = await tx.emailLog.findFirst({ where: { batchId: campaign.batchId }, select: { id: true } });
     const rows = await prepareDeliveryRows(tx, messages.map((message) => ({
       eventId: campaign.anchorEventId,
       siteCommunicationId: campaign.id,
@@ -295,6 +296,15 @@ async function createSiteDeliveryRows(
       body: message.body,
       kind: 'association',
     })));
+    // Event locks serialise preparation; reused batches must not create another send audit.
+    if (!campaign.scheduledAt && !existingDelivery) {
+      await tx.auditEvent.create({ data: {
+        eventId: campaign.anchorEventId, actorType: 'ADMIN', actorUserId: campaign.senderUserId,
+        action: 'COMMUNICATION_SENT', entityType: 'SiteAssociationCommunication', entityId: campaign.id,
+        reason: 'Manual association campaign prepared after recipient review',
+        metadata: { campaignId: campaign.id, recipientCount: rows.length },
+      } });
+    }
     return { anchorEventId: campaign.anchorEventId, rows };
   }, { timeout: 60_000 });
 }

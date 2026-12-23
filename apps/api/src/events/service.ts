@@ -357,9 +357,9 @@ export async function cloneAnnualEvent(
 
 export type DeleteEventResult = 'deleted' | 'not_found' | 'has_registrations' | 'has_communications';
 
-export async function deleteEvent(prisma: PrismaClient, id: string): Promise<DeleteEventResult> {
+export async function deleteEvent(prisma: PrismaClient, id: string, actorUserId: string): Promise<DeleteEventResult> {
   return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`SELECT "id" FROM "Event" WHERE "id" = ${id} FOR UPDATE`);
+    const locked = await tx.$queryRaw<Array<{ name: string }>>(Prisma.sql`SELECT "name" FROM "Event" WHERE "id" = ${id} FOR UPDATE`);
     if (locked.length !== 1) return 'not_found';
     if (await tx.registration.count({ where: { eventId: id } }) > 0) return 'has_registrations';
     const [scheduled, deliveries, referencedByCampaign] = await Promise.all([
@@ -373,6 +373,11 @@ export async function deleteEvent(prisma: PrismaClient, id: string): Promise<Del
     ]);
     if (scheduled > 0 || deliveries > 0 || referencedByCampaign.length > 0) return 'has_communications';
     await tx.event.delete({ where: { id } });
+    // No eventId: the event is gone, so the entry carries its identity itself.
+    await tx.auditEvent.create({ data: {
+      actorType: 'ADMIN', actorUserId, action: 'EVENT_DELETED', entityType: 'Event', entityId: id,
+      reason: `Deleted event "${locked[0].name}"`, metadata: { eventId: id, eventName: locked[0].name },
+    } });
     return 'deleted';
   });
 }

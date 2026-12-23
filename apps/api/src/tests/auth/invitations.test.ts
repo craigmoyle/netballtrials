@@ -75,7 +75,7 @@ describe('admin invitations', () => {
   });
 
   it('rate limits login-link requests without revealing whether an email exists', async () => {
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 30; index += 1) {
       const response = await app.inject({
         method: 'POST',
         url: '/api/auth/request-link',

@@ -1,5 +1,7 @@
 import type { AdminRegistrationCorrectionDTO, AnnualCloneInput, AuthUser, BibColorDTO, CheckInResult, CheckInSummary, CommunicationRecipientDTO, EmailLogDTO, EmailTemplateDTO, EventCourtColorDTO, EventDTO, EventInput, GamePlayerDTO, IncompleteRegistrationDTO, LookupResult, ManualRoundInputDTO, ManualSuffixInputDTO, MemberAssociationDTO, ParentCheckoutDTO, ParentRegistrationDTO, ParentRegistrationUpdateDTO, PublicAssociationDTO, PlayerHistoryResultDTO, PlanRevisionSummaryDTO, PlannerGapDTO, PublicEventDTO, RegistrationStatus, ReviewItemDTO, RosterDTO, RosterRegistrationDTO, RoundPlanDTO, PlannerPreviewDTO, PublicTrialDTO, RegistrationChangeDTO, ScheduledMessageDTO, TicketDTO, IntegrationStatusDTO, SiteAssociationCampaignDTO, SiteAssociationCommunicationPreviewDTO, RegistrationOverviewEventDTO, AutomaticEmailSettingsDTO, TestEmailOutboxDTO, AdminStaffListDTO, PlanningChangeDTO, SelectorPositionOrder, AuditEventDTO } from '@netball-trials/types';
 
+export type PlannerExportType = 'selector_sheets_print' | 'round_handouts_print' | 'player_reference_print';
+
 export class ApiError extends Error {
   readonly status: number;
   readonly fields?: string[];
@@ -290,6 +292,7 @@ export function apiClient(baseUrl: string) {
       }),
     saveManualSuffix: (eventId: string, input: ManualSuffixInputDTO) =>
       manualPlanAction(baseUrl, `/api/admin/events/${eventId}/plan/suffix/manual`, input),
+    recordExport: (eventId: string, exportType: PlannerExportType) => request<unknown>(baseUrl, `/api/admin/events/${eventId}/exports/audit`, { method: 'POST', body: JSON.stringify({ exportType }) }),
     getSheetsHtml: (eventId: string) => requestHtml(baseUrl, `/api/admin/events/${eventId}/sheets`),
     getBlankSheetHtml: (eventId: string) => requestHtml(baseUrl, `/api/admin/events/${eventId}/sheets/blank`),
     listAuditLog: (eventId = '') => request<{ events: Array<{ id: string; name: string }>; records: AuditEventDTO[] }>(baseUrl, `/api/admin/audit-log${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ''}`),

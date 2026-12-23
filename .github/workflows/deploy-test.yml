@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Validate the bundle or deploy it
+        description: Check approved main or deploy it
         required: true
         type: choice
         options: [check, deploy]
@@ -44,8 +44,9 @@ jobs:
           for name in TRIALS_DOMAIN VPS_HOST VPS_SSH_USER VPS_HOST_KEY VPS_SSH_PRIVATE_KEY TRIALS_DB_PASSWORD TRIALS_RUNTIME_DB_PASSWORD INFISICAL_UNIVERSAL_AUTH_CLIENT_ID INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET INFISICAL_PROJECT_ID; do
             [[ -n "${!name}" ]] || { echo "Missing test environment value: $name" >&2; exit 1; }
           done
-      - name: Build deployment bundle
+      - name: Build deployment request
         env:
+          DEPLOY_MODE: ${{ inputs.mode }}
           TRIALS_DOMAIN: ${{ vars.TRIALS_DOMAIN }}
           TRIALS_DB_PASSWORD: ${{ secrets.TRIALS_DB_PASSWORD }}
           TRIALS_RUNTIME_DB_PASSWORD: ${{ secrets.TRIALS_RUNTIME_DB_PASSWORD }}
@@ -59,12 +60,9 @@ jobs:
           INFISICAL_SECRET_PATH: ${{ vars.INFISICAL_SECRET_PATH }}
         run: |
           set -euo pipefail
-          bundle=$(mktemp -d)
-          mkdir "$bundle/source"
-          git archive HEAD | tar -x -C "$bundle/source"
-          printf '%s\n' '${{ inputs.mode }}' > "$bundle/deploy-mode"
-          git rev-parse HEAD > "$bundle/commit"
           umask 077
+          request=$(mktemp -d)
+          [[ "$DEPLOY_MODE" == check || "$DEPLOY_MODE" == deploy ]] || exit 1
           {
             printf 'TRIALS_DOMAIN=%s\n' "$TRIALS_DOMAIN"
             printf 'TRIALS_DB_PASSWORD=%s\n' "$TRIALS_DB_PASSWORD"
@@ -77,10 +75,22 @@ jobs:
             printf 'INFISICAL_PROJECT_ID=%s\n' "$INFISICAL_PROJECT_ID"
             printf 'INFISICAL_ENVIRONMENT=%s\n' "$INFISICAL_ENVIRONMENT"
             printf 'INFISICAL_SECRET_PATH=%s\n' "$INFISICAL_SECRET_PATH"
-          } > "$bundle/trials.env"
-          bash -n "$bundle/source/deploy/vps/deploy.sh" "$bundle/source/deploy/vps/github-deploy-receiver.sh"
-          docker compose --env-file "$bundle/trials.env" -f "$bundle/source/deploy/vps/compose.yaml" --profile jobs config -q
-          tar -cz -C "$bundle" . > "$RUNNER_TEMP/trials-test-deployment.tar.gz"
+          } > "$request/trials.env"
+          # Keep the request line-oriented and free of dotenv interpolation or extra records.
+          while IFS= read -r line; do
+            value=${line#*=}
+            [[ ${#line} -le 4096 && "$value" != *[!a-zA-Z0-9_./:@%+=,-]* ]] || { echo 'Invalid deployment environment value.' >&2; exit 1; }
+          done < "$request/trials.env"
+          [[ $(wc -l < "$request/trials.env") -eq 11 ]] || exit 1
+          bash -n deploy/vps/deploy.sh deploy/vps/github-deploy-receiver.sh
+          docker compose --env-file "$request/trials.env" -f deploy/vps/compose.yaml --profile jobs config -q
+          {
+            printf 'netball-trials-v1\n%s\n' "$DEPLOY_MODE"
+            git rev-parse HEAD
+            cat "$request/trials.env"
+            printf 'end\n'
+          } > "$RUNNER_TEMP/trials-test-deployment.request"
+          rm -rf "$request"
       - name: Send deployment to VPS
         env:
           VPS_HOST: ${{ vars.VPS_HOST }}
@@ -96,5 +106,5 @@ jobs:
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" \
             -o ConnectTimeout=10 -i "$RUNNER_TEMP/ssh/deploy-key" \
-            "$VPS_SSH_USER@$VPS_HOST" < "$RUNNER_TEMP/trials-test-deployment.tar.gz"
-          rm -rf "$RUNNER_TEMP/ssh" "$RUNNER_TEMP/trials-test-deployment.tar.gz"
+            "$VPS_SSH_USER@$VPS_HOST" < "$RUNNER_TEMP/trials-test-deployment.request"
+          rm -rf "$RUNNER_TEMP/ssh" "$RUNNER_TEMP/trials-test-deployment.request"

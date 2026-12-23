@@ -53,6 +53,20 @@ describe('Trials VPS operations', () => {
     expect(receiver).toContain('netballtrials-pre-');
     expect(receiver).toContain('NETBALL_TRIALS_ENV_FILE');
     expect(receiver).toContain('chmod -R u=rwX,go=rX "$work/source"');
+    expect(receiver).toContain('https://github.com/craigmoyle/netballtrials.git refs/heads/main');
+    expect(deployWorkflow).toContain("printf 'netball-trials-v1\\n%s\\n'");
+    expect(deployWorkflow).not.toContain('git archive');
+    expect(deployWorkflow).not.toContain('tar -cz');
+  });
+
+  it('documents only a root-owned installed forced command with a no-argument sudo grant', () => {
+    const readme = readFileSync(new URL('../../../../../deploy/vps/README.md', import.meta.url), 'utf8');
+    const entry = '/usr/local/libexec/netball-trials/github-deploy-receiver.sh';
+    expect(readme).toContain(`restrict,command="/usr/bin/sudo -n -- ${entry}" ssh-ed25519`);
+    expect(readme).toContain(`netball-trials-deploy ALL=(root) NOPASSWD: NOSETENV: ${entry} ""`);
+    expect(readme).toContain('sudo install -o root -g root -m 0755');
+    expect(deployWorkflow).toContain('DEPLOY_MODE: ${{ inputs.mode }}');
+    expect(deployWorkflow).not.toContain("'${{ inputs.mode }}'");
   });
 
   it('serializes migration and timer jobs with one lock', () => {

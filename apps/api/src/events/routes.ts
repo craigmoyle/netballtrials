@@ -211,7 +211,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.delete('/api/admin/events/:id', { preHandler: requireAdmin(deps) }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const result = await deleteEvent(deps.prisma, id);
+    const result = await deleteEvent(deps.prisma, id, req.adminUserId!);
     if (result === 'not_found') return reply.code(404).send({ error: 'not_found' });
     if (result === 'has_registrations') return reply.code(409).send({ error: 'event_has_registrations' });
     if (result === 'has_communications') return reply.code(409).send({ error: 'event_has_communications' });

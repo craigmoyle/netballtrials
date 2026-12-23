@@ -5,6 +5,7 @@ import type { AppDeps } from '../app';
 import { AdminLimitReachedError, consumeLoginToken, inviteAdmin, MAX_TEST_ADMINS, normalizeEmail, removeAdmin, requestLoginLink } from './service';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { hashToken, LOGIN_TOKEN_TTL_MINUTES, SESSION_TTL_DAYS } from './tokens';
+import { logSecurityEvent } from '../security/log';
 import { requireAdmin } from './guard';
 
 export const SESSION_COOKIE = 'nt_session';
@@ -19,7 +20,8 @@ const verifySchema = z.object({
 });
 const inviteSchema = z.object({ email: z.email().trim().max(320) });
 const staffIdParamsSchema = z.object({ staffId: z.string().min(1).max(64) });
-const LOGIN_LINK_LIMIT = 5;
+// Per network, not per person: club Wi-Fi and mobile carriers put many families behind one address.
+const LOGIN_LINK_LIMIT = 30;
 const LOGIN_LINK_WINDOW_MS = 15 * 60_000;
 const LOGIN_LINK_EMAIL_LIMIT = 3;
 // Match the link lifetime: whenever an address is throttled, a link that caused it is still valid.
@@ -35,7 +37,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps): void {
 
     const normalizedEmail = normalizeEmail(parsed.data.email);
     const key = createHash('sha256')
-      .update(`login-link\\0${rateLimitClientKey(req.ip)}\\0${normalizedEmail}`)
+      .update(`login-link-ip\0${rateLimitClientKey(req.ip)}`)
       .digest('hex');
     const now = new Date();
     if (!(await consumeRateLimit(deps.prisma, key, now, LOGIN_LINK_LIMIT, LOGIN_LINK_WINDOW_MS))) {
@@ -73,7 +75,13 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps): void {
 
   app.post('/api/auth/verify', async (req, reply) => {
     const parsed = verifySchema.safeParse(req.body ?? {});
+    const logInvalidToken = () => logSecurityEvent(
+      { prisma: deps.prisma, log: req.log },
+      { reason: 'invalid_login_token', clientKey: req.ip, eventId: null, reqId: req.id },
+      new Date(),
+    );
     if (!parsed.success) {
+      await logInvalidToken();
       return reply.code(400).send({ error: 'link_invalid' });
     }
 
@@ -84,6 +92,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: AppDeps): void {
     );
 
     if (!result) {
+      await logInvalidToken();
       return reply.code(400).send({ error: 'link_invalid' });
     }
     reply.setCookie(SESSION_COOKIE, result.sessionToken, {

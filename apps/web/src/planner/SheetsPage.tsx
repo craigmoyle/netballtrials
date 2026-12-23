@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, type ApiClient as Client } from '../api/client';
+import { useAuditedPrint } from './useAuditedPrint';
 
 export function SheetsPage({ client, eventId }: { client: Client; eventId: string }) {
+  const { print, printing, exportError } = useAuditedPrint(client, eventId, 'selector_sheets_print');
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -67,7 +69,8 @@ export function SheetsPage({ client, eventId }: { client: Client; eventId: strin
         <h1>Selector sheets</h1>
         <Link to={`/admin/events/${eventId}/plan`}>Back to round plan</Link>{' '}
         <Link to={`/admin/events/${eventId}/sheets/blank`}>Open blank sheet</Link>{' '}
-        <button type="button" onClick={() => window.print()}>Print selector sheets</button>
+        <button type="button" disabled={printing} onClick={print}>{printing ? 'Preparing print…' : 'Print selector sheets'}</button>
+        {exportError ? <p role="alert">{exportError}</p> : null}
         <nav className="sheet-page-controls" aria-label="Selector sheet pages"><button type="button" className="button-secondary" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous sheet</button><span>Sheet {page} of {pageCount}</span><button type="button" className="button-secondary" disabled={page === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next sheet</button></nav>
       </header>
       <div ref={previewRef} className="sheet-preview sheet-preview--paged" role="region" aria-label="Selector sheet preview" tabIndex={0} dangerouslySetInnerHTML={{ __html: html }} />

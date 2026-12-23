@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RoundSheetsPage } from './RoundSheetsPage';
 
@@ -27,7 +27,8 @@ describe('RoundSheetsPage', () => {
   it('prints one sheet per round and lets the Admin compare portrait and landscape layouts', async () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
-    renderPage({ getEvent: vi.fn().mockResolvedValue(event), getPublishedPlan: vi.fn().mockResolvedValue(plan) });
+    const recordExport = vi.fn().mockResolvedValue(undefined);
+    renderPage({ getEvent: vi.fn().mockResolvedValue(event), getPublishedPlan: vi.fn().mockResolvedValue(plan), recordExport });
 
     const firstRound = await screen.findByRole('article', { name: '15/U Trials — Round 1' });
     expect(screen.getAllByRole('article')).toHaveLength(2);
@@ -46,7 +47,8 @@ describe('RoundSheetsPage', () => {
     expect(screen.getByRole('radio', { name: 'Portrait' })).toBeChecked();
     expect(screen.getByRole('region', { name: 'Round handout preview' })).toHaveAttribute('data-orientation', 'portrait');
     fireEvent.click(screen.getByRole('button', { name: 'Print round handouts' }));
-    expect(print).toHaveBeenCalledOnce();
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(recordExport).toHaveBeenCalledWith('event-1', 'round_handouts_print');
   });
 
   it('prompts the Admin to publish a plan before printing', async () => {

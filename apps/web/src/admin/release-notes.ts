@@ -7,6 +7,16 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'Stronger sign-in protection and a fuller audit log',
+    changes: [
+      'Deleting an empty event now keeps its audit history and records who deleted it.',
+      'Sign-in link requests are now also limited per network, so changing the email address no longer gets around the limit.',
+      'Selector sheets, round handouts and Player Reference print/PDF actions now record who exported them. Printing waits for the audit record; if it fails, you’ll see a message and can try again.',
+      'Immediate Club communications sends now record the Admin, campaign and recipient count without copying message content or email addresses into the audit log.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'You’re told if data retention fails',
     changes: [
       'If the daily job that removes or anonymises old registrations fails or skips an event, the club mailbox now gets an email. Pass it to whoever runs the server.',

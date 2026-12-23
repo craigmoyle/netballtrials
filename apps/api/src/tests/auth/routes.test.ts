@@ -122,6 +122,16 @@ describe('auth routes', () => {
     expect(res.statusCode).toBe(400);
     expect(res.json().error).toBe('link_invalid');
   });
+  it('marks /api/auth/me responses no-store, both refused and authenticated', async () => {
+    const refused = await app.inject({ method: 'GET', url: '/api/auth/me' });
+    const cookie = await signInAsNewAdmin(app, 'cache@example.com');
+    const allowed = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { nt_session: cookie } });
+    expect([refused.statusCode, allowed.statusCode]).toEqual([401, 200]);
+    for (const response of [refused, allowed]) {
+      expect(response.headers['cache-control']).toBe('no-store, max-age=0');
+      expect(response.headers.pragma).toBe('no-cache');
+    }
+  });
   it('invalidates the server session on logout', async () => {
     await app.inject({ method: 'POST', url: '/api/auth/request-link', payload: { email: 'craig@example.com' } });
     const token = new URLSearchParams(new URL(outbox.sent[0].text.match(/https?:\/\/\S+/)![0]).hash.slice(1)).get('token')!;

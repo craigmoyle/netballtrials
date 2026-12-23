@@ -6,6 +6,8 @@ import { consumeRateLimit, reserveRateLimit, resetRateLimit } from '../security/
 import { localDateTimeToUtc } from '../time/melbourne';
 import { hashPin, isPinInput, verifyPin } from './pin';
 import { ageAtDecember31, isAgeInRange } from '../registrations/eligibility';
+import { logSecurityEvent } from '../security/log';
+import type { FastifyBaseLogger } from 'fastify';
 
 const PIN_WINDOW_MS = 10 * 60_000;
 const PIN_CLIENT_LIMIT = 10;
@@ -155,8 +157,8 @@ async function findActiveSession(
 }
 
 export async function openCheckInSession(
-  deps: { prisma: PrismaClient },
-  input: { eventId: string; pin: string; clientKey: string },
+  deps: { prisma: PrismaClient; log?: Pick<FastifyBaseLogger, 'warn'> },
+  input: { eventId: string; pin: string; clientKey: string; reqId?: string },
   now: Date,
 ): Promise<{ token: string; expiresAt: Date; eventName: string }> {
   const event = await deps.prisma.event.findUnique({ where: { id: input.eventId } });
@@ -165,12 +167,18 @@ export async function openCheckInSession(
   }
   if (event.checkInClosedAt) throw new CheckInClosedError();
 
+  const context = { clientKey: input.clientKey, eventId: event.id, reqId: input.reqId ?? null };
   const key = createHash('sha256').update(`checkin:${input.eventId}:${input.clientKey}`).digest('hex');
   if (!(await consumeRateLimit(deps.prisma, key, now, PIN_CLIENT_LIMIT, PIN_WINDOW_MS))) {
+    await logSecurityEvent(deps, { ...context, reason: 'pin_client_lockout' }, now,
+      { key, limit: PIN_CLIENT_LIMIT + 1, windowMs: PIN_WINDOW_MS });
     throw new PinLockedError();
   }
   // Reject malformed input before it reaches scrypt.
-  if (!isPinInput(input.pin)) throw new PinInvalidError();
+  if (!isPinInput(input.pin)) {
+    await logSecurityEvent(deps, { ...context, reason: 'wrong_pin' }, now);
+    throw new PinInvalidError();
+  }
 
   // Event-wide cap on wrong PINs so rotating client addresses cannot brute-force the PIN.
   // Reserve before scrypt so concurrent guesses cannot bypass the cap; denied attempts
@@ -178,11 +186,16 @@ export async function openCheckInSession(
   const failureKey = `checkin-fail:${input.eventId}:${event.checkInPinVersion}`;
   const windowStartedAt = await reserveRateLimit(deps.prisma, failureKey, now, PIN_EVENT_FAILURE_LIMIT, PIN_WINDOW_MS);
   const probeKey = `checkin-probe:${input.eventId}:${event.checkInPinVersion}`;
+  const logEventLockout = () => logSecurityEvent(deps, { ...context, reason: 'pin_event_lockout' }, now,
+    { key: failureKey, limit: PIN_EVENT_FAILURE_LIMIT, windowMs: PIN_WINDOW_MS });
   if (!windowStartedAt && !await reserveRateLimit(deps.prisma, probeKey, now, 1, PIN_LOCK_PROBE_WINDOW_MS)) {
+    await logEventLockout();
     throw new PinLockedError();
   }
   const valid = await verifyPin(input.pin, event.checkInPinHash);
   if (!valid) {
+    await logSecurityEvent(deps, { ...context, reason: 'wrong_pin' }, now);
+    await logEventLockout();
     throw windowStartedAt ? new PinInvalidError() : new PinLockedError();
   }
   if (windowStartedAt) {
@@ -192,9 +205,15 @@ export async function openCheckInSession(
       data: { hits: { decrement: 1 } },
     });
   } else {
-    await Promise.all([resetRateLimit(deps.prisma, failureKey), resetRateLimit(deps.prisma, probeKey)]);
+    await Promise.all([
+      resetRateLimit(deps.prisma, failureKey), resetRateLimit(deps.prisma, probeKey),
+      resetRateLimit(deps.prisma, `${failureKey}:lock-log`).catch(() => undefined),
+    ]);
   }
-  await resetRateLimit(deps.prisma, key);
+  await Promise.all([
+    resetRateLimit(deps.prisma, key),
+    resetRateLimit(deps.prisma, `${key}:lock-log`).catch(() => undefined),
+  ]);
 
   const token = generateToken();
   const expiresAt = volunteerSessionExpiry(event.eventDate);

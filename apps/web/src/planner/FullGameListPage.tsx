@@ -973,7 +973,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                 </aside>
               ) : null}
 
-              {viewMode === 'statistics' && availablePlan ? <PlayerStatisticsReport plan={availablePlan} reportPlayers={reportPlayers} assignmentsByPlayer={assignmentsByPlayer} opponentStats={opponentStats} playerDetails={playerDetails} /> : viewMode === 'reference' && availablePlan ? <PlayerReferenceReport plan={availablePlan} reportPlayers={reportPlayers} assignmentsByPlayer={assignmentsByPlayer} event={event} courtColors={courtColors} /> : roundsToRender.map(renderTeamRound)}
+              {viewMode === 'statistics' && availablePlan ? <PlayerStatisticsReport plan={availablePlan} reportPlayers={reportPlayers} assignmentsByPlayer={assignmentsByPlayer} opponentStats={opponentStats} playerDetails={playerDetails} /> : viewMode === 'reference' && availablePlan ? <PlayerReferenceReport client={client} plan={availablePlan} reportPlayers={reportPlayers} assignmentsByPlayer={assignmentsByPlayer} event={event} courtColors={courtColors} /> : roundsToRender.map(renderTeamRound)}
 
               {viewMode === 'team' ? <section className="game-resting-list" aria-labelledby="resting-players-heading">
                 <h2 id="resting-players-heading">Not playing / resting players</h2>

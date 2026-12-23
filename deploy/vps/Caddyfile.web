@@ -1,5 +1,7 @@
 # Trials web: static files, headers and API proxy on the internal network. The edge terminates TLS.
 {
+	admin off
+	persist_config off
 	auto_https off
 	servers {
 		trusted_proxies static 172.30.50.2
@@ -15,7 +17,7 @@ http://:8080 {
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		Cache-Control "no-cache"
+		?Cache-Control "no-cache"
 		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
 		-Server
 	}

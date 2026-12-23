@@ -86,9 +86,17 @@ describe('event admin routes', () => {
     await prisma.eventCourtColor.create({ data: { eventId, court: 1, teamAColorId: white.id, teamBColorId: black.id } });
     await prisma.eventPolicyDocument.create({ data: { eventId, fileName: 'policy.pdf', bytes: Buffer.from('%PDF-1.4') } });
 
+    const history = await prisma.auditEvent.findMany({ where: { eventId } });
+    expect(history.length).toBeGreaterThan(0);
+
     const removed = await app.inject({ method: 'DELETE', url: `/api/admin/events/${eventId}`, cookies: { nt_session: cookie } });
     expect(removed.statusCode).toBe(204);
     expect((await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}`, cookies: { nt_session: cookie } })).statusCode).toBe(404);
+    expect(await prisma.auditEvent.count({ where: { id: { in: history.map((entry) => entry.id) }, eventId: null } })).toBe(history.length);
+    expect(await prisma.auditEvent.findMany({ where: { action: 'EVENT_DELETED' } })).toEqual([expect.objectContaining({
+      eventId: null, entityId: eventId, actorType: 'ADMIN', actorEmailSnapshot: 'admin@example.com',
+      reason: 'Deleted event "17/U"', metadata: { eventId, eventName: '17/U' },
+    })]);
     expect(await prisma.eventCourtColor.count({ where: { eventId } })).toBe(0);
     expect(await prisma.eventPolicyDocument.findUnique({ where: { eventId } })).toBeNull();
   });

@@ -12,6 +12,7 @@ import { renderBlankGameSheet } from './blank-sheet';
 import { renderSelectorSheets } from './sheets';
 import type { PlanSlot } from './types';
 import { requestNow } from '../http-time';
+import { isPastRetentionCutoff } from '../retention/service';
 
 const POSITION_ORDER: Record<string, number> = {
   GS: 0,
@@ -287,8 +288,26 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
     },
   );
 
+  app.post('/api/admin/events/:id/exports/audit', { preHandler: requireAdmin(deps) }, async (req, reply) => {
+    const parsed = z.object({ exportType: z.enum(['selector_sheets_print', 'round_handouts_print', 'player_reference_print']) }).strict().safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'validation_failed' });
+    const { id } = req.params as { id: string };
+    const event = await deps.prisma.event.findUnique({ where: { id }, select: { eventDate: true } });
+    if (!event) return reply.code(404).send({ error: 'not_found' });
+    if (isPastRetentionCutoff(event.eventDate, requestNow(req))) return reply.code(410).send({ error: 'export_retention_expired' });
+    await deps.prisma.auditEvent.create({ data: {
+      eventId: id, actorType: 'ADMIN', actorUserId: req.adminUserId, action: 'DATA_EXPORTED',
+      entityType: 'EventExport', entityId: id, reason: 'Print/PDF export prepared',
+      metadata: { exportType: parsed.data.exportType },
+    } });
+    return reply.code(204).send();
+  });
+
   app.get('/api/admin/events/:id/sheets', { preHandler: requireAdmin(deps) }, async (req, reply) => {
     const { id } = req.params as { id: string };
+    const event = await deps.prisma.event.findUnique({ where: { id }, select: { eventDate: true } });
+    if (!event) return reply.code(404).send({ error: 'not_found' });
+    if (isPastRetentionCutoff(event.eventDate, requestNow(req))) return reply.code(410).send({ error: 'export_retention_expired' });
     const plan = await loadPlan(deps, id, undefined, true);
     if (!plan || plan.status !== 'PUBLISHED') {
       return reply.code(404).send({ error: 'not_found' });
@@ -328,6 +347,11 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
       courtColors,
       selectorPositionOrder: ['REVERSED', 'SAME'].includes(plan.selectorPositionOrder) ? plan.selectorPositionOrder as SelectorPositionOrder : 'MIRRORED',
     });
+    await deps.prisma.auditEvent.create({ data: {
+      eventId: id, actorType: 'ADMIN', actorUserId: req.adminUserId, action: 'DATA_EXPORTED',
+      entityType: 'EventExport', entityId: id, reason: 'Selector sheet HTML prepared',
+      metadata: { exportType: 'selector_sheets_html' },
+    } });
     return reply.type('text/html; charset=utf-8').send(html);
   });
 
