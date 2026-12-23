@@ -502,7 +502,7 @@ model RoundSlot {
 model AuditEvent {
   id                 String        @id @default(cuid())
   eventId            String?
-  event              Event?        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event              Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
   registrationId     String?
   registration       Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
   actorType          String        @default("SYSTEM")

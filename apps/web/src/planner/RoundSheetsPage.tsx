@@ -4,10 +4,12 @@ import type { EventDTO, RoundPlanDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { HelpTip } from '../admin/HelpTip';
 import { POSITIONS } from '@netball-trials/types';
+import { useAuditedPrint } from './useAuditedPrint';
 
 type Orientation = 'portrait' | 'landscape';
 
 export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: string }) {
+  const { print, printing, exportError } = useAuditedPrint(client, eventId, 'round_handouts_print');
   const [event, setEvent] = useState<EventDTO | null>(null);
   const [plan, setPlan] = useState<RoundPlanDTO | null>(null);
   const [orientation, setOrientation] = useState<Orientation>('landscape');
@@ -53,7 +55,8 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
                 </label>
               ))}
             </fieldset>
-            <button type="button" onClick={() => window.print()}>Print round handouts</button>
+            <button type="button" disabled={printing} onClick={print}>{printing ? 'Preparing print…' : 'Print round handouts'}</button>
+            {exportError ? <p role="alert">{exportError}</p> : null}
           </>
         ) : null}
         <nav aria-label="Round handout links">

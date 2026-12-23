@@ -123,6 +123,7 @@ function makeClient(overrides: Record<string, unknown> = {}) {
     getPlanRevisions: vi.fn().mockResolvedValue(revisions),
     getPlanRevision: vi.fn().mockResolvedValue(makePlan({ id: 'plan-0', revision: 1, sourcePlanId: null })),
     getCourtColors: vi.fn().mockResolvedValue(colors),
+    recordExport: vi.fn().mockResolvedValue(undefined),
     saveManualRound: vi.fn().mockResolvedValue({ ok: true, plan }),
     completePlanRound: vi.fn().mockResolvedValue({ ok: true, plan: makePlan({ id: 'completed-plan', revision: 3, sourcePlanId: plan.id, frozenThroughRound: 1 }) }),
     regeneratePlan: vi.fn().mockResolvedValue({ ok: true, plan: makePlan({ id: 'draft-3', status: 'DRAFT', revision: 3, sourcePlanId: plan.id }) }),
@@ -934,13 +935,16 @@ describe('FullGameListPage', () => {
   });
 
   it('shows each player Number and per-round court, position, color, or Not playing', async () => {
-    renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(reportPlan), getGameRoster: vi.fn().mockResolvedValue(reportRoster) }));
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const client = renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(reportPlan), getGameRoster: vi.fn().mockResolvedValue(reportRoster) }));
     await screen.findByText('Active revision 2');
     fireEvent.click(screen.getByRole('link', { name: 'Player Reference' }));
 
     const table = await screen.findByRole('table', { name: 'Player Reference' });
     expect(table.closest('.full-game-page')).toHaveClass('full-game-page--reference');
-    expect(screen.getByRole('button', { name: 'Print player reference / PDF' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Print player reference / PDF' }));
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(client.recordExport).toHaveBeenCalledWith('event-1', 'player_reference_print');
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
     expect(screen.getByText('Scroll horizontally to view all rounds.')).toBeInTheDocument();
     const cells = (name: string) => within(within(table).getByRole('row', { name: new RegExp(name) })).getAllByRole('cell').map((cell) => cell.textContent);

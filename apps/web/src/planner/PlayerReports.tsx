@@ -2,6 +2,8 @@ import { Fragment, useState } from 'react';
 import type { EventCourtColorDTO, EventDTO, RoundPlanDTO, RoundPlanPlayerDTO, RoundSlotDTO } from '@netball-trials/types';
 import { HelpTip } from '../admin/HelpTip';
 import type { measureOpponentVariety } from './opponent-variety';
+import type { ApiClient } from '../api/client';
+import { useAuditedPrint } from './useAuditedPrint';
 
 type DisplayPlayer = { playerName: string; bibNumber: number | null };
 type OpponentStats = ReturnType<typeof measureOpponentVariety>;
@@ -116,7 +118,8 @@ function colorFor(colors: EventCourtColorDTO[], court: number, team: 0 | 1) {
   return team === 0 ? pair?.teamAColor ?? null : pair?.teamBColor ?? null;
 }
 
-export function PlayerReferenceReport({ plan, reportPlayers, assignmentsByPlayer, event, courtColors }: CommonProps & {
+export function PlayerReferenceReport({ client, plan, reportPlayers, assignmentsByPlayer, event, courtColors }: CommonProps & {
+  client: ApiClient;
   event: EventDTO | null;
   courtColors: EventCourtColorDTO[];
 }) {
@@ -128,8 +131,10 @@ export function PlayerReferenceReport({ plan, reportPlayers, assignmentsByPlayer
   const pageCount = Math.max(1, Math.ceil(filteredPlayers.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visiblePlayers = filteredPlayers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const { print, printing, exportError } = useAuditedPrint(client, plan.eventId, 'player_reference_print');
   return <section className="player-report player-reference-report" aria-labelledby="player-reference-heading">
-    <div className="admin-page-title-row"><h2 id="player-reference-heading">Player Reference</h2><button type="button" className="no-print button-secondary" onClick={() => window.print()}>Print player reference / PDF</button></div>
+    <div className="admin-page-title-row"><h2 id="player-reference-heading">Player Reference</h2><button type="button" className="no-print button-secondary" disabled={printing} onClick={print}>{printing ? 'Preparing print…' : 'Print player reference / PDF'}</button></div>
+    {exportError ? <p className="no-print" role="alert">{exportError}</p> : null}
     <p className="player-reference-print-context no-screen">{event?.name} · {event?.division} {event?.section} · Revision {plan.revision}</p>
     <dl className="report-summary-strip no-print" aria-label="Player reference summary"><div><dt>Players shown</dt><dd>{filteredPlayers.length}</dd></div><div><dt>Rounds</dt><dd>{plan.rounds}</dd></div><div><dt>Frozen rounds</dt><dd>{plan.frozenThroughRound}</dd></div><div><dt>Revision</dt><dd>{plan.revision}</dd></div></dl>
     <div className="report-toolbar no-print"><label htmlFor="player-reference-search">Find player or Number<input id="player-reference-search" type="search" value={search} onChange={(eventChange) => { setSearch(eventChange.target.value); setPage(1); }} placeholder="Player name or Number" /></label><p className="report-result-count" role="status">Showing {visiblePlayers.length} of {filteredPlayers.length} players.</p></div>

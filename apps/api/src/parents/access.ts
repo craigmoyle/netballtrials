@@ -8,7 +8,8 @@ import { verificationCutoff } from '../registrations/unverified';
 import { consumeRateLimit, rateLimitClientKey, reserveRateLimit } from '../security/rate-limit';
 import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, PARENT_SESSION_TTL_HOURS, ParentAccessError, lockParentEmails, parentEmailRateKey, sendParentToken } from './shared';
 
-const PARENT_LINK_LIMIT = 5;
+// Per network, not per person: club Wi-Fi and mobile carriers put many families behind one address.
+const PARENT_LINK_LIMIT = 30;
 const PARENT_LINK_WINDOW_MS = 15 * 60_000;
 // Unauthenticated registration can name any address, so cap verification mail per recipient.
 const REGISTRATION_VERIFY_EMAIL_LIMIT = 10;
@@ -58,7 +59,7 @@ export async function requestParentAccessLink(
 ): Promise<void> {
   const email = normalizeEmail(rawEmail);
   const ipKey = createHash('sha256')
-    .update(`parent-login\0${rateLimitClientKey(ip)}\0${email}`)
+    .update(`parent-login-ip\0${rateLimitClientKey(ip)}`)
     .digest('hex');
   if (!(await consumeRateLimit(deps.prisma, ipKey, now, PARENT_LINK_LIMIT, PARENT_LINK_WINDOW_MS))) return;
   if (!(await consumeRateLimit(deps.prisma, parentEmailRateKey(email), now, PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS))) return;

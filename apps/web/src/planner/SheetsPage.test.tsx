@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { SheetsPage } from './SheetsPage';
@@ -36,7 +36,8 @@ describe('SheetsPage', () => {
     const print = vi.fn();
     vi.stubGlobal('print', print);
     const getSheetsHtml = vi.fn().mockResolvedValue('<main class="selector-print"><section class="sheet">Round 1 Court 1</section><section class="sheet">Round 2 Court 1</section></main>');
-    renderSheets({ getPublishedPlan: vi.fn().mockResolvedValue({ id: 'published-2', status: 'PUBLISHED' }), getSheetsHtml });
+    const recordExport = vi.fn().mockResolvedValue(undefined);
+    renderSheets({ getPublishedPlan: vi.fn().mockResolvedValue({ id: 'published-2', status: 'PUBLISHED' }), getSheetsHtml, recordExport });
     expect(await screen.findByText('Round 1 Court 1')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Selector sheet preview' })).toHaveAttribute('tabindex', '0');
     expect(await screen.findByText('Sheet 1 of 2')).toBeInTheDocument();
@@ -46,7 +47,8 @@ describe('SheetsPage', () => {
     expect(screen.getByRole('button', { name: /print selector sheets/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open blank sheet' })).toHaveAttribute('href', '/admin/events/e1/sheets/blank');
     fireEvent.click(screen.getByRole('button', { name: /print selector sheets/i }));
-    expect(print).toHaveBeenCalledOnce();
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    expect(recordExport).toHaveBeenCalledWith('e1', 'selector_sheets_print');
     expect(getSheetsHtml).toHaveBeenCalledWith('e1');
   });
 

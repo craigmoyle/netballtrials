@@ -9,7 +9,7 @@ export function ReleaseNotesPage() {
       <p className="release-notes-intro">Recent changes that affect how you run trials.</p>
       <ol className="release-notes-list">
         {releaseNotes.map((release) => (
-          <li key={release.date}>
+          <li key={`${release.date} ${release.title}`}>
             <article>
               <h2>{release.title}</h2>
               <p className="release-note-date"><time dateTime={release.date}>{releaseNoteDate(release.date)}</time></p>

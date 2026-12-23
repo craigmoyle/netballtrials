@@ -28,6 +28,7 @@ async function resetFixtures(): Promise<Record<string, string>> {
   await prisma.testEmailOutbox.deleteMany();
   await prisma.automaticEmailSettings.deleteMany();
   await prisma.infisicalConnectionSettings.deleteMany();
+  await prisma.auditEvent.deleteMany();
   await prisma.event.deleteMany();
   await prisma.memberAssociation.deleteMany();
   await prisma.processedStripeEvent.deleteMany();

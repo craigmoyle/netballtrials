@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createApp } from '../../app';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
@@ -20,6 +20,39 @@ async function configureCourtColors(eventId: string, courts: Array<[number, stri
 }
 
 describe('planner routes', () => {
+  it('validates and audits authenticated export requests without retaining exported data', async () => {
+    const cookie = await signInAsNewAdmin(app, 'export-admin@example.com');
+    const admin = await prisma.staffUser.findUniqueOrThrow({ where: { email: 'export-admin@example.com' } });
+    const event = await seedEventWithPlayers(0, { courts: 2 });
+    const url = `/api/admin/events/${event.id}/exports/audit`;
+    expect((await app.inject({ method: 'POST', url, payload: { exportType: 'selector_sheets_print' } })).statusCode).toBe(401);
+    for (const payload of [{}, { exportType: 'csv' }, { exportType: 'selector_sheets_html' }, { exportType: 'round_handouts_print', content: 'personal data' }]) {
+      expect((await app.inject({ method: 'POST', url, cookies: { nt_session: cookie }, payload })).statusCode).toBe(400);
+    }
+    expect(await prisma.auditEvent.count({ where: { action: 'DATA_EXPORTED' } })).toBe(0);
+    for (const exportType of ['selector_sheets_print', 'round_handouts_print', 'player_reference_print']) {
+      expect((await app.inject({ method: 'POST', url, cookies: { nt_session: cookie }, payload: { exportType } })).statusCode).toBe(204);
+      expect(await prisma.auditEvent.findFirst({ where: { eventId: event.id, metadata: { path: ['exportType'], equals: exportType } } }))
+        .toMatchObject({ actorType: 'ADMIN', actorUserId: admin.id, action: 'DATA_EXPORTED', entityType: 'EventExport', entityId: event.id, metadata: { exportType }, beforeState: null, afterState: null, createdAt: expect.any(Date) });
+    }
+    expect((await app.inject({ method: 'POST', url: '/api/admin/events/missing/exports/audit', cookies: { nt_session: cookie }, payload: { exportType: 'player_reference_print' } })).statusCode).toBe(404);
+    await prisma.event.update({ where: { id: event.id }, data: { eventDate: new Date('2000-01-01') } });
+    expect((await app.inject({ method: 'POST', url, cookies: { nt_session: cookie }, payload: { exportType: 'player_reference_print' } })).statusCode).toBe(410);
+    expect((await app.inject({ method: 'GET', url: `/api/admin/events/${event.id}/sheets`, cookies: { nt_session: cookie } })).statusCode).toBe(410);
+    expect(await prisma.auditEvent.count({ where: { action: 'DATA_EXPORTED' } })).toBe(3);
+  });
+
+  it('fails export preparation closed if the audit cannot be saved', async () => {
+    const cookie = await signInAsNewAdmin(app, 'audit-failure@example.com');
+    const event = await seedEventWithPlayers(0, { courts: 2 });
+    const spy = vi.spyOn(prisma.auditEvent, 'create').mockRejectedValueOnce(new Error('audit unavailable'));
+    try {
+      const response = await app.inject({ method: 'POST', url: `/api/admin/events/${event.id}/exports/audit`, cookies: { nt_session: cookie }, payload: { exportType: 'player_reference_print' } });
+      expect(response.statusCode).toBe(500);
+      expect(await prisma.auditEvent.count({ where: { action: 'DATA_EXPORTED' } })).toBe(0);
+    } finally { spy.mockRestore(); }
+  });
+
   it('requires an admin session', async () => {
     expect(
       (await app.inject({ method: 'POST', url: '/api/admin/events/x/plan/generate' })).statusCode,
@@ -121,6 +154,7 @@ describe('planner routes', () => {
     expect(generated.statusCode).toBe(201);
     const sheets = await app.inject({ method: 'GET', url: `/api/admin/events/${event.id}/sheets`, cookies: { nt_session: cookie } });
     expect(sheets.statusCode).toBe(404);
+    expect(await prisma.auditEvent.count({ where: { action: 'DATA_EXPORTED' } })).toBe(0);
   });
 
   it('serves a blank game sheet without a plan and protects the route', async () => {
@@ -148,6 +182,7 @@ describe('planner routes', () => {
     const sheets = await app.inject({ method: 'GET', url: `/api/admin/events/${event.id}/sheets`, cookies: { nt_session: cookie } });
     expect(sheets.statusCode).toBe(409);
     expect(sheets.json()).toEqual({ error: 'court_colors_unassigned', courts: [2] });
+    expect(await prisma.auditEvent.count({ where: { action: 'DATA_EXPORTED' } })).toBe(0);
   });
 
   it('prints the published snapshot after a registration is withdrawn', async () => {
@@ -179,6 +214,17 @@ describe('planner routes', () => {
     expect(sheets.body).toContain(`>${before.bibNumber}<`);
     expect(sheets.body).toContain('<th scope="col">Number</th>');
     expect(sheets.body).not.toContain('parentEmail');
+    const spy = vi.spyOn(prisma.auditEvent, 'create').mockRejectedValueOnce(new Error('audit unavailable'));
+    try {
+      const blocked = await app.inject({ method: 'GET', url: `/api/admin/events/${event.id}/sheets`, cookies: { nt_session: cookie } });
+      expect(blocked.statusCode).toBe(500);
+      expect(blocked.body).not.toContain(before.playerName);
+      expect(blocked.headers['content-type']).not.toContain('text/html');
+    } finally { spy.mockRestore(); }
+    const admin = await prisma.staffUser.findUniqueOrThrow({ where: { email: 'admin@example.com' } });
+    expect(await prisma.auditEvent.findMany({ where: { eventId: event.id, action: 'DATA_EXPORTED' } })).toEqual([
+      expect.objectContaining({ actorType: 'ADMIN', actorUserId: admin.id, entityType: 'EventExport', metadata: { exportType: 'selector_sheets_html' } }),
+    ]);
   });
 
   it('accepts explicit early-leaver IDs for an automatic suffix rebuild without changing registrations', async () => {

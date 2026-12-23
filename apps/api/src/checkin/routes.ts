@@ -123,8 +123,8 @@ export function registerCheckInRoutes(app: FastifyInstance, deps: AppDeps): void
 
     try {
       const session = await openCheckInSession(
-        deps,
-        { ...parsed.data, clientKey },
+        { prisma: deps.prisma, log: req.log },
+        { ...parsed.data, clientKey, reqId: req.id },
         now,
       );
 

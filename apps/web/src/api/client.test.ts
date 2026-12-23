@@ -328,6 +328,19 @@ describe('apiClient', () => {
     expect(new Headers(init.headers).has('content-type')).toBe(false);
   });
 
+  it('records only the export type with Admin session credentials', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
+    await apiClient('http://api.test').recordExport('event-1', 'player_reference_print');
+    expect(fetchMock).toHaveBeenCalledWith('http://api.test/api/admin/events/event-1/exports/audit', expect.objectContaining({
+      method: 'POST', credentials: 'include', body: JSON.stringify({ exportType: 'player_reference_print' }),
+    }));
+  });
+
+  it.each([401, 403, 410, 500])('preserves export audit failure status %i', async (status) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"error":"export_denied"}', { status }));
+    await expect(apiClient('http://api.test').recordExport('event-1', 'selector_sheets_print')).rejects.toMatchObject({ status, message: 'export_denied' });
+  });
+
   it('records an Admin roster print request with session credentials', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
     await apiClient('http://api.test').recordRosterPrint('event-1');
