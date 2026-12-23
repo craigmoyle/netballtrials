@@ -15,6 +15,14 @@ updates:
         update-types:
           - patch
           - minor
+    # Prisma 8 is a rewrite (contract instead of schema.prisma, no PrismaClient, no $extends, atomic
+    # increment, most nested writes, JSON filters or P2002 codes yet). Stay on 7 until 8 is GA and
+    # those exist; Prisma 7 is supported for 18 months after 8 reaches GA. Patch and minor still flow.
+    ignore:
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
