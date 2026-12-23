@@ -50,7 +50,7 @@ describe('CommunicationsPage', () => {
       sentAt: '2026-11-20T00:00:00Z', failedAt: null, error: null,
     }]) });
 
-    expect(await screen.findByText(/Complete payment — Payment reminder \(24 hours\) — sent/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Complete payment — First payment reminder — sent/i)).toBeInTheDocument();
   });
 
   it('filters participants, shows the player Number, and only makes verified incomplete registrations eligible', async () => {
