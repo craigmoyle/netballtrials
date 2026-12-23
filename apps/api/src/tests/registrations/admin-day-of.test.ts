@@ -62,7 +62,7 @@ describe('POST /api/admin/events/:id/day-of-registration', () => {
       cookies: { nt_session: adminCookie }, headers: nowHeader,
     });
     const checkInCookie = opened.cookies.find((cookie) => cookie.name === 'nt_checkin')!;
-    const lookup = await app.inject({ method: 'GET', url: '/api/check-in/lookup?q=Ada', cookies: { nt_checkin: checkInCookie.value }, headers: nowHeader });
+    const lookup = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: 'Ada' }, cookies: { nt_checkin: checkInCookie.value }, headers: nowHeader });
     expect(lookup.json()).toEqual([]);
   });
 

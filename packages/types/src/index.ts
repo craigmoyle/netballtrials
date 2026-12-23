@@ -14,6 +14,11 @@ export interface AgeRange {
   maxAge: number;
 }
 
+/** Trialling for All Abilities can reveal a disability, so registering for it needs its own consent. */
+export function isAllAbilities(division: string): boolean {
+  return division.trim().toLowerCase() === 'all abilities';
+}
+
 export function defaultAgeRange(division: string): AgeRange {
   switch (division.trim().toLowerCase()) {
     case '15/u': return { minAge: 12, maxAge: 15 };

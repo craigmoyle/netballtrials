@@ -34,6 +34,11 @@ export function isValidPinFormat(pin: string): boolean {
   return /^\d{6,8}$/.test(pin);
 }
 
+/** Simple runs and repeats are the first things a guesser tries. Only new PINs are refused. */
+export function isGuessablePin(pin: string): boolean {
+  return /^(\d)\1+$/.test(pin) || '01234567890'.includes(pin) || '09876543210'.includes(pin);
+}
+
 /** Format accepted at login. Legacy PINs must be reset before check-in. */
 export function isPinInput(pin: string): boolean {
   return isValidPinFormat(pin);

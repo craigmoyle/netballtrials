@@ -107,6 +107,7 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     const receiptHeading = await screen.findByRole('heading', { name: 'Confirm your email' });
     expect(screen.getByText(/check the parent or guardian email for a secure confirmation link/i)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /disability/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Test payment simulation' })).not.toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(receiptHeading));
     const emailHandoffUnload = new Event('beforeunload', { cancelable: true });
@@ -116,6 +117,23 @@ describe('RegisterPage', () => {
     expect(api.getPublicEvent).toHaveBeenCalledWith('e1');
     expect(register).toHaveBeenCalledWith('e1', expect.objectContaining({ parentAuthorityConfirmed: true, eligibilityConfirmed: true }));
     expect(window.sessionStorage.getItem(publicDraftKey)).toBeNull();
+  });
+
+  it('asks for consent only when registering for All Abilities', async () => {
+    const register = vi.fn().mockResolvedValue({ status: 'received' });
+    const api = client(register, { getPublicEvent: vi.fn().mockResolvedValue({ ...publicEvent(), division: 'All Abilities' }) });
+    render(<RegisterPage client={api} eventId="e1" />);
+    await fillRegistrationForm();
+    const consent = screen.getByRole('checkbox', { name: /can reveal a disability/i });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
+    expect(await screen.findByText('Agree to the All Abilities consent to register this player.')).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+
+    fireEvent.click(consent);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
+    await screen.findByRole('heading', { name: 'Confirm your email' });
+    expect(register).toHaveBeenCalledWith('e1', expect.objectContaining({ allAbilitiesConsent: true }));
   });
 
   it('offers recovery without resubmitting when verification is throttled', async () => {
@@ -379,7 +397,7 @@ describe('RegisterPage', () => {
     const privacySummary = within(notice).getByText('Privacy details');
     const privacyDetails = privacySummary.closest('details')!;
     expect(privacyDetails).not.toHaveAttribute('open');
-    expect(within(privacyDetails).getByText(/Google\/Gmail and the VPS hosting provider/i)).toBeInTheDocument();
+    expect(within(privacyDetails).getByText(/Google\/Gmail, the VPS hosting provider and Backblaze/i)).toBeInTheDocument();
     expect(privacyDetails.querySelector('a[href^="mailto:"]')).toHaveAttribute('href', expect.stringContaining('Privacy%20request'));
     const firstField = await screen.findByLabelText(/player first name/i);
     expect(notice.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -558,5 +576,13 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     const alert = await screen.findByRole('alert');
     await waitFor(() => expect(document.activeElement).toBe(alert));
+  });
+
+  it('does not offer the Admin browser a family’s contacts for autofill', async () => {
+    const api = client(vi.fn(), { getEvent: vi.fn().mockResolvedValue(adminEvent()) });
+    render(<RegisterPage client={api} eventId="e1" adminAssisted />);
+    for (const label of [/parent or guardian name/i, /parent or guardian email/i, /parent or guardian mobile/i]) {
+      expect(await screen.findByLabelText(label)).toHaveAttribute('autocomplete', 'off');
+    }
   });
 });

@@ -11,7 +11,7 @@ import { confirmParentEmailChange, requestParentEmailChange } from './email-chan
 import { listIncompleteRegistrations, listRegistrationChanges, requestIncompleteEmailCorrection, sendIncompleteRegistrationReminder } from './followup';
 
 const emailSchema = z.string().trim().pipe(z.email().max(320));
-const tokenSchema = z.object({ token: z.string().min(10).max(200) });
+const tokenSchema = z.object({ token: z.string().min(10).max(200), dateOfBirth: z.string().max(10).optional() });
 const positionSchema = z.enum(POSITIONS);
 const parentUpdateSchema = z.object({
   playerFirstName: z.string().trim().min(1).max(80).optional(),
@@ -51,8 +51,10 @@ export function registerParentAccessRoutes(app: FastifyInstance, deps: AppDeps):
     const parsed = tokenSchema.safeParse(request.body ?? {});
     if (!parsed.success) return reply.code(400).send({ error: 'link_invalid' });
     const now = new Date();
-    const result = await consumeParentAccessToken(deps.prisma, parsed.data.token, now);
+    const result = await consumeParentAccessToken(deps.prisma, parsed.data.token, now, parsed.data.dateOfBirth);
     if (!result) return reply.code(400).send({ error: 'link_invalid' });
+    if (result === 'too_many_attempts') return reply.code(429).send({ error: 'too_many_attempts' });
+    if (result === 'date_of_birth_mismatch') return reply.code(400).send({ error: 'date_of_birth_mismatch' });
     const checkoutStatus = await sendVerifiedRegistrationCheckouts(deps, result.checkoutRegistrationIds, now);
     reply.setCookie(PARENT_SESSION_COOKIE, result.sessionToken, {
       httpOnly: true,

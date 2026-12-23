@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient, type Registration } from '@prisma/client';
-import { melbourneDateKey } from '@netball-trials/types';
+import { melbourneDateKey, isAllAbilities } from '@netball-trials/types';
 import { ageAtDecember31, isAgeInRange, normalizePlayerName } from './eligibility';
 import { lockParentEmails } from '../parents/shared';
+import { dropUnverifiedRegistrations } from './unverified';
 import { DEFAULT_POLICY_URL } from '../policy';
 import { isUniqueViolation } from '../errors';
 import { registrationInputSchema, type RegistrationInput } from './schemas';
@@ -69,6 +70,7 @@ async function createPendingRegistrationWithPolicy(
         ? event && (event.status === 'OPEN' || event.status === 'CLOSED') && melbourneDateKey(now) === event.eventDate.toISOString().slice(0, 10)
         : event?.status === 'OPEN' && !event.registrationClosedAt && event.registrationClosesAt.getTime() > now.getTime();
       if (!event || !allowed) throw new RegistrationConflictError('closed');
+      if (isAllAbilities(event.division) && !values.allAbilitiesConsent) throw new RegistrationValidationError(['allAbilitiesConsent']);
       if (values.dateOfBirth > melbourneDateKey(now)) throw new RegistrationValidationError(['dateOfBirth']);
       const select = { id: true, version: true, competitionYear: true, minAge: true, maxAge: true } as const;
       let policySnapshot = await tx.eventPolicySnapshot.findFirst({ where: { eventId }, orderBy: { version: 'desc' }, select });
@@ -110,6 +112,7 @@ async function createPendingRegistrationWithPolicy(
         dateOfBirth,
         status: { in: ['PENDING', 'PAID', 'WITHDRAWN', 'DUPLICATE', 'EXPIRED', 'FAILED'] },
       };
+      await dropUnverifiedRegistrations(tx, now, { eventId, playerNameNormalized, dateOfBirth });
       const existing = await tx.registration.findFirst({ where: duplicateWhere });
       if (existing) throw new RegistrationConflictError('duplicate', existing);
 
@@ -137,6 +140,7 @@ async function createPendingRegistrationWithPolicy(
           ageFlagged: false,
           amountCents: event.registrationFeeCents,
           expiresAt: new Date(now.getTime() + PENDING_TTL_MS),
+          createdAt: now,
         },
       });
       if (adminAssisted) await tx.auditEvent.create({

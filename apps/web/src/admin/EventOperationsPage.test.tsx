@@ -105,6 +105,13 @@ describe('EventOperationsPage', () => {
     expect(confirm).toHaveBeenCalledWith('Reopen public registration with this deadline?');
   });
 
+  it('explains why a simple PIN is refused', async () => {
+    renderOperations(operationsClient({ setCheckInPin: vi.fn().mockRejectedValue({ status: 400, message: 'pin_too_simple' }) }));
+    fireEvent.change(await screen.findByLabelText(/set or rotate check-in pin/i), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/simple run or repeat/i);
+  });
+
   it('shows invalid PIN feedback beside the field and clears it on edit', async () => {
     const client = operationsClient();
     renderOperations(client);
@@ -115,7 +122,7 @@ describe('EventOperationsPage', () => {
     expect(pin).toHaveAttribute('minlength', '6');
     expect(pin).toHaveAttribute('maxlength', '8');
     expect(pin).toHaveAttribute('pattern', '[0-9]{6,8}');
-    expect(pin).toHaveAccessibleDescription('Use 6 to 8 digits.');
+    expect(pin).toHaveAccessibleDescription('Use 6 to 8 digits, not a simple run or repeat.');
 
     fireEvent.change(pin, { target: { value: '4821' } });
     fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));

@@ -379,4 +379,15 @@ describe('apiClient', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"error":"validation_failed","fields":["gameStartTime"]}', { status: 400, headers: { 'content-type': 'application/json' } }));
     await expect(apiClient('http://api.test').createEvent({} as any)).rejects.toMatchObject({ status: 400, fields: ['gameStartTime'] });
   });
+
+  it('sends player searches in the request body so names stay out of URLs', async () => {
+    const fetch = vi.fn().mockImplementation(async () => new Response('[]', { status: 200 }));
+    vi.stubGlobal('fetch', fetch);
+    await apiClient('http://api.test').lookup('Ada Lovelace');
+    await apiClient('http://api.test').searchPlayerHistory('Ada Lovelace', '2012-04-02');
+    for (const [url, init] of fetch.mock.calls) {
+      expect(String(url)).not.toMatch(/Ada|2012/);
+      expect(init).toMatchObject({ method: 'POST', body: expect.stringContaining('Ada Lovelace') });
+    }
+  });
 });

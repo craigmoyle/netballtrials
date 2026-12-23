@@ -440,7 +440,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                   <option value="">Choose a reason</option>
                                   <option>Unable to attend</option><option>Late withdrawal</option><option>Ineligible correction</option><option>Did not arrive</option><option>Other</option>
                                 </select></p>
-                                <p><label htmlFor={`removal-note-${registration.id}`}>Reason note</label><textarea id={`removal-note-${registration.id}`} maxLength={2000} aria-required={removalReason === 'Other'} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /></p>
+                                <p><label htmlFor={`removal-note-${registration.id}`}>Reason note</label><textarea id={`removal-note-${registration.id}`} aria-describedby={`removal-note-hint-${registration.id}`} maxLength={2000} aria-required={removalReason === 'Other'} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /><span id={`removal-note-hint-${registration.id}`} className="field-hint">Don’t record medical or other sensitive details.</span></p>
                               </> : actionMode === 'duplicate' ? <>
                                 <p><label htmlFor={`retained-${registration.id}`}>Retained registration</label><select id={`retained-${registration.id}`} required autoFocus value={retainedId} onChange={(event) => setRetainedId(event.target.value)}>
                                   <option value="">Choose the registration to retain</option>
@@ -449,7 +449,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                     candidate.playerName.toLocaleLowerCase() === registration.playerName.toLocaleLowerCase() && candidate.dateOfBirth === registration.dateOfBirth
                                   ).map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.playerName} ({candidate.parentEmail})</option>)}
                                 </select></p>
-                                <p><label htmlFor={`duplicate-note-${registration.id}`}>Duplicate note (optional)</label><textarea id={`duplicate-note-${registration.id}`} maxLength={2000} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /></p>
+                                <p><label htmlFor={`duplicate-note-${registration.id}`}>Duplicate note (optional)</label><textarea id={`duplicate-note-${registration.id}`} aria-describedby={`duplicate-note-hint-${registration.id}`} maxLength={2000} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /><span id={`duplicate-note-hint-${registration.id}`} className="field-hint">Don’t record medical or other sensitive details.</span></p>
                               </> : null}
                               <p className="roster-correction-actions"><button type="submit" disabled={savingAction}>{actionMode === 'arrival' ? 'Confirm late arrival' : actionMode === 'remove' ? 'Confirm removal' : 'Confirm duplicate'}</button> <button type="button" className="button-secondary" disabled={savingAction} onClick={() => cancelAction(registration.id)}>Cancel</button></p>
                             </form>
@@ -478,7 +478,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                   {loadingAssociations ? <span>Loading active member associations...</span> : null}
                                 </p>
                               </div>
-                              <p><label htmlFor={`correction-reason-${registration.id}`}>Who confirmed the correction, and how?</label><input id={`correction-reason-${registration.id}`} required minLength={3} maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} placeholder="For example: guardian confirmed by phone on 12 September" /></p>
+                              <p><label htmlFor={`correction-reason-${registration.id}`}>Who confirmed the correction, and how?</label><input id={`correction-reason-${registration.id}`} aria-describedby={`correction-reason-hint-${registration.id}`} required minLength={3} maxLength={500} value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} placeholder="For example: guardian confirmed by phone on 12 September" /><span id={`correction-reason-hint-${registration.id}`} className="field-hint">Don’t record medical or other sensitive details.</span></p>
                               <p className="roster-correction-actions">
                                 <button type="submit" disabled={savingCorrection || loadingAssociations}>{savingCorrection ? 'Saving...' : 'Save correction'}</button>
                                 <button className="button-secondary" type="button" disabled={savingCorrection} onClick={() => cancelCorrection(registration.id)}>Cancel</button>

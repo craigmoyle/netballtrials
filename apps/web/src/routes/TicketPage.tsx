@@ -22,7 +22,7 @@ export function TicketPage({ client, token }: { client: Client; token: string })
   if (failure === 'missing') return (
     <section className="public-page">
       <h1>Ticket not found</h1>
-      <p role="alert">We couldn’t find this ticket. Check the link in your confirmation email.</p>
+      <p role="alert">We couldn’t find this ticket. Check the link in your confirmation email. Tickets stop showing a week after the trial.</p>
       <p><Link to="/manage-registration">Manage registrations</Link></p>
     </section>
   );

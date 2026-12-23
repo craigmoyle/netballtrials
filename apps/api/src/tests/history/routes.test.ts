@@ -44,7 +44,7 @@ describe('Admin player history', () => {
     ] });
 
     const result = await app.inject({
-      method: 'GET', url: '/api/admin/player-history?playerName=Ada%20Lovelace&dateOfBirth=2011-04-02',
+      method: 'POST', url: '/api/admin/player-history', payload: { playerName: 'Ada Lovelace', dateOfBirth: '2011-04-02' },
       cookies: { nt_session: cookie },
     });
     expect(result.statusCode).toBe(200);
@@ -62,9 +62,9 @@ describe('Admin player history', () => {
     expect(result.json().entries[1]).toMatchObject({ eventName: '17/U Trial', games: 0, number: null, checkedIn: false });
     expect(JSON.stringify(result.json())).not.toMatch(/parent@example\.test|parentName|parentMobile|paymentIntentId|amountCents|dateOfBirth/i);
 
-    const wrongDob = await app.inject({ method: 'GET', url: '/api/admin/player-history?playerName=Ada%20Lovelace&dateOfBirth=2012-04-02', cookies: { nt_session: cookie } });
+    const wrongDob = await app.inject({ method: 'POST', url: '/api/admin/player-history', payload: { playerName: 'Ada Lovelace', dateOfBirth: '2012-04-02' }, cookies: { nt_session: cookie } });
     expect(wrongDob.json()).toEqual({ entries: [], truncated: false });
-    const unauthorized = await app.inject({ method: 'GET', url: '/api/admin/player-history?playerName=Ada%20Lovelace&dateOfBirth=2011-04-02' });
+    const unauthorized = await app.inject({ method: 'POST', url: '/api/admin/player-history', payload: { playerName: 'Ada Lovelace', dateOfBirth: '2011-04-02' } });
     expect(unauthorized.statusCode).toBe(401);
   });
 
@@ -81,7 +81,7 @@ describe('Admin player history', () => {
     }) });
 
     const result = await app.inject({
-      method: 'GET', url: '/api/admin/player-history?playerName=Cap%20Player&dateOfBirth=2011-04-02',
+      method: 'POST', url: '/api/admin/player-history', payload: { playerName: 'Cap Player', dateOfBirth: '2011-04-02' },
       cookies: { nt_session: cookie },
     });
     expect(result.statusCode).toBe(200);
@@ -94,7 +94,7 @@ describe('Admin player history', () => {
       }) });
     }
     const capped = await app.inject({
-      method: 'GET', url: '/api/admin/player-history?playerName=Cap%20Player&dateOfBirth=2011-04-02',
+      method: 'POST', url: '/api/admin/player-history', payload: { playerName: 'Cap Player', dateOfBirth: '2011-04-02' },
       cookies: { nt_session: cookie },
     });
     expect(capped.json().entries).toHaveLength(50);

@@ -32,6 +32,7 @@ export function buildConfirmation(
 ): ConfirmationEmail {
   const { playerName, event, ticketUrl, qrCid, policyUrl } = input;
   const manageUrl = new URL('/manage-registration', ticketUrl).toString();
+  const privacyUrl = new URL('/privacy', ticketUrl).toString();
   const values = { playerName, eventName: event.name, eventDate: event.eventDate, venue: event.venue, gameStartTime: event.gameStartTime };
   const subject = renderAutomaticEmailSubject(template.confirmationSubject, values);
   const body = renderAutomaticEmailTemplate(template.confirmationBody, values);
@@ -41,6 +42,7 @@ export function buildConfirmation(
     `Your QR ticket: ${ticketUrl}`,
     `Manage registrations: ${manageUrl}`,
     `Selection policy: ${policyUrl}`,
+    `How we handle your details: ${privacyUrl}`,
     '',
     'A calendar file is attached so you can add the trial to your calendar.',
   ].join('\n');
@@ -54,6 +56,7 @@ export function buildConfirmation(
     <p><a href="${escapeHtml(ticketUrl)}">Your QR ticket</a></p>
     <p><a href="${escapeHtml(manageUrl)}">Manage registrations</a></p>
     <p><a href="${escapeHtml(policyUrl)}">Selection policy</a></p>
+    <p><a href="${escapeHtml(privacyUrl)}">How we handle your details</a></p>
     <p>A calendar file is attached so you can add the trial to your calendar.</p>
   </body>
 </html>`;

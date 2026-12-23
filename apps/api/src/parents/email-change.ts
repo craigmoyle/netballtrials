@@ -43,7 +43,7 @@ export async function confirmParentEmailChange(
     });
     if (claimed.count !== 1) throw new ParentAccessError('not_found');
     const registrations = await tx.registration.findMany({
-      where: { parentEmail: current, anonymizedAt: null },
+      where: { parentEmail: current, anonymizedAt: null, parentEmailVerifiedAt: { not: null } },
       orderBy: [{ event: { eventDate: 'desc' } }, { id: 'asc' }],
       select: { id: true, eventId: true },
     });
@@ -68,7 +68,7 @@ export async function confirmParentEmailChange(
     });
     if (conflict) throw new ParentAccessError('email_change_conflict');
     const updated = await tx.registration.updateMany({
-      where: { id: { in: registrationIds }, parentEmail: current, anonymizedAt: null },
+      where: { id: { in: registrationIds }, parentEmail: current, anonymizedAt: null, parentEmailVerifiedAt: { not: null } },
       data: { parentEmail: newEmail, parentEmailVerifiedAt: now },
     });
     if (updated.count === 0) throw new ParentAccessError('not_found');

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { parseArgs } from 'node:util';
 import { prisma } from '../db';
 import { resolveStoppedDelivery } from '../mail/lifecycle';
+import { safeErrorMessage } from '../errors';
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -30,7 +31,7 @@ async function main(): Promise<void> {
 main()
   .then(() => prisma.$disconnect())
   .catch(async (error) => {
-    console.error(error instanceof Error ? error.message : 'Delivery reconciliation failed');
+    console.error(safeErrorMessage(error, 'Delivery reconciliation failed'));
     await prisma.$disconnect();
     process.exitCode = 1;
   });

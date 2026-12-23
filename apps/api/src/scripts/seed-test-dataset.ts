@@ -3,6 +3,7 @@ import { prisma } from '../db';
 import { loadEnv } from '../env';
 import { seedDevSampleDataset } from '../test-data/dev-sample-dataset';
 import { isTestDatabaseUrl } from '../validation/database-url';
+import { safeErrorMessage } from '../errors';
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -18,7 +19,7 @@ async function main(): Promise<void> {
 
 main()
   .catch((error) => {
-    console.error(error instanceof Error ? error.message : 'TEST dataset seeding failed');
+    console.error(safeErrorMessage(error, 'TEST dataset seeding failed'));
     process.exitCode = 1;
   })
   .finally(async () => { await prisma.$disconnect(); });

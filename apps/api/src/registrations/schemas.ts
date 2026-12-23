@@ -34,6 +34,8 @@ export const registrationInputSchema = z
     optInExtraPositions: z.boolean().default(false),
     parentAuthorityConfirmed: z.literal(true),
     eligibilityConfirmed: z.literal(true),
+    // Required for All Abilities events only, which the service checks once it has the event.
+    allAbilitiesConsent: z.boolean().optional(),
   })
   .refine(positionsAreDistinct, {
     message: 'positions must be distinct',

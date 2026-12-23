@@ -43,6 +43,7 @@ test('Admin assists a family on a closed event day and parent verifies email bef
   expect(verificationLink).toBeTruthy();
   const parentPage = await page.context().newPage();
   await parentPage.goto(verificationLink!);
+  await parentPage.getByLabel('Player date of birth').fill('2012-05-04');
   await parentPage.getByRole('button', { name: 'Confirm email and continue' }).click();
   await expect(parentPage.getByRole('heading', { name: 'Manage registrations' })).toBeVisible();
   await parentPage.getByRole('button', { name: 'Continue to Checkout' }).click();
@@ -69,7 +70,7 @@ test('Admin assists a family on a closed event day and parent verifies email bef
   await expect(page.getByRole('heading', { name: 'E2E 15/U Ladies' })).toBeVisible();
   await expect(page.getByText('69 of 70 checked in')).toBeVisible();
   await page.getByRole('link', { name: 'Find the player by name instead' }).click();
-  const lookupResponse = page.waitForResponse((response) => response.url().includes('/api/check-in/lookup?'));
+  const lookupResponse = page.waitForResponse((response) => response.url().endsWith('/api/check-in/lookup'));
   await page.getByLabel('Player name').fill('Day-of Player');
   expect(await (await lookupResponse).json()).toEqual([]);
   await h.expectAccessible(page);

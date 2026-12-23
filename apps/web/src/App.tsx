@@ -8,6 +8,7 @@ import { GAME_VIEWS, gameViewFromSearch } from './planner/game-views';
 
 const EventOperationsPage = lazy(() => import('./admin/EventOperationsPage').then((module) => ({ default: module.EventOperationsPage })));
 const LoginPage = lazy(() => import('./routes/LoginPage').then((module) => ({ default: module.LoginPage })));
+const PrivacyPage = lazy(() => import('./routes/PrivacyPage').then((module) => ({ default: module.PrivacyPage })));
 const VerifyPage = lazy(() => import('./routes/VerifyPage').then((module) => ({ default: module.VerifyPage })));
 const EventsPage = lazy(() => import('./routes/EventsPage').then((module) => ({ default: module.EventsPage })));
 const EventFormPage = lazy(() => import('./routes/EventFormPage').then((module) => ({ default: module.EventFormPage })));
@@ -37,6 +38,7 @@ const SettingsPage = lazy(() => import('./admin/SettingsPage').then((module) => 
 const RegistrationOverviewPage = lazy(() => import('./admin/RegistrationOverviewPage').then((module) => ({ default: module.RegistrationOverviewPage })));
 const AdminHelpPage = lazy(() => import('./admin/AdminHelpPage').then((module) => ({ default: module.AdminHelpPage })));
 const ReleaseNotesPage = lazy(() => import('./admin/ReleaseNotesPage').then((module) => ({ default: module.ReleaseNotesPage })));
+const BreachPlanPage = lazy(() => import('./admin/BreachPlanPage').then((module) => ({ default: module.BreachPlanPage })));
 const AuditLogPage = lazy(() => import('./admin/AuditLogPage').then((module) => ({ default: module.AuditLogPage })));
 const PublicHomePage = lazy(() => import('./routes/PublicHomePage').then((module) => ({ default: module.PublicHomePage })));
 const ParentAccessPage = lazy(() => import('./routes/ParentAccessPage').then((module) => ({ default: module.ParentAccessPage })));
@@ -63,6 +65,7 @@ const TITLES: Array<[RegExp, string]> = [
   [/^\/admin\/events\/[^/]+\/incomplete$/, 'Incomplete registrations'],
   [/^\/admin\/communications$/, 'Communications'],
   [/^\/admin\/registrations$/, 'Registration overview'],
+  [/^\/admin\/help\/data-breach$/, 'Data breach plan'],
   [/^\/admin\/help\/release-notes$/, 'Release notes'],
   [/^\/admin\/help$/, 'Admin help'],
   [/^\/admin\/audit-log$/, 'Club audit log'],
@@ -278,6 +281,7 @@ export function App() {
       <Suspense fallback={<p role="status">Loading page…</p>}>
         <Routes>
       <Route path="/" element={<><PublicSiteHeader /><PublicHomePage client={client} /><PublicSiteFooter /></>} />
+      <Route path="/privacy" element={<PageContent><PrivacyPage /></PageContent>} />
       <Route path="/register/:eventId" element={<PageContent><RegisterRoute client={client} /></PageContent>} />
       <Route path="/register/:eventId/pending" element={<PageContent><PendingRoute client={client} /></PageContent>} />
       <Route path="/ticket/:token" element={<PageContent><TicketRoute client={client} /></PageContent>} />
@@ -319,6 +323,7 @@ export function App() {
         <Route path="registrations" element={<RegistrationOverviewPage client={client} />} />
         <Route path="help" element={<AdminHelpPage />} />
         <Route path="help/release-notes" element={<ReleaseNotesPage />} />
+        <Route path="help/data-breach" element={<BreachPlanPage />} />
         <Route path="audit-log" element={<AuditLogPage client={client} />} />
         <Route path="settings" element={<SettingsPage client={client} />} />
         <Route path="associations" element={<AssociationsPage client={client} />} />

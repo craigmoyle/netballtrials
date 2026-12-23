@@ -54,6 +54,14 @@ export async function listPublicEvents(prisma: PrismaClient): Promise<PublicTria
   }));
 }
 
+const TICKET_VISIBLE_DAYS_AFTER_EVENT = 7;
+
+/** Ticket pages name the player, so they stop a week after the trial. */
+export function isTicketExpired(eventDate: Date, now: Date): boolean {
+  const lastDay = new Date(eventDate.getTime() + TICKET_VISIBLE_DAYS_AFTER_EVENT * 86_400_000);
+  return melbourneDateKey(now) > lastDay.toISOString().slice(0, 10);
+}
+
 export async function getTicket(
   prisma: PrismaClient,
   token: string,
@@ -64,7 +72,7 @@ export async function getTicket(
     include: { event: true },
   });
 
-  if (!registration || isPastRetentionCutoff(registration.event.eventDate, now)) {
+  if (!registration || isTicketExpired(registration.event.eventDate, now)) {
     return null;
   }
 

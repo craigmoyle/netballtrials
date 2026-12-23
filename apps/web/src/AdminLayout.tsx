@@ -18,6 +18,7 @@ const setupLinks = [
 
 const helpLinks = [
   { label: 'Admin guide', path: '/admin/help' },
+  { label: 'Data breach plan', path: '/admin/help/data-breach' },
   { label: 'Release notes', path: '/admin/help/release-notes' },
 ];
 

@@ -74,7 +74,7 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
   return (
     <section className="incomplete-registrations-page">
       <h1>Incomplete registrations</h1>
-      <p>Submitted registrations stay here for 30 days while email confirmation or payment is incomplete. If you correct an unconfirmed address, verify it with the family through the club first. The verified email can manage every registration linked to it.</p>
+      <p>A registration that isn’t confirmed within one hour of being submitted is removed. Confirmed registrations stay here for 30 days while payment is incomplete. If you correct an unconfirmed address, verify it with the family through the club first. The verified email can manage every registration linked to it.</p>
       {error ? <p role="alert">{error} <button type="button" className="button-secondary" onClick={() => setRetry((count) => count + 1)}>Retry</button></p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {!error && registrations?.length === 0 ? <p>No incomplete registrations from the last 30 days.</p> : null}

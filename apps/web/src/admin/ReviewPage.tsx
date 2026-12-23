@@ -97,7 +97,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
               <>
                 <p>
                   <label htmlFor={`reason-${item.id}`}>Short resolution reason</label>
-                  <input id={`reason-${item.id}`} required minLength={3} maxLength={500} value={reasons[item.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="What did you check or change?" />
+                  <input id={`reason-${item.id}`} aria-describedby={`reason-hint-${item.id}`} required minLength={3} maxLength={500} value={reasons[item.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="What did you check or change?" /><span id={`reason-hint-${item.id}`} className="field-hint">Don’t record medical or other sensitive details.</span>
                 </p>
                 <button type="button" disabled={busy || (reasons[item.id] ?? '').trim().length < 3} onClick={() => void resolve(item)}>Acknowledge or resolve</button>
                 {item.registration && !item.reason.startsWith('payment_') ? <>

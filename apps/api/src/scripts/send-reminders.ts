@@ -5,6 +5,7 @@ import { sendDueReminders } from '../messages/reminders';
 import { retryPendingConfirmations } from '../messages/confirmation-retry';
 import { retryPendingCheckouts } from '../messages/checkout-retry';
 import { runDueScheduledMessages } from '../messages/communications';
+import { safeErrorMessage } from '../errors';
 
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
@@ -63,7 +64,7 @@ async function main(): Promise<void> {
 main()
   .then(() => prisma.$disconnect())
   .catch(async (error) => {
-    console.error(error instanceof Error ? error.message : 'Reminder job failed');
+    console.error(safeErrorMessage(error, 'Reminder job failed'));
     await prisma.$disconnect();
     process.exitCode = 1;
   });

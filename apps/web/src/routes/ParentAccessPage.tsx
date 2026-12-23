@@ -67,11 +67,13 @@ export function ParentAccessPage({ client }: { client: Client }) {
   const [registrations, setRegistrations] = useState<ParentRegistrationDTO[]>([]);
   const [drafts, setDrafts] = useState<Record<string, RegistrationDraft>>({});
   const [email, setEmail] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [busyRegistration, setBusyRegistration] = useState<string | null>(null);
   const [simulation, setSimulation] = useState<{ registrationId: string; token: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [linkFailed, setLinkFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
@@ -136,7 +138,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
     try {
       if (emailChange) await client.confirmParentEmailChange(token);
       else {
-        const verified = await client.verifyParentAccessToken(token);
+        const verified = await (signInLink ? client.verifyParentAccessToken(token) : client.verifyParentAccessToken(token, dateOfBirth));
         if (verified?.checkout_status === 'failed') {
           setNotice('You’re signed in, but we couldn’t prepare Checkout. Your registration is incomplete, and the club has been notified.');
         }
@@ -145,11 +147,18 @@ export function ParentAccessPage({ client }: { client: Client }) {
       navigate('/manage-registration', { replace: true });
     } catch (reason) {
       const code = (reason as { message?: string }).message;
-      setError(emailChange && code === 'email_change_busy'
+      setLinkFailed(code !== 'date_of_birth_mismatch' && code !== 'too_many_attempts');
+      setError(code === 'date_of_birth_mismatch'
+        ? 'That date of birth doesn’t match. Check it and try again. If you typed it wrong when you registered, register again with the correct date.'
+        : code === 'too_many_attempts'
+          ? 'Too many wrong dates of birth. Wait an hour, then register again, or contact the club.'
+          : emailChange && code === 'email_change_busy'
         ? 'A message is still being sent to your current address. Wait a few minutes, then confirm the change again.'
         : emailChange && code === 'email_change_unavailable'
           ? 'We couldn’t use the new email for these registrations. Your current email is unchanged. Contact the club or request another email-change link.'
-          : 'This link is invalid, expired or already used. Request a fresh link, then try again.');
+          : signInLink || emailChange
+            ? 'This link is invalid, expired or already used. Request a fresh link, then try again.'
+            : 'This link has expired or was already used. A registration not confirmed within one hour is removed, so you may need to register again.');
     } finally {
       setBusy(false);
     }
@@ -294,9 +303,15 @@ export function ParentAccessPage({ client }: { client: Client }) {
             ? 'Continue to the registrations linked to this email address.'
             : registrationEmailChange
               ? 'The club updated an unconfirmed address. Confirm the new address to continue managing the registration.'
-              : 'Confirm that you control this email address to manage the registrations linked to it.'}</p>
-        {error ? <p role="alert">{error} <Link to="/manage-registration" onClick={() => { setError(null); setMode('checking'); setPendingLink(null); }}>Request a fresh link</Link></p> : null}
-        <button type="button" disabled={busy} onClick={() => void confirmLink()}>{busy ? 'Confirming…' : emailChange ? 'Confirm email change' : signInLink ? 'Sign in and continue' : 'Confirm email and continue'}</button>
+              : 'Confirm your email address and the player’s date of birth to continue the registration.'}</p>
+        {error ? <p role="alert">{error}{linkFailed ? <> <Link to="/manage-registration" onClick={() => { setError(null); setMode('checking'); setPendingLink(null); }}>Request a fresh link</Link></> : null}</p> : null}
+        <form onSubmit={(event) => { event.preventDefault(); void confirmLink(); }}>
+          {/* An emailed link alone would let a mistyped address open a child's details. */}
+          {!emailChange && !signInLink ? (
+            <p><label htmlFor="confirm-date-of-birth">Player date of birth</label><span id="confirm-date-of-birth-hint" className="field-hint">As entered on the registration.</span><input id="confirm-date-of-birth" type="date" required autoComplete="off" aria-describedby="confirm-date-of-birth-hint" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} /></p>
+          ) : null}
+          <button type="submit" disabled={busy}>{busy ? 'Confirming…' : emailChange ? 'Confirm email change' : signInLink ? 'Sign in and continue' : 'Confirm email and continue'}</button>
+        </form>
       </section>
     );
   }

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
-import { isValidPinFormat } from './pin';
+import { isGuessablePin, isValidPinFormat } from './pin';
 import { rateLimitClientKey } from '../security/rate-limit';
 import { requestNow } from '../http-time';
 import {
@@ -22,6 +22,7 @@ import {
   reopenCheckIn,
   setCheckInPin,
   undoCheckIn,
+  endCheckInSession,
 } from './service';
 
 const pinSchema = z.object({ pin: z.string() });
@@ -51,6 +52,7 @@ export function registerCheckInRoutes(app: FastifyInstance, deps: AppDeps): void
     if (!parsed.success || !isValidPinFormat(parsed.data.pin)) {
       return reply.code(400).send({ error: 'validation_failed' });
     }
+    if (isGuessablePin(parsed.data.pin)) return reply.code(400).send({ error: 'pin_too_simple' });
 
     const { id } = req.params as { id: string };
     const ok = await setCheckInPin(deps.prisma, id, parsed.data.pin, new Date(), req.adminUserId);
@@ -166,12 +168,22 @@ export function registerCheckInRoutes(app: FastifyInstance, deps: AppDeps): void
     return summary;
   });
 
-  app.get('/api/check-in/lookup', async (req, reply) => {
+  app.delete('/api/check-in/session', async (req, reply) => {
+    const token = req.cookies?.nt_checkin;
+    if (token) await endCheckInSession(deps.prisma, token);
+    reply.clearCookie('nt_checkin', { path: '/' });
+    return reply.code(204).send();
+  });
+
+  // POST so that a child's name is not written into URLs, which proxies log.
+  app.post('/api/check-in/lookup', async (req, reply) => {
     const eventId = await resolveCheckInEvent(deps.prisma, req.cookies?.nt_checkin, requestNow(req));
     if (!eventId) {
       return reply.code(401).send({ error: 'unauthorized' });
     }
-    const query = String((req.query as { q?: string }).q ?? '');
+    const query = String((req.body as { q?: unknown } | null)?.q ?? '').trim();
+    // Too short to identify anyone, and it would list the event's first players.
+    if (query.length < 2) return [];
     return lookupRegistrations(deps.prisma, eventId, query);
   });
 

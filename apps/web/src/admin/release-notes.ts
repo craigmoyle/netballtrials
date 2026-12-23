@@ -7,6 +7,22 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'Confirming registrations, and privacy improvements',
+    changes: [
+      'Families now confirm a registration with the emailed link and the player’s date of birth, within one hour. After that the registration is deleted and they can register again. This includes Day-of registration.',
+      'Incomplete registrations only holds an unconfirmed family for that hour. If email sending is down for longer, ask families to register again; the failed send stays in Needs attention.',
+      'Help now has a data breach response plan: who does what, what to do first, and when to tell the Privacy Commissioner. Print a copy.',
+      'Registering for an All Abilities trial now asks families to agree to the club recording it, because it can reveal a disability. This includes Day-of registration.',
+      'Five wrong dates of birth stop further tries for an hour. Signing in or changing an email no longer confirms anything, and an email change moves only confirmed registrations.',
+      'New check-in PINs can’t be a simple run or repeat. Existing PINs still work, so change any simple ones. After 30 wrong tries only one guess every 30 seconds is checked.',
+      'Volunteers can end check-in on a shared phone, and a name search needs two characters.',
+      'Ticket pages and the Open ticket link stop a week after the trial.',
+      'There is now a Privacy notice page, linked from every public page and from the confirmation emails.',
+      'Player searches no longer put names or dates of birth in web addresses, Day-of registration no longer offers family contacts for autofill, and Admin note fields remind you not to record medical details.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Data retention keeps running',
     changes: [
       'Removing a registration with the reason Other no longer stops the daily job that anonymises old registrations.',
