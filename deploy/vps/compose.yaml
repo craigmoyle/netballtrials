@@ -1,9 +1,16 @@
 name: netball-trials
 
+# API and job containers: no Linux capabilities, no privilege escalation, bounded process count.
+x-hardened: &hardened
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+
 # Trials TEST only: trials.chisholmnetball.com is a future production destination, not a profile in this Compose file.
 # PostgreSQL and the TLS edge come from the netball-vps platform.
 services:
   trials-api:
+    <<: *hardened
     image: netballtrials-api:vps
     stop_grace_period: 70s
     build:
@@ -77,6 +84,7 @@ services:
         ipv4_address: 172.30.30.2
 
   trials-migrate:
+    <<: *hardened
     profiles: [jobs]
     image: netballtrials-migrate:vps
     user: "1000:1000"
@@ -99,6 +107,7 @@ services:
       - trials_db
 
   trials-reminders:
+    <<: *hardened
     profiles: [jobs]
     image: netballtrials-api:vps
     build:
@@ -106,7 +115,8 @@ services:
       dockerfile: Dockerfile
       target: api-runtime
     entrypoint: ["/bin/sh", "-c"]
-    command: ["if [ \"$${ENABLE_TEST_INTEGRATIONS}\" = true ]; then exec npm run send-reminders; else exec npm run send-reminders -- --dry-run; fi"]
+    working_dir: /app/apps/api
+    command: ["if [ \"$${ENABLE_TEST_INTEGRATIONS}\" = true ]; then exec node --import tsx src/scripts/send-reminders.ts; else exec node --import tsx src/scripts/send-reminders.ts --dry-run; fi"]
     environment: &jobs-env
       NODE_ENV: production
       APP_ENV: testing
@@ -132,13 +142,15 @@ services:
       - trials_egress
 
   trials-retention:
+    <<: *hardened
     profiles: [jobs]
     image: netballtrials-api:vps
     build:
       context: ../..
       dockerfile: Dockerfile
       target: api-runtime
-    command: ["npm", "run", "retention"]
+    working_dir: /app/apps/api
+    command: ["node", "--import", "tsx", "src/scripts/retention.ts"]
     environment:
       DATABASE_URL: postgresql://netballtrials_runtime:${TRIALS_RUNTIME_DB_PASSWORD:?Set TRIALS_RUNTIME_DB_PASSWORD in the Trials env file}@db:5432/netballtrials_test?schema=public
     mem_limit: 256m
@@ -148,13 +160,15 @@ services:
 
   # Run by systemd when the retention unit fails. It needs the mail settings the retention job does without.
   trials-retention-alert:
+    <<: *hardened
     profiles: [jobs]
     image: netballtrials-api:vps
     build:
       context: ../..
       dockerfile: Dockerfile
       target: api-runtime
-    command: ["npm", "run", "retention-alert"]
+    working_dir: /app/apps/api
+    command: ["node", "--import", "tsx", "src/scripts/retention-alert.ts"]
     environment: *jobs-env
     mem_limit: 256m
     logging: *bounded-logs
@@ -163,13 +177,15 @@ services:
       - trials_egress
 
   trials-seed-test:
+    <<: *hardened
     profiles: [jobs]
     image: netballtrials-api:vps
     build:
       context: ../..
       dockerfile: Dockerfile
       target: api-runtime
-    command: ["npm", "run", "seed:test-dataset"]
+    working_dir: /app/apps/api
+    command: ["node", "--import", "tsx", "src/scripts/seed-test-dataset.ts"]
     environment:
       NODE_ENV: production
       APP_ENV: testing
