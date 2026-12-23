@@ -151,7 +151,7 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 - After a valid confirmation, the application automatically creates or reuses Stripe Checkout and durably sends the secure continuation link. It must not send a known-expired or unusable Checkout link.
 - Repeated Checkout links remain governed by the normal hold and expiry rules. A new Checkout may be created after a prior session is confirmed expired, without reopening public registration.
 - An ambiguous Stripe outcome blocks a second payment attempt until the Admin checks the provider outcome.
-- If valid Checkout cannot be created at the one-hour reminder, send the parent and the configured Admin mailbox (`chisholmnetball@gmail.com` in production) a clear warning that payment has not been received and the registration is incomplete; provide no dead link and tell both parties to contact the committee immediately.
+- If valid Checkout cannot be created at the final payment reminder, send the parent and the configured Admin mailbox (`chisholmnetball@gmail.com` in production) a clear warning that payment has not been received and the registration is incomplete; provide no dead link and tell both parties to contact the committee immediately.
 
 ### Admin late additions and removals
 
