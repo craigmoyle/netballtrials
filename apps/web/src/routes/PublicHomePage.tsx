@@ -4,6 +4,7 @@ import type { PublicTrialDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
 import { formatTrialDate } from '../formatTrialDate';
+import { CLUB_EMAIL } from '../SiteNavigation';
 
 const CHISHOLM_HOME = 'https://chisholmnetball.com/';
 
@@ -74,6 +75,22 @@ export function PublicHomePage({ client }: { client: Client }) {
           <section aria-labelledby="registration-next-steps-heading">
             <h2 id="registration-next-steps-heading">What happens next</h2>
             <p>After you submit, check the parent or guardian email and follow the confirmation link. Then finish secure Checkout. Registration is complete only after payment is confirmed. Use <Link to="/manage-registration">Manage registrations</Link> to view sibling registrations or continue a pending payment.</p>
+          </section>
+          {/* State only what the code enforces, and keep it in step with the Privacy notice. */}
+          <section className="home-privacy" aria-labelledby="home-privacy-heading">
+            <h2 id="home-privacy-heading">Privacy &amp; Child Data Protection</h2>
+            <ul>
+              <li><strong>You confirm it.</strong> A registration needs the emailed link and the player’s date of birth within one hour, or it’s deleted.</li>
+              <li><strong>Less on show on the day.</strong> Check-in volunteers don’t see dates of birth or parent contact details.</li>
+              <li><strong>Card details go to Stripe.</strong> We don’t store them.</li>
+              <li><strong>No ads or tracking.</strong> We don’t use advertising, analytics or tracking tools.</li>
+              <li><strong>Not kept forever.</strong> Registration details are removed or anonymised four years after the event, or after 30 days if unpaid. Sent emails and backups are handled separately.</li>
+            </ul>
+            <p>Parents and players: sign in with the email used to register to see your registration details, and to change them while registration is open. We email you a link, so there’s no password.</p>
+            <p><Link to="/manage-registration">Sign in to Manage registrations</Link></p>
+            <p>After registration closes, email the club to correct something.</p>
+            <p><a href={`mailto:${CLUB_EMAIL}?subject=Privacy%20request`}>Email {CLUB_EMAIL}</a></p>
+            <p><Link to="/privacy">Read the full Privacy notice</Link></p>
           </section>
         </div>
       </div>

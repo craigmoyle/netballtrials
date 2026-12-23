@@ -131,7 +131,8 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 - A verified email may manage all confirmed registrations linked to it, including siblings. An unconfirmed registration is not shown, and signing in or changing email never confirms it.
 - Parent email addresses are trimmed and lowercased when stored and matched exactly. No character in an address acts as a wildcard, so one family can never reach another family's registrations. Typing capitals when signing in still works.
 - Parents may update permitted contact/player details, position choices and pending Checkout before closure/roster lock, and may withdraw with a clear no-refund warning.
-- DOB and association corrections remain Admin-reviewed because they can affect identity, eligibility and planning.
+- While editing is open, parents may also correct date of birth and member association. The API applies the Admin correction rules (age inside the event's range, no duplicate, active association) and records change history and an audit entry. Date of birth changes are limited to three a day per email and per network, so the duplicate reply can't be used to guess another child's date of birth. A registration flagged for age is corrected only by an Admin. After editing closes, corrections go through the club.
+- Manage registrations shows the registration details, including after editing closes.
 - Payment status is never parent-editable.
 - Email changes require verification at the new address. They update confirmed linked registrations together, notify the old address, invalidate unsuitable old links, preserve reviewable audit history and safely rebind pending Checkout or confirmation work.
 - Logout affects only that session. Admin removal or a security response may revoke all relevant sessions.
@@ -281,7 +282,7 @@ One family's personal data is never shown to another family. Association contact
 - Financial books are maintained separately for at least seven years; the application is not the accounting record.
 - Gmail Sent copies follow mailbox/provider retention and are outside the application's four-year period.
 - Backups require their own encrypted expiry/restore policy and are not considered application retention overrides. The `netball-vps` platform backs up the database daily to Backblaze B2, encrypted before upload, with a 35-day expiry rule set in the bucket. A restore can bring back removed details until the next cleanup.
-- Parents ask for access or correction by email. No right to have details deleted on request is offered until the law requires it of the club.
+- Parents and players see and correct registration details themselves in Manage registrations, signing in with the registration's email; players have no separate accounts. Anything else goes to the club email. No right to have details deleted on request is offered until the law requires it of the club. The landing page summarises privacy protections; state only what the code enforces there.
 - Physio is provided at State Titles and nothing about it is recorded. With All Abilities registrations held, treat the club as covered by the Privacy Act (our reading, not legal advice). The Children's Online Privacy Code, which starts about 10 December 2027, excludes entities that provide a health service, so its deletion right is not expected to apply. Check again before it starts, and if the physio arrangement changes.
 - Selector sheets are paper output. Completed ratings and notes are handled and disposed of by the committee; no scans, photos or digital rating records are imported into the app.
 

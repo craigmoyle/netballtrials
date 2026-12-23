@@ -411,6 +411,8 @@ export interface RosterDTO {
 }
 
 export interface ParentRegistrationUpdateDTO {
+  dateOfBirth?: string;
+  memberAssociation?: string;
   playerFirstName?: string;
   playerLastName?: string;
   parentName?: string;

@@ -59,6 +59,7 @@ function mockClient(overrides: Record<string, unknown> = {}) {
     completeFakePayment: vi.fn(),
     requestParentEmailChange: vi.fn(),
     logoutParent: vi.fn(),
+    listPublicAssociations: vi.fn().mockResolvedValue([{ id: 'm', name: 'MENA' }, { id: 'w', name: 'Waverley' }]),
     ...overrides,
   } as unknown as Client;
 }
@@ -69,6 +70,34 @@ afterEach(() => {
 });
 
 describe('ParentAccessPage', () => {
+  it('shows the registration details after editing has closed', async () => {
+    const closed = { ...registration('r1', 'Ada Lovelace'), canEdit: false, canWithdraw: false, canContinueCheckout: false, status: 'PAID' as const };
+    render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={mockClient({ listParentRegistrations: vi.fn().mockResolvedValue([closed]) })} /></MemoryRouter>);
+
+    const details = (await screen.findByText('Registration details')).closest('details')!;
+    for (const value of ['2 April 2012', 'MENA', 'Anne Parent', 'parent@example.test', '0400000000']) expect(details).toHaveTextContent(value);
+    expect(screen.getByText(/Editing has closed/)).toBeInTheDocument();
+    expect(screen.queryByText(/inactive/)).not.toBeInTheDocument();
+  });
+
+  it('sends date of birth and association only when the parent changes them', async () => {
+    const ada = registration('r1', 'Ada Lovelace');
+    const update = vi.fn().mockResolvedValue(ada);
+    render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={mockClient({ listParentRegistrations: vi.fn().mockResolvedValue([ada]), updateParentRegistration: update })} /></MemoryRouter>);
+
+    await screen.findByRole('option', { name: 'Waverley' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    expect(update.mock.calls[0][1]).not.toHaveProperty('dateOfBirth');
+    expect(update.mock.calls[0][1]).not.toHaveProperty('memberAssociation');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled());
+    fireEvent.change(screen.getByLabelText('Player date of birth'), { target: { value: '2012-05-04' } });
+    fireEvent.change(screen.getByLabelText('Member association'), { target: { value: 'Waverley' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith('r1', expect.objectContaining({ dateOfBirth: '2012-05-04', memberAssociation: 'Waverley' })));
+  });
+
   it('uses the same neutral response whether or not an address has registrations', async () => {
     const api = mockClient();
     render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={api} /></MemoryRouter>);

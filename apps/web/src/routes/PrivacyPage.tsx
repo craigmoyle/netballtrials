@@ -45,7 +45,8 @@ export function PrivacyPage() {
       <p>We use cookies only to keep people signed in. While you fill in the registration form, a draft is saved in that browser tab for up to an hour. We don’t use advertising, analytics or tracking tools.</p>
 
       <h2>Seeing and correcting your information</h2>
-      <p>You can view and update many details in <a href="/manage-registration">Manage registrations</a>. To get a copy of what we hold, or to correct a date of birth or member association, email {email}.</p>
+      <p>Parents and players can sign in to <a href="/manage-registration">Manage registrations</a> with the email used to register, to see their registration details and change them while registration is open.</p>
+      <p>For anything else we hold, such as the emails we have sent, or to correct something after registration closes, email {email}.</p>
 
       <h2>Complaints</h2>
       <p>Email the club first at {email}. If you aren’t satisfied with our response, you can contact the Office of the Australian Information Commissioner at <a href="https://www.oaic.gov.au/">oaic.gov.au</a>.</p>
