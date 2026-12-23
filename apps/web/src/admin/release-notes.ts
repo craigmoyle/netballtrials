@@ -11,6 +11,7 @@ export const releaseNotes: ReleaseNote[] = [
     changes: [
       'Families now confirm a registration with the emailed link and the player’s date of birth, within one hour. After that the registration is deleted and they can register again. This includes Day-of registration.',
       'Incomplete registrations only holds an unconfirmed family for that hour. If email sending is down for longer, ask families to register again; the failed send stays in Needs attention.',
+      'Help now has a data breach response plan: who does what, what to do first, and when to tell the Privacy Commissioner. Print a copy.',
       'Registering for an All Abilities trial now asks families to agree to the club recording it, because it can reveal a disability. This includes Day-of registration.',
       'Five wrong dates of birth stop further tries for an hour. Signing in or changing an email no longer confirms anything, and an email change moves only confirmed registrations.',
       'New check-in PINs can’t be a simple run or repeat. Existing PINs still work, so change any simple ones. After 30 wrong tries only one guess every 30 seconds is checked.',

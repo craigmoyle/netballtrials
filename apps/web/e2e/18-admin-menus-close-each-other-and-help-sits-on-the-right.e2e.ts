@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import * as h from './helpers';
 
@@ -37,5 +38,8 @@ test('Admin menus close each other, close on outside click or Escape, and Help s
   await help.locator('summary').click();
   const panel = await help.locator('.admin-nav-menu-links').boundingBox();
   expect(panel!.x + panel!.width).toBeLessThanOrEqual(1280);
+  // The open panel covers part of the page, so check it alone, then the page with it closed.
+  expect((await new AxeBuilder({ page }).include('.admin-help-menu').analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
   await h.expectAccessible(page);
 });

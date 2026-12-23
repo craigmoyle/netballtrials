@@ -269,6 +269,7 @@ One family's personal data is never shown to another family. Association contact
 
 - A public Privacy notice (`/privacy`) is linked from every public page, the registration form and the confirmation emails. Change it in the same release as any change to what is collected, who sees it, which providers hold it or when it is removed.
 - No advertising, analytics or third-party tracking. No medical information is collected, and Admin note fields say not to record it. Registering for an All Abilities event (matched by division name) can reveal a disability, so it needs its own consent, checked by the API.
+- Admin Help holds the data breach response plan. It names roles, never people, because the site's code is public. Server containment steps are in `deploy/vps/README.md`.
 - Player names and dates of birth are not put in web addresses. Logs and job output must not contain personal data.
 
 ### Retention and paper records

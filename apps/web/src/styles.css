@@ -442,7 +442,7 @@ thead { background: var(--blue-pale); }
   @page { size: A4 landscape; margin: 12mm; }
   html, body { width: 100%; min-width: 0; margin: 0; background: var(--paper); }
   body * { visibility: hidden !important; }
-  .sheet-preview, .sheet-preview *, .roster-page, .roster-page *, .player-reference-report, .player-reference-report *, .environment-banner, .environment-banner * { visibility: visible !important; }
+  .sheet-preview, .sheet-preview *, .roster-page, .roster-page *, .player-reference-report, .player-reference-report *, .breach-plan-page, .breach-plan-page *, .environment-banner, .environment-banner * { visibility: visible !important; }
   .environment-banner { position: fixed; z-index: 100; top: -9mm; left: 0; display: block; width: 100%; padding: 1.5mm 2mm; border: 1px solid #111; color: #111; background: #fff; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .environment-screen-label { display: none; }
   .environment-print-label { display: inline; }
@@ -456,6 +456,10 @@ thead { background: var(--blue-pale); }
   .roster-filter-hidden { display: table-row !important; }
   .roster-table .roster-number-column, .roster-table .roster-detail-column { display: table-cell !important; }
   .player-reference-report { position: absolute; inset: 9mm 0 0; width: 100%; margin: 0; padding: 0; }
+  .admin-help-page.breach-plan-page { position: absolute; inset: 9mm 0 auto; max-width: none; margin: 0; padding: 0; font-size: 10pt; }
+  .breach-plan-page * { max-width: none; }
+  .breach-plan-page section { margin-block: 4mm; padding-bottom: 0; }
+  .breach-plan-page h2 { break-after: avoid; }
   .player-reference-print-context { display: block; margin-bottom: 4mm; font-weight: 650; }
   .player-reference-report .table-scroll { overflow: visible; max-height: none; }
   .player-reference-table { width: 100%; min-width: 0; table-layout: fixed; font-size: 8pt; }
@@ -552,6 +556,8 @@ thead { background: var(--blue-pale); }
 .admin-help-page nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin-block: 1.25rem 1.5rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
 .admin-help-page section { margin-block: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
 .admin-help-page section h2 { margin-top: 0; }
+.breach-plan-page dt { margin-top: 0.75rem; font-weight: 700; }
+.breach-plan-page dd { margin: 0.15rem 0 0; }
 .release-notes-list { margin: 0; padding: 0; list-style: none; }
 .release-notes-list > li { padding-block: 1rem; border-top: 1px solid var(--line); }
 .release-notes-list > li:first-child { border-top: 0; padding-top: 0; }

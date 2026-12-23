@@ -50,4 +50,22 @@ Run scheduled jobs manually with `sudo systemctl start netball-trials-reminders.
 ## Rules
 
 - Never run `docker compose down -v`. The `netball_postgres_data` volume is owned by the platform project and holds all databases.
-- No persistent off-host backup destination or retention policy is configured.
+- The `netball-vps` platform backs up the database daily to Backblaze B2, encrypted before upload. Its README covers restore and retention.
+
+## Breach containment
+
+For the technical lead. The plan itself (who does what, assessing and notifying) is under Help, Data breach plan, in the Admin site. These names are for hosted TEST; update them when production exists.
+
+```sh
+# Save the logs first. A redeploy loses them.
+sudo docker logs netball-trials-trials-api-1 > breach-logs.txt 2>&1
+# Restart (re-reads Infisical), or stop the app
+sudo docker restart netball-trials-trials-api-1
+sudo docker stop netball-trials-trials-api-1
+# Stop scheduled reminder emails
+sudo systemctl stop netball-trials-reminders.timer
+# Sign everyone out and cancel every emailed link
+sudo docker exec netball-db-1 psql -U netball_host_admin -d netballtrials_test -c 'DELETE FROM "Session"; DELETE FROM "LoginToken"; DELETE FROM "ParentAccessSession"; DELETE FROM "ParentAccessToken"; DELETE FROM "CheckInSession";'
+```
+
+Cancelling links also cancels unconfirmed sign-ups' confirmation links, so those families may need to register again. Start the app and the reminder timer again when it is safe.

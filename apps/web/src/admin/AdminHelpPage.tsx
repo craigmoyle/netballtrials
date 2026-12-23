@@ -11,6 +11,7 @@ export function AdminHelpPage() {
         <a href="#communications">Communications</a>
         <a href="#settings-and-access">Settings and staff access</a>
         <a href="#privacy">Privacy and records</a>
+        <Link to="/admin/help/data-breach">Data breach plan</Link>
         <Link to="/admin/help/release-notes">Release notes</Link>
       </nav>
 
@@ -52,6 +53,7 @@ export function AdminHelpPage() {
         <h2 id="privacy-help-heading">Privacy and records</h2>
         <p>Use player history only to review possible matches across event registrations. Verify a match yourself; the app does not merge people or create permanent player profiles.</p>
         <p>A registration not confirmed with the emailed link and the player’s date of birth within one hour is deleted. Confirmed but unpaid submissions are anonymised after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
+        <p>If personal information goes to the wrong person, is lost or is accessed without permission, follow the <Link to="/admin/help/data-breach">data breach response plan</Link> straight away.</p>
       </section>
     </article>
   );

@@ -337,6 +337,7 @@ describe('App route boundaries', () => {
     expect(within(adminNavigation).queryByRole('link', { name: 'Player history' })).not.toBeInTheDocument();
     expect(within(adminNavigation).getByRole('link', { name: 'Admin guide' })).toHaveAttribute('href', '/admin/help');
     expect(within(adminNavigation).getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', '/admin/help/release-notes');
+    expect(within(adminNavigation).getByRole('link', { name: 'Data breach plan' })).toHaveAttribute('href', '/admin/help/data-breach');
     const setupMenu = within(adminNavigation).getByText('Club setup');
     fireEvent.click(setupMenu);
     expect(within(adminNavigation).getByRole('link', { name: 'Member associations' })).toHaveAttribute('href', '/admin/associations');
@@ -374,6 +375,15 @@ describe('App route boundaries', () => {
     fireEvent.click(helpMenu);
     expect(screen.getByRole('link', { name: 'Release notes' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(document.title).toBe('Release notes | Chisholm Netball Trials'));
+  });
+
+  it('loads the data breach plan from the Admin Help menu', async () => {
+    apiMocks.me.mockResolvedValue({ user: { id: 'admin-1', email: 'admin@example.com' } });
+    renderApp('/admin/help/data-breach');
+
+    expect(await screen.findByRole('heading', { name: 'Data breach response plan', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /OAIC online form/ })).toHaveAttribute('href', expect.stringContaining('webform.oaic.gov.au'));
+    await waitFor(() => expect(document.title).toBe('Data breach plan | Chisholm Netball Trials'));
   });
 
   it('opens the Club audit log from global Admin navigation', async () => {
