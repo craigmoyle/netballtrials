@@ -57,7 +57,7 @@ describe('expireUnverifiedPendingCheckouts', () => {
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: expiredRegistration.id } })).toMatchObject({ status: 'EXPIRED', checkoutSessionId: null });
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: withdrawnRegistration.id } })).toMatchObject({ status: 'WITHDRAWN', checkoutSessionId: null });
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: unresolvedRegistration.id } })).toMatchObject({ status: 'PENDING', checkoutSessionId: 'cs_unresolved' });
-    await expect(assertNoUnverifiedPendingCheckouts(prisma)).rejects.toThrow(/checkout:cutover/);
+    await expect(assertNoUnverifiedPendingCheckouts(prisma)).rejects.toThrow('node --import tsx src/scripts/expire-unverified-checkouts.ts');
     await prisma.registration.update({ where: { id: unresolvedRegistration.id }, data: { status: 'EXPIRED', checkoutSessionId: null } });
     await expect(assertNoUnverifiedPendingCheckouts(prisma)).resolves.toBeUndefined();
   });

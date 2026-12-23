@@ -62,7 +62,7 @@ describe('operator recovery of abandoned mail claims', () => {
     expect(result.stderr).toContain(event.id);
     expect(result.stderr).toContain(delivery.id);
     expect(result.stderr).toContain('--expected-attempt 2');
-    expect(result.stderr).toContain('mail:reconcile');
+    expect(result.stderr).toContain('node --import tsx src/scripts/reconcile-delivery.ts');
     expect(result.stderr).toContain('stopped');
     expect(result.stderr).not.toContain('anne@example.com');
   });

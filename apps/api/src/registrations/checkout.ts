@@ -125,7 +125,7 @@ export async function assertNoUnverifiedPendingCheckouts(prisma: PrismaClient): 
     },
   });
   if (count > 0) {
-    throw new Error('Unverified Checkout sessions remain; run npm run checkout:cutover -w @netball-trials/api before serving traffic');
+    throw new Error('Unverified Checkout sessions remain; run node --import tsx src/scripts/expire-unverified-checkouts.ts before serving traffic');
   }
 }
 

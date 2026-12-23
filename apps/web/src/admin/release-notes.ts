@@ -7,6 +7,13 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'Registration deadlines',
+    changes: [
+      'The home page and Privacy notice now explain when we delete unconfirmed registrations and when families can edit or withdraw a registration.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Plainer wording across the site',
     changes: [
       'Screens and messages are shorter and use everyday words. For example, “Checkout” is now “payment”, check-in “Lookup” is now “Search”, and “Clone for next year” is now “Copy for next year”.',
