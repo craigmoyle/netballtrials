@@ -5,6 +5,7 @@ const deployScript = readFileSync(new URL('../../../../../deploy/vps/deploy.sh',
 const compose = readFileSync(new URL('../../../../../deploy/vps/compose.yaml', import.meta.url), 'utf8');
 const remindersService = readFileSync(new URL('../../../../../deploy/vps/systemd/netball-trials-reminders.service', import.meta.url), 'utf8');
 const retentionService = readFileSync(new URL('../../../../../deploy/vps/systemd/netball-trials-retention.service', import.meta.url), 'utf8');
+const alertService = readFileSync(new URL('../../../../../deploy/vps/systemd/netball-trials-retention-alert.service', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../../../../../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const deployWorkflow = readFileSync(new URL('../../../../../.github/workflows/deploy-test.yml', import.meta.url), 'utf8');
 const receiver = readFileSync(new URL('../../../../../deploy/vps/github-deploy-receiver.sh', import.meta.url), 'utf8');
@@ -58,6 +59,15 @@ describe('Trials VPS operations', () => {
     expect(deployScript).toContain('/run/lock/netball-trials-operations.lock');
     expect(remindersService).toContain('/run/lock/netball-trials-operations.lock');
     expect(retentionService).toContain('/run/lock/netball-trials-operations.lock');
+  });
+
+  it('emails an alert whenever the retention unit fails', () => {
+    expect(retentionService).toContain('OnFailure=netball-trials-retention-alert.service');
+    expect(alertService).toContain('run --rm --no-deps trials-retention-alert');
+    // The alert must not queue behind the lock, which may be why retention failed.
+    expect(alertService).not.toContain('flock');
+    expect(serviceBlock('trials-retention-alert')).toContain('environment: *jobs-env');
+    expect(deployScript).toContain('systemd/netball-trials-retention-alert.service');
   });
 
   it('waits for healthy services before enabling and verifying both timers', () => {

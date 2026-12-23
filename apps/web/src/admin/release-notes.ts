@@ -7,6 +7,13 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'You’re told if data retention fails',
+    changes: [
+      'If the daily job that removes or anonymises old registrations fails or skips an event, the club mailbox now gets an email. Pass it to whoever runs the server.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Privacy summary on the home page',
     changes: [
       'The home page now summarises how children’s details are protected, and links to the Privacy notice and the club email.',

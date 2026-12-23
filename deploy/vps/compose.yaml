@@ -102,7 +102,7 @@ services:
       target: api-runtime
     entrypoint: ["/bin/sh", "-c"]
     command: ["if [ \"$${ENABLE_TEST_INTEGRATIONS}\" = true ]; then exec npm run send-reminders; else exec npm run send-reminders -- --dry-run; fi"]
-    environment:
+    environment: &jobs-env
       NODE_ENV: production
       APP_ENV: testing
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-fake}
@@ -140,6 +140,22 @@ services:
     logging: *bounded-logs
     networks:
       - trials_db
+
+  # Run by systemd when the retention unit fails. It needs the mail settings the retention job does without.
+  trials-retention-alert:
+    profiles: [jobs]
+    image: netballtrials-api:vps
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: api-runtime
+    command: ["npm", "run", "retention-alert"]
+    environment: *jobs-env
+    mem_limit: 256m
+    logging: *bounded-logs
+    networks:
+      - trials_db
+      - trials_egress
 
   trials-seed-test:
     profiles: [jobs]

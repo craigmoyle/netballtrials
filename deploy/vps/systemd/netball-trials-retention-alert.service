@@ -1,0 +1,10 @@
+[Unit]
+Description=Email an alert when Netball Trials data retention fails
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/netball/netballtrials/deploy/vps
+ExecStart=/usr/bin/docker compose --env-file /opt/netball/trials.env -f compose.yaml --profile jobs run --rm --no-deps trials-retention-alert
+TimeoutStartSec=5min

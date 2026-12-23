@@ -295,6 +295,7 @@ No additional approval gate is required for production release. The following ar
 - Normal local API requests should complete within about two seconds outside deliberate provider calls or long-running generation jobs.
 - QR or manual check-in feedback should normally complete within five seconds on the expected network and device.
 - Reminder and retention jobs complete or report an explicit failure; silent success is not acceptable.
+- A failed or partly skipped retention run emails the sender mailbox, without personal data.
 - Tests, build and dependency audit pass before a deploy.
 - Admin, parent and volunteer browser flows are checked after material user-flow changes.
 - Payment TEST and mail TEST work before a provider-related release.

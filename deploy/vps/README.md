@@ -44,6 +44,7 @@ Client → edge (TLS, `netball-vps`) → `trials-web` (static files, headers, AP
 
 - `netball-trials-reminders` runs every 15 minutes. Hosted TEST integrations send reminders and retries live. The fake-provider profile performs a safe dry run with no external sends or state changes.
 - `netball-trials-retention` runs daily at 03:00 local server time and removes expired personal data.
+- If that job fails or has to skip an event, `netball-trials-retention-alert` emails the sender address (`MAIL_FROM`). Send one by hand to check mail works: `sudo systemctl start netball-trials-retention-alert.service`. Nothing alerts if the timer itself never runs or Docker is down.
 
 Run scheduled jobs manually with `sudo systemctl start netball-trials-reminders.service` or `sudo systemctl start netball-trials-retention.service`. These units use the same lock as migrations, so scheduled/manual jobs cannot overlap a migration.
 

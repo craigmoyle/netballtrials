@@ -97,6 +97,7 @@ fi
 install -m 0644 \
   systemd/netball-trials-reminders.service systemd/netball-trials-reminders.timer \
   systemd/netball-trials-retention.service systemd/netball-trials-retention.timer \
+  systemd/netball-trials-retention-alert.service \
   /etc/systemd/system/
 systemctl daemon-reload
 edge_headers=$("${PLATFORM_COMPOSE[@]}" exec -T edge wget -SO- --header="Host: $TRIALS_DOMAIN" http://127.0.0.1/api/health 2>&1 || true)
