@@ -6,6 +6,11 @@ import { ORPHANED_PAYMENT_REVIEW_REASON } from '../review/service';
 
 const ANONYMIZED_DOB = new Date('1900-01-01T00:00:00.000Z');
 
+// The database requires a note whenever the removal reason is Other, so replace it rather than clear it.
+function anonymizedRemovalNote(removalReason: string | null): string | null {
+  return removalReason === 'Other' ? 'Removed by data retention' : null;
+}
+
 export const APPLICATION_RETENTION_YEARS = 4;
 export const INCOMPLETE_REGISTRATION_RETENTION_DAYS = 30;
 
@@ -31,6 +36,9 @@ export function isPastRetentionCutoff(eventDate: Date, now: Date): boolean {
 export type RetentionDeferral = {
   eventId: string;
   deliveries: Array<{ id: string; attempts: number; status: EmailDeliveryState }>;
+  /** Absent when unresolved deliveries are the cause. */
+  reason?: 'parent_busy' | 'failed';
+  error?: unknown;
 };
 
 type AnonymizedReference = { registrationId: string; anonymizedRef: string };
@@ -145,9 +153,12 @@ export async function anonymizeExpiredRegistrations(
 
       const registrations = await tx.registration.findMany({
         where: { eventId, anonymizedAt: null },
-        select: { id: true, status: true, parentEmail: true },
+        select: { id: true, status: true, parentEmail: true, removalReason: true },
       });
-      if (!await tryLockParents(tx, registrations)) return 0;
+      if (!await tryLockParents(tx, registrations)) {
+        deferred = { eventId, deliveries: [], reason: 'parent_busy' };
+        return 0;
+      }
       const rewritten: AnonymizedReference[] = [];
       for (const registration of registrations) {
         const anonymizedRef = `anon_${randomUUID()}`;
@@ -158,7 +169,7 @@ export async function anonymizeExpiredRegistrations(
             dateOfBirth: ANONYMIZED_DOB, parentAuthorityConfirmedAt: null,
             parentName: '', parentEmail: '', parentMobile: '', memberAssociation: '',
             qrToken: null, checkoutSessionId: null, paymentIntentId: null, legacyPaymentRef: null,
-            checkedInBy: null, bibNumber: null, ageFlagged: false, removalNote: null, duplicateOfRegistrationId: null,
+            checkedInBy: null, bibNumber: null, ageFlagged: false, removalNote: anonymizedRemovalNote(registration.removalReason), duplicateOfRegistrationId: null,
             statusBeforeAnonymization: registration.status,
             status: 'WITHDRAWN', anonymizedAt: now, anonymizedRef,
           },
@@ -229,7 +240,12 @@ export async function anonymizeExpiredRegistrations(
       await tx.siteAssociationCommunication.deleteMany({ where: { id: { in: deletableCampaigns.map((campaign) => campaign.id) } } });
       await tx.checkInSession.deleteMany({ where: { eventId } });
       return rewritten.length;
-    }, { timeout: 60_000 });
+    }, { timeout: 60_000 }).catch((error: unknown) => {
+      // One event that cannot be processed must not stop retention for the rest.
+      if (!onDeferred) throw error;
+      deferred = { eventId, deliveries: [], reason: 'failed', error };
+      return 0;
+    });
     if (deferred) onDeferred?.(deferred);
   }
   return anonymized;
@@ -281,9 +297,12 @@ export async function anonymizeIncompleteRegistrations(
 
       const expired = await tx.registration.findMany({
         where: { id: { in: ids }, ...incompleteStatuses, anonymizedAt: null },
-        select: { id: true, status: true, parentEmail: true },
+        select: { id: true, status: true, parentEmail: true, removalReason: true },
       });
-      if (!await tryLockParents(tx, expired)) return 0;
+      if (!await tryLockParents(tx, expired)) {
+        deferred = { eventId, deliveries: [], reason: 'parent_busy' };
+        return 0;
+      }
       const rewritten: AnonymizedReference[] = [];
       for (const registration of expired) {
         const anonymizedRef = `anon_${randomUUID()}`;
@@ -294,7 +313,7 @@ export async function anonymizeIncompleteRegistrations(
             parentAuthorityConfirmedAt: null, parentEmailVerifiedAt: null, parentFollowUpSentAt: null,
             parentName: '', parentEmail: '', parentMobile: '', memberAssociation: '',
             qrToken: null, checkoutSessionId: null, paymentIntentId: null, legacyPaymentRef: null,
-            checkedInBy: null, bibNumber: null, ageFlagged: false, removalNote: null, duplicateOfRegistrationId: null,
+            checkedInBy: null, bibNumber: null, ageFlagged: false, removalNote: anonymizedRemovalNote(registration.removalReason), duplicateOfRegistrationId: null,
             statusBeforeAnonymization: registration.status, status: 'WITHDRAWN', anonymizedAt: now, anonymizedRef,
           },
         });
@@ -362,7 +381,12 @@ export async function anonymizeIncompleteRegistrations(
       }
       await pruneUnusedParentArtifacts(tx, expired.map((registration) => registration.parentEmail));
       return rewritten.length;
-    }, { timeout: 60_000 });
+    }, { timeout: 60_000 }).catch((error: unknown) => {
+      // One event that cannot be processed must not stop retention for the rest.
+      if (!onDeferred) throw error;
+      deferred = { eventId, deliveries: [], reason: 'failed', error };
+      return 0;
+    });
     if (deferred) onDeferred?.(deferred);
   }
   return anonymized;
