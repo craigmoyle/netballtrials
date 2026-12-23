@@ -127,6 +127,19 @@ describe('Trials VPS operations', () => {
     expect(serviceBlock('trials-migrate')).toContain('user: "1000:1000"');
   });
 
+  it.each(['trials-api', 'trials-migrate', 'trials-reminders', 'trials-retention', 'trials-retention-alert', 'trials-seed-test'])('drops privileges in %s', (service) => {
+    expect(compose).toMatch(/^x-hardened: &hardened\n  cap_drop: \[ALL\]\n  security_opt: \[no-new-privileges:true\]\n  pids_limit: 256$/m);
+    expect(serviceBlock(service)).toContain('<<: *hardened');
+  });
+
+  // The runtime image ships without npm, so a job command that calls it would only fail on the host.
+  it('runs jobs with node from scripts that exist', () => {
+    expect(compose).not.toMatch(/\bnpm\b/);
+    const scripts = [...compose.matchAll(/src\/scripts\/[a-z-]+\.ts/g)].map(([path]) => path);
+    expect(scripts).toHaveLength(5);
+    for (const path of scripts) expect(() => readFileSync(new URL(`../../../${path}`, import.meta.url))).not.toThrow();
+  });
+
   it('dry-runs the scheduler when hosted TEST integrations are fake', () => {
     expect(serviceBlock('trials-reminders')).toContain('ENABLE_TEST_INTEGRATIONS');
     expect(serviceBlock('trials-reminders')).toContain('--dry-run');

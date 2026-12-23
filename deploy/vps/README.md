@@ -121,6 +121,8 @@ The internal Caddy runs as `1000:1000` on port 8080 with a read-only root filesy
 
 ## Jobs and timers
 
+The API image has no `npm`. Run one-off operator scripts with `node` from `/app/apps/api`, for example `node --import tsx src/scripts/reconcile-delivery.ts`.
+
 - `netball-trials-reminders` runs every 15 minutes. Hosted TEST integrations send reminders and retries live. The fake-provider profile performs a safe dry run with no external sends or state changes.
 - `netball-trials-retention` runs daily at 03:00 local server time and removes expired personal data.
 - If that job fails or has to skip an event, `netball-trials-retention-alert` emails the sender address (`MAIL_FROM`). Send one by hand to check mail works: `sudo systemctl start netball-trials-retention-alert.service`. Nothing alerts if the timer itself never runs or Docker is down.
