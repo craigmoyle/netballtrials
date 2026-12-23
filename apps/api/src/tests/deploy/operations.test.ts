@@ -70,6 +70,16 @@ describe('Trials VPS operations', () => {
     expect(deployScript).toContain('systemd/netball-trials-retention-alert.service');
   });
 
+  it('keeps the required verify check dependent on every other job', () => {
+    const gate = workflow.slice(workflow.indexOf('\n  verify:'), workflow.indexOf('\n  e2e:'));
+    expect(gate).toContain('needs: [test, artifacts, e2e]');
+    // Without this a failed dependency skips the job, and a skipped required check counts as passing.
+    expect(gate).toContain('if: always()');
+    expect(gate).toContain('needs.test.result }}" = success');
+    expect(gate).toContain('needs.artifacts.result }}" = success');
+    expect(gate).toContain('needs.e2e.result }}" = success');
+  });
+
   it('waits for healthy services before enabling and verifying both timers', () => {
     expect(deployScript).toMatch(/up -d --no-deps --wait/);
     expect(deployScript).toMatch(/systemctl enable --now.*netball-trials-reminders\.timer.*netball-trials-retention\.timer/s);
