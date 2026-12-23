@@ -33,12 +33,12 @@ const PRIVACY_POINTS = [
   {
     title: 'Old details are cleared',
     icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 8v4l3 2',
-    text: 'Never confirmed: deleted after one hour. Unpaid: personal details removed after 30 days. Other registrations: personal details removed four years after the event. Payment records, sent emails and backups are kept separately.',
+    text: 'You have one hour to confirm. If an Admin corrects your email address, the hour starts again. Every five minutes we delete unconfirmed registrations whose time is up. Unpaid: personal details removed after 30 days. Other registrations: personal details removed four years after the event. Payment records, sent emails and backups are kept separately.',
   },
   {
     title: 'You stay in control',
     icon: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M5 20a7 7 0 0 1 14 0',
-    text: 'Parents and players can see their registration details. While registration is open they can also change them or withdraw. Withdrawing doesn’t erase the record or automatically refund the fee.',
+    text: 'Parents and players can see their registration details. You can edit or withdraw a pending or paid registration while registration is open. This stops once the player checks in or gets a bib number, or when check-in closes. Withdrawing doesn’t erase the record or automatically refund the fee.',
   },
 ];
 

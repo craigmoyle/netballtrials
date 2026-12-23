@@ -15,7 +15,8 @@ describe('PublicHomePage privacy callout', () => {
     expect(screen.getByRole('heading', { name: 'Privacy & security' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(6);
     // The retention periods must match apps/api/src/retention and registrations/unverified.
-    expect(screen.getByText(/deleted after one hour\. Unpaid: personal details removed after 30 days\..*personal details removed four years after the event/)).toBeInTheDocument();
+    expect(screen.getByText(/one hour to confirm.*Admin corrects your email address.*Every five minutes.*Unpaid: personal details removed after 30 days\..*personal details removed four years after the event/)).toBeInTheDocument();
+    expect(screen.getByText(/edit or withdraw a pending or paid registration.*player checks in or gets a bib number.*check-in closes/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign in to Manage registrations' })).toHaveAttribute('href', '/manage-registration');
     expect(screen.getByRole('link', { name: 'Read the full Privacy notice' })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: 'Email chisholmnetball@gmail.com' })).toHaveAttribute('href', 'mailto:chisholmnetball@gmail.com?subject=Privacy%20request');
