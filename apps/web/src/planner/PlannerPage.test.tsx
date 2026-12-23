@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { PlannerGapDTO, RoundPlanDTO } from '@netball-trials/types';
@@ -6,6 +6,7 @@ import { PlannerPage } from './PlannerPage';
 import { ApiError } from '../api/client';
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+beforeEach(() => { vi.stubGlobal('confirm', vi.fn().mockReturnValue(true)); });
 
 const event = {
   id: 'e1', name: 'Trials', competitionYear: 2027, division: '15/U', section: 'Ladies',
@@ -229,6 +230,19 @@ describe('PlannerPage', () => {
     await act(async () => { resolveNew({ ok: true, plan: { ...nextDraft, revision: 5 } }); });
     expect(screen.getByText('Draft revision 5 · 2 rounds')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: label })).toBeEnabled();
+  });
+
+  it('asks before a draft replaces the published schedule', async () => {
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(false));
+    const client = {
+      getEvent: vi.fn().mockResolvedValue(event), getPlanPreview: vi.fn().mockResolvedValue(preview()),
+      getPlan: vi.fn().mockResolvedValue(plan()), getPublishedPlan: vi.fn().mockResolvedValue({ ...plan('PUBLISHED'), id: 'published-1', revision: 1 }),
+      publishPlan: vi.fn(),
+    };
+    renderPlanner(client);
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish revision' }));
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('replaces the live schedule'));
+    expect(client.publishPlan).not.toHaveBeenCalled();
   });
 
   it('renders API load and publish failures without losing the settings summary', async () => {

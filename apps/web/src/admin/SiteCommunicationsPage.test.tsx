@@ -1,9 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render as renderPage, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import type { SiteAssociationCampaignDTO } from '@netball-trials/types';
 import { SiteCommunicationsPage } from './SiteCommunicationsPage';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+beforeEach(() => { vi.stubGlobal('confirm', vi.fn().mockReturnValue(true)); });
+
+// The page warns about unsent text, which needs a data router.
+function render(element: ReactElement) {
+  return renderPage(<RouterProvider router={createMemoryRouter([{ path: '/', element }])} />);
+}
 
 const campaign: SiteAssociationCampaignDTO = {
   id: 'campaign-1', eventIds: ['e1', 'e2'], eventNames: ['Spring Trials', 'Open Trials'], associationIds: ['a1'],
@@ -95,5 +103,15 @@ describe('SiteCommunicationsPage', () => {
       eventIds: ['e1', 'e2'], associationIds: ['a1'], subject: 'Details for {{associationName}}', text: '{{eventList}}', batchId: expect.any(String),
     })));
     expect(await screen.findByRole('status')).toHaveTextContent(/message completed: 1 sent, 0 simulated/i);
+  });
+
+  it('cannot send now while a scheduled campaign is being edited', async () => {
+    const client = makeClient();
+    client.listSiteAssociationCampaigns.mockResolvedValue([{ ...campaign, scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', deliveries: [] }]);
+    render(<SiteCommunicationsPage client={client as any} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit scheduled campaign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview message' }));
+    await screen.findByRole('heading', { name: 'Review association message' });
+    expect(screen.queryByRole('button', { name: /send now/i })).not.toBeInTheDocument();
   });
 });

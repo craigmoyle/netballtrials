@@ -4,7 +4,7 @@ import type { CheckInResult } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { announceResult, resultLabel } from './feedback';
 import { notifyCheckInUpdated } from './refresh';
-import { checkInSessionEnded } from './session';
+import { checkInSessionEnded, SESSION_ENDED } from './session';
 
 function announce(result: CheckInResult, contexts: Set<AudioContext>) {
   announceResult(result, {
@@ -41,9 +41,10 @@ export function ScanPage({ client }: { client: Client }) {
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [undoableId, setUndoableId] = useState<string | null>(null);
+  const [undoable, setUndoable] = useState<{ id: string; name: string } | null>(null);
   const [canRescanLastToken, setCanRescanLastToken] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [undoFailed, setUndoFailed] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const lastToken = useRef('');
   const busyRef = useRef(false);
@@ -55,6 +56,7 @@ export function ScanPage({ client }: { client: Client }) {
     if (busyRef.current || !isActive()) return;
     busyRef.current = true;
     setBusy(true);
+    setUndoFailed(false);
     setError(null);
     setMessage(null);
     try {
@@ -62,15 +64,21 @@ export function ScanPage({ client }: { client: Client }) {
       if (!isActive()) return;
       setResult(scanned);
       setCanRescanLastToken(true);
-      setUndoableId(scanned.result === 'checked_in' ? scanned.registrationId ?? null : null);
+      setUndoable(scanned.result === 'checked_in' && scanned.registrationId
+        ? { id: scanned.registrationId, name: scanned.playerName ?? 'the last player' }
+        : null);
       if (scanned.result === 'checked_in') notifyCheckInUpdated();
       announce(scanned, audioContexts.current);
     } catch (error) {
       if (!isActive()) return;
       if (checkInSessionEnded(error)) {
         deactivateSession.current?.();
-        navigate('/check-in', { replace: true });
-      } else setError('We couldn’t complete the scan. Check the connection, retry this code or use manual lookup.');
+        navigate('/check-in', SESSION_ENDED);
+      } else {
+        // A failed scan must not leave the previous player's green result on screen.
+        setResult(null);
+        setError('We couldn’t complete the scan. Check the connection, retry this code or use manual lookup.');
+      }
     } finally {
       if (isActive()) {
         busyRef.current = false;
@@ -144,16 +152,17 @@ export function ScanPage({ client }: { client: Client }) {
 
   async function undo() {
     const isActive = sessionIsActive.current;
-    if (!undoableId || busyRef.current || !isActive?.()) return;
+    if (!undoable || busyRef.current || !isActive?.()) return;
     // Block camera decodes until the undo settles.
     busyRef.current = true;
     setBusy(true);
+    setUndoFailed(false);
     setError(null);
     setMessage(null);
     try {
-      await client.undoCheckIn(undoableId);
+      await client.undoCheckIn(undoable.id);
       if (!isActive()) return;
-      setUndoableId(null);
+      setUndoable(null);
       setResult(null);
       setCanRescanLastToken(true);
       setMessage('Check-in undone. You can check the player in again.');
@@ -162,8 +171,11 @@ export function ScanPage({ client }: { client: Client }) {
       if (!isActive()) return;
       if (checkInSessionEnded(error)) {
         deactivateSession.current?.();
-        navigate('/check-in', { replace: true });
-      } else setError('We couldn’t undo this check-in. Refresh the page, then try again.');
+        navigate('/check-in', SESSION_ENDED);
+      } else {
+        setUndoFailed(true);
+        setError('We couldn’t undo this check-in. Check the connection, then tap Undo again.');
+      }
     } finally {
       if (isActive()) {
         busyRef.current = false;
@@ -189,9 +201,9 @@ export function ScanPage({ client }: { client: Client }) {
       ) : null}
       <video id="scan-video" muted playsInline aria-label="Camera view for scanning player QR codes" />
       {label ? <p role="status" className="scan-result" data-tone={label.tone}>{label.text}</p> : null}
-      {error && lastToken.current ? <button type="button" disabled={busy} onClick={retryScan}>{busy ? 'Retrying…' : 'Retry scan'}</button> : null}
+      {error && !undoFailed && lastToken.current ? <button type="button" disabled={busy} onClick={retryScan}>{busy ? 'Retrying…' : 'Retry scan'}</button> : null}
       {canRescanLastToken ? <button type="button" disabled={busy} onClick={rearmLastToken}>Scan same code again</button> : null}
-      {undoableId ? <button type="button" disabled={busy} onClick={undo}>Undo last check-in</button> : null}
+      {undoable ? <button type="button" disabled={busy} onClick={undo}>{result ? 'Undo last check-in' : `Undo check-in for ${undoable.name}`}</button> : null}
       <p><Link to="/check-in/lookup">Find the player by name instead</Link></p>
     </section>
   );

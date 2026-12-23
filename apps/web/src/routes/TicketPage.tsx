@@ -6,18 +6,33 @@ import { formatTrialDate } from '../formatTrialDate';
 
 export function TicketPage({ client, token }: { client: Client; token: string }) {
   const [ticket, setTicket] = useState<TicketDTO | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<'missing' | 'unavailable' | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setFailure(null);
     client
       .getTicket(token)
       .then((loaded) => { if (active) setTicket(loaded); })
-      .catch(() => { if (active) setError('We couldn’t find this ticket. Check the link in your confirmation email.'); });
+      .catch((reason: { status?: number }) => { if (active) setFailure(reason.status === 404 ? 'missing' : 'unavailable'); });
     return () => { active = false; };
-  }, [client, token]);
+  }, [client, token, attempt]);
 
-  if (error) return <p role="alert">{error}</p>;
+  if (failure === 'missing') return (
+    <section className="public-page">
+      <h1>Ticket not found</h1>
+      <p role="alert">We couldn’t find this ticket. Check the link in your confirmation email.</p>
+      <p><Link to="/manage-registration">Manage registrations</Link></p>
+    </section>
+  );
+  if (failure) return (
+    <section className="public-page">
+      <h1>We couldn’t load your ticket</h1>
+      <p role="alert">Check your connection, then try again. Your registration isn’t affected.</p>
+      <button type="button" onClick={() => setAttempt((count) => count + 1)}>Try again</button>
+    </section>
+  );
   if (!ticket) return <p role="status">Loading your ticket…</p>;
 
   return (

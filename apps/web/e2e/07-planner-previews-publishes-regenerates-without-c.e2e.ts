@@ -37,6 +37,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   const prefix = (plan: { slots: Array<{ round: number; court: number; position: string; team: number; registrationId: string }> }) =>
     plan.slots.filter((slot) => slot.round === 1).map(({ round, court, position, team, registrationId }) => ({ round, court, position, team, registrationId })).sort((a, b) => `${a.court}:${a.position}:${a.team}`.localeCompare(`${b.court}:${b.position}:${b.team}`));
   expect(prefix(draft)).toEqual(prefix(publishedBefore));
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByText(/Published revision 2/)).toBeVisible();
   const publishedAfterResponse = await h.adminGet(page, request, `${h.API_ORIGIN}/api/admin/events/${h.fixtures.mainEventId}/plan?published=true`);

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { TicketPage } from './TicketPage';
 
@@ -19,5 +19,13 @@ describe('TicketPage', () => {
     expect(screen.getByRole('img', { name: /check-in qr code for ada lovelace/i })).toHaveAttribute('src', 'data:image/png;base64,YWJj');
     expect(screen.getByRole('link', { name: 'Download trial calendar invite' })).toHaveAttribute('href', '/api/public/ticket/opaque-token/calendar');
     expect(screen.queryByText(/anne@example.com/)).not.toBeInTheDocument();
+  });
+
+  it('offers a retry, not a missing-ticket message, when the ticket cannot be loaded', async () => {
+    const getTicket = vi.fn().mockRejectedValueOnce({ status: 503 }).mockRejectedValue({ status: 404 });
+    render(<MemoryRouter><TicketPage client={{ getTicket } as any} token="t" /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(/find this ticket/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Ticket not found' })).toBeInTheDocument();
   });
 });

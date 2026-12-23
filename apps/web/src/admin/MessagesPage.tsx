@@ -3,6 +3,7 @@ import type { CommunicationRecipientDTO, EmailLogDTO, EmailTemplateDTO, Schedule
 import { Link } from 'react-router-dom';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { HelpTip } from './HelpTip';
+import { useUnsavedWarning } from '../useUnsavedSignOut';
 
 type Audience = 'participants';
 type FilterStatus = 'all' | 'PAID' | 'PENDING' | 'EXPIRED' | 'FAILED' | 'WITHDRAWN' | 'checked-in' | 'not-checked-in' | 'eligible' | 'ineligible';
@@ -92,6 +93,9 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
 
   useEffect(() => { void load(); }, [client, eventId]);
 
+  const [unsent, setUnsent] = useState(false);
+  useUnsavedWarning(unsent && Boolean(subject.trim() || text.trim()), 'You have an unsent message. Leave and lose it?');
+
   function invalidatePreview() {
     setPreviewRecipients(null);
     setSendBatchId(null);
@@ -171,6 +175,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         previewedRecipients: previewRecipients.map(({ id, email }) => ({ id, email })),
         subject, text, batchId,
       });
+      setUnsent(false);
       setNotice(`${result.sent} sent, ${result.simulated ?? 0} simulated, ${result.failed} failed${result.ambiguous ? `, ${result.ambiguous} outcome unknown` : ''}.`);
       setSelectedIds([]);
       setCommunicationStep('recipients');
@@ -205,6 +210,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         setScheduled((current) => [result, ...current]);
         setNotice('Message scheduled. Recipients and eligibility will be checked again when it sends.');
       }
+      setUnsent(false);
       setSelectedIds([]);
       setEditingScheduled(null);
       setCommunicationStep('recipients');
@@ -217,6 +223,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
   }
 
   async function removeTemplate(template: EmailTemplateDTO) {
+    if (!window.confirm(`Delete the template “${template.name}”? This can’t be undone.`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -241,6 +248,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         ? await client.updateCommunicationTemplate(editingTemplateId, input)
         : await client.saveCommunicationTemplate(input);
       setTemplates((current) => [...current.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
+      setUnsent(false);
       setTemplateName('');
       setEditingTemplateId(null);
       setNotice('Template saved.');
@@ -266,6 +274,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
   }
 
   async function cancelScheduled(item: ScheduledMessageDTO) {
+    if (!window.confirm(`Cancel the scheduled email “${item.subject}”? It won’t be sent.`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -348,8 +357,8 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       <section aria-labelledby="compose-heading" hidden={communicationStep !== 'compose'}>
         <div className="admin-page-title-row"><h2 id="compose-heading">Compose message</h2><HelpTip label="Template fields">The app fills fields for each recipient when you preview and send. Use playerNames when one household may have more than one registered player.</HelpTip></div>
         <p><label htmlFor="template-select">Use a saved template</label><select id="template-select" value="" onChange={(event) => selectTemplate(event.target.value)}><option value="">Choose a template</option>{templates.filter((template) => template.audience === audience).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></p>
-        <p><label htmlFor="subject">Subject</label><input id="subject" maxLength={200} value={subject} onChange={(event) => { setSubject(event.target.value); invalidatePreview(); }} /></p>
-        <p><label htmlFor="message-body">Message</label><textarea id="message-body" maxLength={5000} value={text} onChange={(event) => { setText(event.target.value); invalidatePreview(); }} /></p>
+        <p><label htmlFor="subject">Subject</label><input id="subject" maxLength={200} value={subject} onChange={(event) => { setSubject(event.target.value); setUnsent(true); invalidatePreview(); }} /></p>
+        <p><label htmlFor="message-body">Message</label><textarea id="message-body" maxLength={5000} value={text} onChange={(event) => { setText(event.target.value); setUnsent(true); invalidatePreview(); }} /></p>
         <p className="template-field-help"><>Available fields: <code>{'{{playerFirstName}}'}</code>, <code>{'{{playerLastName}}'}</code>, <code>{'{{playerName}}'}</code>, <code>{'{{playerNames}}'}</code>, <code>{'{{playerNumber}}'}</code>, <code>{'{{parentName}}'}</code>, <code>{'{{associationName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, and <code>{'{{venue}}'}</code>. Use <code>{'{{playerNames}}'}</code> for households with siblings.</></p>
         <p><label htmlFor="template-name">{editingTemplateId ? 'Edit template name' : 'Save current message as template'}</label><input id="template-name" maxLength={100} value={templateName} onChange={(event) => setTemplateName(event.target.value)} /></p>
         <p><button type="button" className="button-secondary" disabled={busy || !templateName.trim() || !subject.trim() || !text.trim()} onClick={() => void saveTemplate()}>{editingTemplateId ? 'Update template' : 'Save template'}</button>{editingTemplateId ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingTemplateId(null); setTemplateName(''); }}>Stop editing template</button></> : null}</p>
@@ -364,13 +373,15 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
           <p><strong>{subject}</strong></p><p>{text}</p>
           {policyDocumentName ? <p>The event selection policy PDF, {policyDocumentName}, will be attached.</p> : null}
           <ul>{previewRecipients.map((recipient) => <li key={recipient.id}>{recipient.name} — Number {recipient.number ?? 'Not assigned'} — {recipient.email}</li>)}</ul>
-          <p><button type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Sending...' : `Send now to ${previewEmailCount}`}</button></p>
+          {editingScheduled
+            ? <p>You’re editing a scheduled email. Save the schedule changes below, or cancel the edit to send now.</p>
+            : <p><button type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Sending...' : `Send now to ${previewEmailCount}`}</button></p>}
           <fieldset className="form-group">
             <legend>Schedule this message</legend>
             <div className="communication-schedule-help"><HelpTip label="Scheduled messages">Schedules use Australia/Melbourne time. The delivery job sends due messages on its next run.</HelpTip></div>
             <p><label htmlFor="scheduled-local">Send at (Australia/Melbourne)</label><input id="scheduled-local" type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} /></p>
             <button type="button" className="button-secondary" disabled={busy || !scheduleAt} onClick={() => void schedule()}>{editingScheduled ? 'Save schedule changes' : 'Schedule email'}</button>
-            {editingScheduled ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingScheduled(null); invalidatePreview(); setNotice('Scheduled message edit cancelled.'); }}>Cancel schedule edit</button></> : null}
+            {editingScheduled ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingScheduled(null); invalidatePreview(); setCommunicationStep('compose'); setNotice('Scheduled message edit cancelled.'); }}>Cancel schedule edit</button></> : null}
           </fieldset>
         </section>
       ) : null}

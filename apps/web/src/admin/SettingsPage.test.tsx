@@ -1,3 +1,4 @@
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SettingsPage } from './SettingsPage';
@@ -21,12 +22,13 @@ const status = {
 };
 
 function renderSettings(client: Record<string, unknown>) {
-  render(<SettingsPage client={{
+  const page = <SettingsPage client={{
     listStaff: vi.fn().mockResolvedValue({ admins: [], maxAdmins: null }),
     inviteStaff: vi.fn().mockResolvedValue({ status: 'sent' }),
     removeStaff: vi.fn().mockResolvedValue(null),
     ...client,
-  } as any} />);
+  } as any} />;
+  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: page }])} />);
 }
 
 describe('SettingsPage', () => {

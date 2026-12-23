@@ -163,4 +163,31 @@ describe('ParentAccessPage', () => {
     expect(screen.getByRole('heading', { name: 'Grace Hopper · E2E 15/U Ladies' })).toBeInTheDocument();
     await waitFor(() => expect(api.listParentRegistrations).toHaveBeenCalled());
   });
+
+  it('reports a failed save beside the registration and names the field at fault', async () => {
+    const rows = [registration('one', 'Ada Lovelace'), registration('two', 'Grace Hopper')];
+    const updateParentRegistration = vi.fn().mockRejectedValue({ status: 400, message: 'validation_failed', fields: ['parentMobile'] });
+    const api = mockClient({ listParentRegistrations: vi.fn().mockResolvedValue(rows), updateParentRegistration });
+    render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={api} /></MemoryRouter>);
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Save changes' }))[1]);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/mobile number using only digits/i);
+    expect(alert).not.toHaveTextContent(/position/i);
+    const second = screen.getByRole('heading', { name: /grace hopper/i }).closest('section')!;
+    expect(second).toContainElement(alert);
+    expect(second.querySelector('input[type=tel]')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('shows the sign-in form again when a fresh link is requested', async () => {
+    const api = mockClient({
+      verifyParentAccessToken: vi.fn().mockRejectedValue({ status: 404 }),
+      listParentRegistrations: vi.fn().mockRejectedValue({ status: 401 }),
+    });
+    render(<MemoryRouter initialEntries={['/manage-registration/verify#token=expired-token&action=sign-in']}><ParentAccessPage client={api} /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in and continue' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Request a fresh link' }));
+    expect(await screen.findByLabelText('Parent or guardian email')).toBeInTheDocument();
+  });
 });

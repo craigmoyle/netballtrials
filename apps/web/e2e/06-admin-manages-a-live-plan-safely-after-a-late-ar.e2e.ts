@@ -193,6 +193,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   expect(roundOneSignature(draft)).toEqual(roundOneSignature(beforeRebuild));
   expect(draft.slots.some((slot: { round: number; registrationId: string }) => slot.round === 2 && slot.registrationId === playerOneId)).toBe(false);
   await page.getByRole('link', { name: 'Review draft in Plan Rounds' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.locator('p').filter({ hasText: /^Published revision 4/ })).toBeVisible();
 

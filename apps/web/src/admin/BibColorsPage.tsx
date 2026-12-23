@@ -116,7 +116,7 @@ export function BibColorsPage({ client }: { client: Client }) {
       </form>
       {colors.length === 0 ? <p>No colours in the catalogue yet.</p> : (
         <div className="table-scroll" role="region" aria-label="Club bib colours" tabIndex={0}>
-          <table>
+          <table className="bib-colors-table">
             <caption>Club bib colours</caption>
             <thead><tr><th scope="col">Swatch</th><th scope="col">Colour</th><th scope="col">Hex</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody>

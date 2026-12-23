@@ -19,6 +19,7 @@ export function AssociationsPage({ client }: { client: Client }) {
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -49,6 +50,7 @@ export function AssociationsPage({ client }: { client: Client }) {
     }
     setError(null);
     setMessage(null);
+    setAdding(true);
     try {
       const created = await client.createAssociation({
         name: name.trim(),
@@ -62,6 +64,8 @@ export function AssociationsPage({ client }: { client: Client }) {
       setMessage(`${created.name} added.`);
     } catch (err) {
       setError(err instanceof ApiError && err.status === 409 ? 'That association already exists.' : 'Could not add the association. Your entry is still here; try again.');
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -138,7 +142,7 @@ export function AssociationsPage({ client }: { client: Client }) {
           <p><label htmlFor="associationName">Association name</label><input id="associationName" required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></p>
           <p><label htmlFor="new-primary-contact-name">Primary contact name (optional)</label><input id="new-primary-contact-name" maxLength={120} value={primaryContactName} onChange={(event) => setPrimaryContactName(event.target.value)} /></p>
           <p><label htmlFor="new-primary-contact-email">Primary contact email (optional)</label><input id="new-primary-contact-email" type="email" maxLength={320} value={primaryContactEmail} onChange={(event) => setPrimaryContactEmail(event.target.value)} /></p>
-          <button type="submit" disabled={!name.trim()}>Add association</button>
+          <button type="submit" disabled={adding || !name.trim()}>{adding ? 'Adding…' : 'Add association'}</button>
         </fieldset>
       </form>
       {associations.length === 0 ? <p>No member associations added yet.</p> : (

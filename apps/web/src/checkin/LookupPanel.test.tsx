@@ -129,4 +129,22 @@ describe('LookupPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /check in/i }));
     expect(await screen.findByRole('status')).toHaveTextContent('Ada Lovelace, Number 5');
   });
+
+  it('hides the last check-in once another name is typed, keeping a named undo', async () => {
+    vi.useFakeTimers();
+    const client = {
+      lookup: vi.fn().mockResolvedValue([{ id: 'r1', playerName: 'Ada Lovelace', bibNumber: null, checkedIn: false }]),
+      manualCheckIn: vi.fn().mockResolvedValue({ result: 'checked_in', registrationId: 'r1', playerName: 'Ada Lovelace', bibNumber: 7, referToCommittee: false }),
+    };
+    render(<MemoryRouter><LookupPanel client={client as any} /></MemoryRouter>);
+    const input = screen.getByLabelText(/player name/i);
+    fireEvent.change(input, { target: { value: 'Ada' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check in' })); });
+    expect(screen.getByText('Ada Lovelace, Number 7')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'Grace' } });
+    expect(screen.queryByText('Ada Lovelace, Number 7')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo check-in for Ada Lovelace' })).toBeInTheDocument();
+  });
 });

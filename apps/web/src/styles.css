@@ -574,7 +574,7 @@ thead { background: var(--blue-pale); }
 .help-tip-content { position: absolute; z-index: 20; top: calc(100% + 0.3rem); left: 0; width: min(24rem, calc(100vw - 3rem)); padding: 0.75rem; color: var(--ink); background: var(--paper); border: 1px solid var(--line); font-size: 0.9rem; font-weight: 400; line-height: 1.45; }
 .help-tip:not([open]) > .help-tip-content { display: none; }
 .help-tip-content strong { display: block; margin-bottom: 0.25rem; }
-.field-group-help { margin: 0 0 0.5rem; }
+.field-group-help { margin: 0.35rem 0 0.75rem; font-size: var(--type-consequence-note); }
 .round-sheet-help, .communication-schedule-help { margin-block: 0.4rem; }
 .selector-position-order { max-width: 46rem; margin: 1rem 0; padding: 0.75rem 1rem; border: 1px solid var(--line); }
 .selector-position-order legend { padding-inline: 0.25rem; font-weight: 650; }
@@ -854,3 +854,21 @@ thead { background: var(--blue-pale); }
 @media print { .public-site-footer { display: none; } }
 
 .communication-audience-note { margin-block: 1rem; }
+
+@media (max-width: 38rem) {
+  .bib-colors-table, .bib-colors-table caption, .bib-colors-table tbody { display: block; width: 100%; min-width: 0; }
+  .bib-colors-table caption { margin-top: 1rem; }
+  .bib-colors-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bib-colors-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  .bib-colors-table tbody th, .bib-colors-table tbody td { display: block; border: 0; padding: 0; }
+  .bib-colors-table tbody td:last-child { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+}
+
+@media (max-width: 38rem) {
+  .public-site-header .app-brand { flex-basis: 8rem; }
+  .public-site-header .public-access-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .checkin-header { flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding-block: 0.5rem; }
+  .checkin-header .app-brand { flex: 0 0 5.5rem; align-items: center; min-height: 2.75rem; }
+  .checkin-header .checkin-context { flex: 1 1 0; min-width: 0; }
+  .checkin-header .app-nav { order: 3; width: 100%; }
+}

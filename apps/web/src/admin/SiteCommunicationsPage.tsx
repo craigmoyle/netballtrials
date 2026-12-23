@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { EmailTemplateDTO, EventDTO, MemberAssociationDTO, SiteAssociationCampaignDTO, SiteAssociationCommunicationPreviewDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
+import { useUnsavedWarning } from '../useUnsavedSignOut';
 
 type Audience = 'participants' | 'associations';
 type Tab = 'associations' | 'templates';
@@ -66,6 +67,9 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
 
   const availableTemplates = useMemo(() => templates.filter((template) => template.audience === 'associations'), [templates]);
 
+  const [unsent, setUnsent] = useState(false);
+  useUnsavedWarning(unsent && Boolean(subject.trim() || text.trim()), 'You have an unsent message. Leave and lose it?');
+
   function invalidatePreview() {
     setPreview(null);
     setSendBatchId(null);
@@ -114,6 +118,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
         previewedRecipients: preview.recipients.map(({ id, email }) => ({ id, email })),
         subject, text, batchId,
       });
+      setUnsent(false);
       const sent = result.deliveries.filter((delivery) => delivery.status === 'SENT' && !delivery.simulated).length;
       const simulated = result.deliveries.filter((delivery) => delivery.simulated).length;
       setNotice(result.status === 'COMPLETED' ? `Message completed: ${sent} sent, ${simulated} simulated.` : `Message status: ${result.status.toLowerCase()}. Review delivery history below.`);
@@ -148,6 +153,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
         await client.scheduleSiteAssociationCommunication({ ...input, batchId });
         setNotice('Association message scheduled.');
       }
+      setUnsent(false);
       setEditingCampaign(null);
       invalidatePreview();
       setSelectedAssociationIds([]);
@@ -185,6 +191,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
   }
 
   async function deleteTemplate(template: EmailTemplateDTO) {
+    if (!window.confirm(`Delete the template “${template.name}”? This can’t be undone.`)) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -217,6 +224,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
   }
 
   async function cancelCampaign(campaignId: string) {
+    if (!window.confirm('Cancel this scheduled message? It won’t be sent.')) return;
     setBusy(true);
     setError(null);
     try {
@@ -285,8 +293,8 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
             <p><label htmlFor="site-template-select">Use an association template</label><select id="site-template-select" value="" onChange={(change) => selectTemplate(change.target.value)}>
               <option value="">Choose a template</option>{availableTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
             </select></p>
-            <p><label htmlFor="site-subject">Subject</label><input id="site-subject" maxLength={200} value={subject} onChange={(change) => { setSubject(change.target.value); invalidatePreview(); }} /></p>
-            <p><label htmlFor="site-body">Message</label><textarea id="site-body" maxLength={5000} value={text} onChange={(change) => { setText(change.target.value); invalidatePreview(); }} /></p>
+            <p><label htmlFor="site-subject">Subject</label><input id="site-subject" maxLength={200} value={subject} onChange={(change) => { setSubject(change.target.value); setUnsent(true); invalidatePreview(); }} /></p>
+            <p><label htmlFor="site-body">Message</label><textarea id="site-body" maxLength={5000} value={text} onChange={(change) => { setText(change.target.value); setUnsent(true); invalidatePreview(); }} /></p>
             <p className="template-field-help">Available fields: <code>{'{{associationName}}'}</code>, <code>{'{{contactName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, <code>{'{{venue}}'}</code>, <code>{'{{policyUrl}}'}</code>, and <code>{'{{eventList}}'}</code>.</p>
             <button type="button" disabled={busy || !selectedEventIds.length || !selectedAssociationIds.length || !subject.trim() || !text.trim()} onClick={() => void previewMessage()}>{busy ? 'Working...' : 'Preview message'}</button>
           </section>
@@ -296,7 +304,9 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
               <p>This will send to {preview.count} distinct association contact{preview.count === 1 ? '' : 's'}.</p>
               <p><strong>{preview.subject}</strong></p><pre>{preview.text}</pre>
               <ul>{preview.recipients.map((recipient) => <li key={recipient.id}>{recipient.name} — {recipient.email}</li>)}</ul>
-              <button type="button" disabled={busy || preview.count === 0} onClick={() => void sendNow()}>{busy ? 'Sending...' : `Send now to ${preview.count}`}</button>
+              {editingCampaign
+                ? <p>You’re editing a scheduled message. Save the schedule changes below, or cancel the edit to send now.</p>
+                : <button type="button" disabled={busy || preview.count === 0} onClick={() => void sendNow()}>{busy ? 'Sending...' : `Send now to ${preview.count}`}</button>}
               <form onSubmit={(event) => void scheduleMessage(event)}>
                 <fieldset className="form-group">
                   <legend>Schedule this message</legend>

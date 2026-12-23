@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { MessagesPage } from './MessagesPage';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+beforeEach(() => { vi.stubGlobal('confirm', vi.fn().mockReturnValue(true)); });
 
 const participant = (id: string, name: string, email: string, extra: Partial<Record<string, unknown>> = {}) => ({
   id, name, email, number: null, association: 'MENA', registrationStatus: 'PAID', checkedIn: false, positions: ['GS'], eligible: true, emailVerified: true, ...extra,
@@ -32,7 +33,7 @@ function renderPage(overrides: Record<string, unknown> = {}) {
     retryCommunication: vi.fn().mockResolvedValue({}),
     ...overrides,
   };
-  render(<MemoryRouter><MessagesPage client={client as any} eventId="event-1" /></MemoryRouter>);
+  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <MessagesPage client={client as any} eventId="event-1" /> }])} />);
   return client;
 }
 
@@ -197,5 +198,15 @@ describe('CommunicationsPage', () => {
     await waitFor(() => expect(client.scheduleCommunication).toHaveBeenCalledWith('event-1', expect.objectContaining({ audience: 'participants', recipientIds: ['p1'], subject: 'Reminder', text: 'Tomorrow.', scheduledLocal: '2099-01-15T10:30', batchId: expect.any(String) })));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel scheduled email' }));
     await waitFor(() => expect(client.cancelScheduledCommunication).toHaveBeenCalledWith('event-1', 'scheduled-1'));
+  });
+
+  it('cannot send now while a scheduled email is being edited', async () => {
+    const scheduled = { id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'b', subject: 'Original', body: 'Body', attachmentName: null, scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' };
+    renderPage({ listScheduledCommunications: vi.fn().mockResolvedValue([scheduled]) });
+    await screen.findByText('Ada Lovelace');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit scheduled email' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
+    await screen.findByRole('heading', { name: 'Review recipients' });
+    expect(screen.queryByRole('button', { name: /send now/i })).not.toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import { Link, useBlocker } from 'react-router-dom';
 import { melbourneDateKey, POSITIONS, type EventDTO, type PublicAssociationDTO, type PublicEventDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { CLUB_EMAIL } from '../SiteNavigation';
+import { POSITION_LABELS } from '../positionLabels';
 import { formatFee } from '../formatFee';
 import { RegistrationProgress } from './RegistrationProgress';
 import { formatTrialDate } from '../formatTrialDate';
@@ -21,16 +22,6 @@ const FIELD_LABELS: Record<string, string> = {
   rank3Position: 'Third position',
   parentAuthorityConfirmed: 'Authority to provide player details',
   eligibilityConfirmed: 'Eligibility confirmation',
-};
-
-const POSITION_LABELS: Record<string, string> = {
-  GS: 'Goal shooter (GS)',
-  GA: 'Goal attack (GA)',
-  WA: 'Wing attack (WA)',
-  C: 'Centre (C)',
-  WD: 'Wing defence (WD)',
-  GD: 'Goal defence (GD)',
-  GK: 'Goal keeper (GK)',
 };
 
 const EMPTY = {
@@ -126,6 +117,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   const [draftStorageError, setDraftStorageError] = useState(initialDraft.storageError);
   const errorSummary = useRef<HTMLDivElement>(null);
   const completionHeading = useRef<HTMLHeadingElement>(null);
+  const submitErrorMessage = useRef<HTMLParagraphElement>(null);
   const promptedLocation = useRef<string | null>(null);
   const hasUnsavedDetails = (Object.keys(EMPTY) as (keyof typeof EMPTY)[])
     .some((key) => form[key] !== EMPTY[key]);
@@ -156,6 +148,11 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   useEffect(() => {
     if (fieldErrors.length > 0) errorSummary.current?.focus();
   }, [fieldErrors]);
+
+  // With field errors the summary takes focus; both sit together at the top of the form.
+  useEffect(() => {
+    if (submitError && fieldErrors.length === 0) submitErrorMessage.current?.focus();
+  }, [submitError, fieldErrors]);
 
   useEffect(() => {
     if (blocker.state !== 'blocked') {
@@ -382,7 +379,8 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           </ul>
         </div>
       ) : null}
-      {submitError ? <p role="alert">{submitError}</p> : null}
+      {!adminAssisted ? <p>Left the payment page before paying? Your registration isn’t complete yet. Continue from <Link to="/manage-registration">Manage registrations</Link>.</p> : null}
+      {submitError ? <p ref={submitErrorMessage} tabIndex={-1} role="alert">{submitError}</p> : null}
       {associationError ? (
         <p role="alert">
           We couldn’t load the member associations.{' '}
@@ -395,17 +393,17 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           <legend>Player details</legend>
           <p>
             <label htmlFor="playerFirstName">Player first name (required)</label>
-            <input id="playerFirstName" required autoComplete="given-name" value={form.playerFirstName} aria-invalid={invalid('playerFirstName') || undefined} aria-describedby={describedBy('playerFirstName')} onChange={(e) => set('playerFirstName', e.target.value)} />
+            <input id="playerFirstName" required autoComplete="off" value={form.playerFirstName} aria-invalid={invalid('playerFirstName') || undefined} aria-describedby={describedBy('playerFirstName')} onChange={(e) => set('playerFirstName', e.target.value)} />
             {invalid('playerFirstName') ? <span id="playerFirstName-error">Enter the player's first name.</span> : null}
           </p>
           <p>
             <label htmlFor="playerLastName">Player last name (required)</label>
-            <input id="playerLastName" required autoComplete="family-name" value={form.playerLastName} aria-invalid={invalid('playerLastName') || undefined} aria-describedby={describedBy('playerLastName')} onChange={(e) => set('playerLastName', e.target.value)} />
+            <input id="playerLastName" required autoComplete="off" value={form.playerLastName} aria-invalid={invalid('playerLastName') || undefined} aria-describedby={describedBy('playerLastName')} onChange={(e) => set('playerLastName', e.target.value)} />
             {invalid('playerLastName') ? <span id="playerLastName-error">Enter the player's last name.</span> : null}
           </p>
           <p>
             <label htmlFor="dateOfBirth">Player date of birth (required)</label>
-            <input id="dateOfBirth" required type="date" max={melbourneDateKey(new Date())} value={form.dateOfBirth} aria-invalid={invalid('dateOfBirth') || undefined} aria-describedby={describedBy('dateOfBirth')} onChange={(e) => set('dateOfBirth', e.target.value)} />
+            <input id="dateOfBirth" required type="date" autoComplete="off" max={melbourneDateKey(new Date())} value={form.dateOfBirth} aria-invalid={invalid('dateOfBirth') || undefined} aria-describedby={describedBy('dateOfBirth')} onChange={(e) => set('dateOfBirth', e.target.value)} />
             {invalid('dateOfBirth') ? <span id="dateOfBirth-error">Enter a valid date of birth.</span> : null}
           </p>
           <p>

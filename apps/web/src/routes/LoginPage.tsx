@@ -14,8 +14,11 @@ export function LoginPage({ client }: { client: Client }) {
     try {
       await client.requestLink(email);
       setSent(true);
-    } catch {
-      setError('We couldn’t request the sign-in link. Check your connection, then try again.');
+    } catch (reason) {
+      const { status } = reason as { status?: number };
+      setError(status === 400 ? 'Enter a valid email address.'
+        : status === 429 ? 'Too many attempts. Wait a little while, then try again.'
+          : 'We couldn’t request the sign-in link. Check your connection, then try again.');
     } finally {
       setBusy(false);
     }

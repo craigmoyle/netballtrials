@@ -92,4 +92,11 @@ describe('ReviewPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /acknowledge or resolve/i }));
     expect(resolveNeedsAttention).toHaveBeenCalledWith('e1', 'i1', 'Checked with association');
   });
+
+  it('does not claim nothing needs attention until the queue has loaded', async () => {
+    renderPage({ listNeedsAttention: vi.fn().mockRejectedValue(new Error('down')) });
+    expect(screen.queryByText(/nothing needs attention/i)).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load/i);
+    expect(screen.queryByText(/nothing needs attention/i)).not.toBeInTheDocument();
+  });
 });

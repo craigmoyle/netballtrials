@@ -41,9 +41,11 @@ export function EventControls({
   const [pinRemovalMessage, setPinRemovalMessage] = useState<string | null>(null);
   const [checkInCloseError, setCheckInCloseError] = useState<string | null>(null);
   const [checkInCloseMessage, setCheckInCloseMessage] = useState<string | null>(null);
+  const [settingsAttempt, setSettingsAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setCheckInSettingsError(null);
     client.checkInSettings(eventId)
       .then((settings) => {
         if (!active) return;
@@ -52,8 +54,9 @@ export function EventControls({
       })
       .catch(() => { if (active) setCheckInSettingsError('Could not load check-in settings.'); });
     return () => { active = false; };
-  }, [client, eventId]);
+  }, [client, eventId, settingsAttempt]);
 
+  const unknownSetting = checkInSettingsError ? 'Unknown' : 'Loading status...';
   const registrationOpen = status === 'OPEN' && !registrationClosedAt && new Date(registrationClosesAt).getTime() > Date.now();
   const canReopen = status === 'CLOSED' || (status === 'OPEN' && !registrationOpen);
 
@@ -187,9 +190,9 @@ export function EventControls({
       {eventError ? <p role="alert">{eventError}</p> : null}
       {eventMessage ? <p role="status">{eventMessage}</p> : null}
       <h3>Volunteer check-in</h3>
-      <p>PIN: {pinConfigured === null ? 'Loading status...' : pinConfigured ? 'Configured' : 'Not configured'}</p>
-      <p>Status: {checkInClosedAt ? 'Closed' : 'Open'}</p>
-      {checkInSettingsError ? <p role="alert">{checkInSettingsError}</p> : null}
+      <p>PIN: {pinConfigured === null ? unknownSetting : pinConfigured ? 'Configured' : 'Not configured'}</p>
+      <p>Status: {pinConfigured === null ? unknownSetting : checkInClosedAt ? 'Closed' : 'Open'}</p>
+      {checkInSettingsError ? <p role="alert">{checkInSettingsError} <button type="button" className="button-secondary" onClick={() => setSettingsAttempt((count) => count + 1)}>Retry</button></p> : null}
       <p>
         <label htmlFor="checkInPin">Set or rotate check-in PIN</label>
         <span id="checkInPin-hint" className="field-hint">Use 6 to 8 digits.</span>
@@ -225,7 +228,7 @@ export function EventControls({
         </div>
       ) : null}
       <div className="event-action-group">
-        {checkInClosedAt
+        {pinConfigured === null ? null : checkInClosedAt
           ? <><button type="button" className="button-secondary" disabled={busy} onClick={reopenCheckIn}>Reopen check-in</button><p className="event-consequence-note">You'll confirm before check-in reopens. The configured PIN becomes usable again on the Melbourne event date.</p></>
           : <><button type="button" className="button-secondary" disabled={busy} onClick={closeCheckIn}>Close check-in</button><p className="event-consequence-note">Closing check-in revokes active volunteer sessions.</p></>}
         {checkInCloseError ? <p role="alert">{checkInCloseError}</p> : null}
