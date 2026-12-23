@@ -577,7 +577,7 @@ describe('App route boundaries', () => {
   it('loads the Admin-assisted day-of registration through the protected Admin route', async () => {
     apiMocks.me.mockResolvedValue({ user: { id: 'admin-1', email: 'admin@example.com' } });
     apiMocks.getEvent.mockResolvedValue({
-      id: 'event-1', name: '15/U Ladies', eventDate: '2026-09-12T00:00:00.000Z', venue: 'SNC',
+      id: 'event-1', name: '15/U Ladies', division: '15/U', eventDate: '2026-09-12T00:00:00.000Z', venue: 'SNC',
       startTime: '08:30', gameStartTime: '09:00', competitionYear: 2027, registrationFeeCents: 3500,
       currency: 'aud', policyUrl: null, minAge: 12, maxAge: 15,
     });

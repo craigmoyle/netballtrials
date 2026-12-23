@@ -14,7 +14,7 @@ export function PrivacyPage() {
         <li>About the parent or guardian: name, email address and mobile number.</li>
         <li>About the registration: payment status and amount, check-in time and player number, changes made, and emails we have sent.</li>
       </ul>
-      <p>We don’t ask for medical information. Please don’t send it to us.</p>
+      <p>We don’t ask for medical information, so please don’t send it to us. Registering for an All Abilities trial can reveal a disability. We ask you to agree to that when you register.</p>
 
       <h2>Why we use it</h2>
       <p>To register the player, check eligibility, take payment, run check-in, plan trial games, print selector sheets and send you information about the event. Committee Admins can also search past registrations by exact name and date of birth to see earlier participation.</p>
@@ -44,8 +44,8 @@ export function PrivacyPage() {
       <h2>Cookies and your device</h2>
       <p>We use cookies only to keep people signed in. While you fill in the registration form, a draft is saved in that browser tab for up to an hour. We don’t use advertising, analytics or tracking tools.</p>
 
-      <h2>Seeing, correcting or deleting your information</h2>
-      <p>You can view and update many details in <a href="/manage-registration">Manage registrations</a>. To get a copy of what we hold, correct a date of birth or member association, or ask us to delete details, email {email}. We will tell you what we can do and what we need to keep.</p>
+      <h2>Seeing and correcting your information</h2>
+      <p>You can view and update many details in <a href="/manage-registration">Manage registrations</a>. To get a copy of what we hold, or to correct a date of birth or member association, email {email}.</p>
 
       <h2>Complaints</h2>
       <p>Email the club first at {email}. If you aren’t satisfied with our response, you can contact the Office of the Australian Information Commissioner at <a href="https://www.oaic.gov.au/">oaic.gov.au</a>.</p>

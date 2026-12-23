@@ -107,6 +107,7 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     const receiptHeading = await screen.findByRole('heading', { name: 'Confirm your email' });
     expect(screen.getByText(/check the parent or guardian email for a secure confirmation link/i)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /disability/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Test payment simulation' })).not.toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(receiptHeading));
     const emailHandoffUnload = new Event('beforeunload', { cancelable: true });
@@ -116,6 +117,23 @@ describe('RegisterPage', () => {
     expect(api.getPublicEvent).toHaveBeenCalledWith('e1');
     expect(register).toHaveBeenCalledWith('e1', expect.objectContaining({ parentAuthorityConfirmed: true, eligibilityConfirmed: true }));
     expect(window.sessionStorage.getItem(publicDraftKey)).toBeNull();
+  });
+
+  it('asks for consent only when registering for All Abilities', async () => {
+    const register = vi.fn().mockResolvedValue({ status: 'received' });
+    const api = client(register, { getPublicEvent: vi.fn().mockResolvedValue({ ...publicEvent(), division: 'All Abilities' }) });
+    render(<RegisterPage client={api} eventId="e1" />);
+    await fillRegistrationForm();
+    const consent = screen.getByRole('checkbox', { name: /can reveal a disability/i });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
+    expect(await screen.findByText('Agree to the All Abilities consent to register this player.')).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+
+    fireEvent.click(consent);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
+    await screen.findByRole('heading', { name: 'Confirm your email' });
+    expect(register).toHaveBeenCalledWith('e1', expect.objectContaining({ allAbilitiesConsent: true }));
   });
 
   it('offers recovery without resubmitting when verification is throttled', async () => {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient, type Registration } from '@prisma/client';
-import { melbourneDateKey } from '@netball-trials/types';
+import { melbourneDateKey, isAllAbilities } from '@netball-trials/types';
 import { ageAtDecember31, isAgeInRange, normalizePlayerName } from './eligibility';
 import { lockParentEmails } from '../parents/shared';
 import { dropUnverifiedRegistrations } from './unverified';
@@ -70,6 +70,7 @@ async function createPendingRegistrationWithPolicy(
         ? event && (event.status === 'OPEN' || event.status === 'CLOSED') && melbourneDateKey(now) === event.eventDate.toISOString().slice(0, 10)
         : event?.status === 'OPEN' && !event.registrationClosedAt && event.registrationClosesAt.getTime() > now.getTime();
       if (!event || !allowed) throw new RegistrationConflictError('closed');
+      if (isAllAbilities(event.division) && !values.allAbilitiesConsent) throw new RegistrationValidationError(['allAbilitiesConsent']);
       if (values.dateOfBirth > melbourneDateKey(now)) throw new RegistrationValidationError(['dateOfBirth']);
       const select = { id: true, version: true, competitionYear: true, minAge: true, maxAge: true } as const;
       let policySnapshot = await tx.eventPolicySnapshot.findFirst({ where: { eventId }, orderBy: { version: 'desc' }, select });

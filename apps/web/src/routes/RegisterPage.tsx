@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useBlocker } from 'react-router-dom';
-import { melbourneDateKey, POSITIONS, type EventDTO, type PublicAssociationDTO, type PublicEventDTO } from '@netball-trials/types';
+import { melbourneDateKey, POSITIONS, type EventDTO, type PublicAssociationDTO, type PublicEventDTO, isAllAbilities } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { CLUB_EMAIL } from '../SiteNavigation';
 import { POSITION_LABELS } from '../positionLabels';
@@ -22,6 +22,7 @@ const FIELD_LABELS: Record<string, string> = {
   rank3Position: 'Third position',
   parentAuthorityConfirmed: 'Authority to provide player details',
   eligibilityConfirmed: 'Eligibility confirmation',
+  allAbilitiesConsent: 'All Abilities consent',
 };
 
 const EMPTY = {
@@ -38,6 +39,7 @@ const EMPTY = {
   optInExtraPositions: false,
   parentAuthorityConfirmed: false,
   eligibilityConfirmed: false,
+  allAbilitiesConsent: false,
 };
 
 const REQUIRED_FIELDS: readonly (keyof typeof EMPTY)[] = [
@@ -61,7 +63,7 @@ function isRegistrationDraftForm(value: unknown): value is typeof EMPTY {
     positionFields.every((field) => typeof form[field] === 'string' &&
       (form[field] === '' || POSITIONS.includes(form[field] as (typeof POSITIONS)[number]))) &&
     typeof form.optInExtraPositions === 'boolean' && typeof form.parentAuthorityConfirmed === 'boolean' &&
-    typeof form.eligibilityConfirmed === 'boolean';
+    typeof form.eligibilityConfirmed === 'boolean' && typeof form.allAbilitiesConsent === 'boolean';
 }
 
 function removeRegistrationDraft(eventId: string): boolean {
@@ -232,7 +234,8 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
     submitEvent.preventDefault();
     setSubmitError(null);
     setFieldErrors([]);
-    const missingFields = REQUIRED_FIELDS.filter((field) => {
+    const required = event && isAllAbilities(event.division) ? [...REQUIRED_FIELDS, 'allAbilitiesConsent' as const] : REQUIRED_FIELDS;
+    const missingFields = required.filter((field) => {
       const value = form[field];
       return typeof value === 'string' ? value.trim().length === 0 : !value;
     });
@@ -445,6 +448,19 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
                 : 'I am authorised to provide these details and consent to their use as described in Privacy details. If the player is under 18, I am their parent, guardian or responsible person, or have their permission to act on their behalf (required).'}
             </label>
           </p>
+          {isAllAbilities(event.division) ? (
+            <>
+              {invalid('allAbilitiesConsent') ? <p id="allAbilitiesConsent-error">Agree to the All Abilities consent to register this player.</p> : null}
+              <p>
+                <label htmlFor="allAbilitiesConsent">
+                  <input id="allAbilitiesConsent" required type="checkbox" checked={form.allAbilitiesConsent} aria-invalid={invalid('allAbilitiesConsent') || undefined} aria-describedby={describedBy('allAbilitiesConsent')} onChange={(e) => set('allAbilitiesConsent', e.target.checked)} />{' '}
+                  {adminAssisted
+                    ? 'They also agree to the club recording that the player is trialling for All Abilities, which can reveal a disability, and using it as described in Privacy details (required).'
+                    : 'I agree to the club recording that this player is trialling for All Abilities, which can reveal a disability, and using it as described in Privacy details (required).'}
+                </label>
+              </p>
+            </>
+          ) : null}
         </fieldset>
 
         <fieldset id="position-preferences" className="form-group">

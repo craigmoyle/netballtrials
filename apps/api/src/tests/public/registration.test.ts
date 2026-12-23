@@ -57,6 +57,20 @@ async function registerAndContinue(input = payload) {
 }
 
 describe('POST /api/public/events/:id/registrations', () => {
+  it('will not record an All Abilities registration without consent', async () => {
+    await prisma.event.update({ where: { id: eventId }, data: { division: ' all abilities ' } });
+    const url = `/api/public/events/${eventId}/registrations`;
+
+    const refused = await app.inject({ method: 'POST', url, payload });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().fields).toEqual(['allAbilitiesConsent']);
+    expect(await prisma.registration.count()).toBe(0);
+
+    const accepted = await app.inject({ method: 'POST', url, payload: { ...payload, allAbilitiesConsent: true } });
+    expect(accepted.statusCode).toBe(202);
+    expect(await prisma.registration.count()).toBe(1);
+  });
+
   it('requires email confirmation before a parent can continue to Checkout', async () => {
     const response = await app.inject({ method: 'POST', url: `/api/public/events/${eventId}/registrations`, payload });
     expect(response.statusCode).toBe(202);

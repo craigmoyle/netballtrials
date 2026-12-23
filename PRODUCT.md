@@ -268,7 +268,7 @@ History shows only event/season, division, association, position choices, attend
 One family's personal data is never shown to another family. Association contacts are Admin-only. QR/ticket data contains only a random bearer token, and public ticket views stop revealing identifying details after their operational period, which ends seven days after the event. The parent portal drops the ticket link at the same time.
 
 - A public Privacy notice (`/privacy`) is linked from every public page, the registration form and the confirmation emails. Change it in the same release as any change to what is collected, who sees it, which providers hold it or when it is removed.
-- No advertising, analytics or third-party tracking. No medical information is collected, and Admin note fields say not to record it.
+- No advertising, analytics or third-party tracking. No medical information is collected, and Admin note fields say not to record it. Registering for an All Abilities event (matched by division name) can reveal a disability, so it needs its own consent, checked by the API.
 - Player names and dates of birth are not put in web addresses. Logs and job output must not contain personal data.
 
 ### Retention and paper records
@@ -280,7 +280,8 @@ One family's personal data is never shown to another family. Association contact
 - Financial books are maintained separately for at least seven years; the application is not the accounting record.
 - Gmail Sent copies follow mailbox/provider retention and are outside the application's four-year period.
 - Backups require their own encrypted expiry/restore policy and are not considered application retention overrides. The `netball-vps` platform backs up the database daily to Backblaze B2, encrypted before upload, with a 35-day expiry rule set in the bucket. A restore can bring back removed details until the next cleanup.
-- Parents ask for access, correction or deletion by email. There is no in-app tool to delete one child's details yet. The Children's Online Privacy Code (registered 10 December 2026, starting about December 2027) gives children a right to have information destroyed; whether it binds the club has not been decided. The agreed request process, not yet built, is in `docs/privacy-deletion-requests.md`.
+- Parents ask for access or correction by email. No right to have details deleted on request is offered until the law requires it of the club.
+- Physio is provided at State Titles and nothing about it is recorded. With All Abilities registrations held, treat the club as covered by the Privacy Act (our reading, not legal advice). The Children's Online Privacy Code, which starts about 10 December 2027, excludes entities that provide a health service, so its deletion right is not expected to apply. Check again before it starts, and if the physio arrangement changes.
 - Selector sheets are paper output. Completed ratings and notes are handled and disposed of by the committee; no scans, photos or digital rating records are imported into the app.
 
 ## Release and Operational Targets
