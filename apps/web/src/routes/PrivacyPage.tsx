@@ -33,8 +33,8 @@ export function PrivacyPage() {
       <h2>How long we keep it</h2>
       <ul>
         <li>A registration whose email and date of birth aren’t confirmed within one hour is deleted.</li>
-        <li>A confirmed registration that isn’t completed with payment is anonymised after 30 days.</li>
-        <li>Other registration details are removed or anonymised four calendar years after the event date.</li>
+        <li>A confirmed registration that isn’t paid for has its personal details removed after 30 days.</li>
+        <li>We remove personal details from other registrations four calendar years after the event date.</li>
         <li>Payment and tax records may be kept separately for longer.</li>
         <li>Emails in the club’s Gmail Sent folder are outside this schedule.</li>
         <li>Your ticket page stops showing the player’s details a week after the trial.</li>

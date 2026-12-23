@@ -139,11 +139,11 @@ async function sendPaymentStage(
     const validLinks = checkouts.map(({ registration, url }) => `${registrationName(registration)}: ${url}`).join('\n');
     const unavailableNames = unavailable.map(registrationName).join(', ');
     const details = warning
-      ? `No payment has been received and the registration is incomplete. We could not prepare secure Checkout for ${unavailableNames}. Please contact the club immediately.${validLinks ? `\n\nCheckout is still available for the other registration(s):\n${validLinks}` : ''}`
-      : `Registration is incomplete until payment is received. Complete the secure Checkout below:\n\n${validLinks}`;
+      ? `No payment has been received and the registration is incomplete. We couldn’t set up the payment page for ${unavailableNames}. Contact the club now.${validLinks ? `\n\nYou can still pay for your other registrations:\n${validLinks}` : ''}`
+      : `Registration is incomplete until payment is received. Pay using the link below:\n\n${validLinks}`;
     const message = {
       subject: warning ? `Payment warning: ${event.name}` : `Complete payment for ${event.name}`,
-      text: `${details}\n\nEvent: ${event.name}\nStart: ${event.startTime}\n\nIf you have already paid, contact the club to check the payment record.`,
+      text: `${details}\n\nEvent: ${event.name}\nArrival time: ${event.startTime}\n\nAlready paid? Contact the club so we can check.`,
     };
     try {
       const delivery = await sendEmailToRegistrationGroup(deps, {
@@ -174,7 +174,7 @@ async function sendPaymentStage(
             batchId: adminBatchId,
           }, {
             subject: `Admin payment warning: ${event.name}`,
-            text: `Event: ${event.name}\nPlayer: ${registrationName(registration)}\nRegistration ID: ${registration.id}\nError category: checkout_unavailable\nNo payment has been received and the registration is incomplete. Contact the guardian immediately.`,
+            text: `Event: ${event.name}\nPlayer: ${registrationName(registration)}\nRegistration ID: ${registration.id}\nProblem: we couldn’t set up the payment page (checkout_unavailable)\nNo payment has been received, so the registration is incomplete. Contact the parent or guardian now.`,
           }, now);
           result.sent += delivery.sentThisRun;
           result.simulated += delivery.simulatedThisRun;

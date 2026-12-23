@@ -45,9 +45,9 @@ describe('PlannerPage', () => {
     };
     renderPlanner(client);
     expect(await screen.findByText(/28 checked-in players/i)).toBeInTheDocument();
-    expect(screen.getByText(/minimum round lower bound: 2/i)).toBeInTheDocument();
-    expect(screen.getByText(/18 minutes.*180-minute window/i)).toBeInTheDocument();
-    expect(screen.getByText(/2 courts.*8-minute games.*rank minimums 1\/0\/0.*playing window 09:00–12:00/i)).toBeInTheDocument();
+    expect(screen.getByText(/minimum rounds: 2/i)).toBeInTheDocument();
+    expect(screen.getByText(/18 of the 180 minutes available/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 courts.*8-minute games.*minimum games per position choice 1\/0\/0.*playing window 09:00–12:00/i)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Both teams GS–GK/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /Team A GK–GS/ }));
     fireEvent.click(screen.getByRole('button', { name: /generate draft/i }));
@@ -100,10 +100,10 @@ describe('PlannerPage', () => {
       getEvent: vi.fn().mockResolvedValue(event), getPlanPreview: vi.fn().mockResolvedValue(preview()),
       getPlan: vi.fn().mockResolvedValue(published), reconcilePlan,
     });
-    const reconcile = await screen.findByRole('button', { name: 'Reconcile roster changes' });
+    const reconcile = await screen.findByRole('button', { name: 'Update plan for roster changes' });
     fireEvent.click(reconcile);
     expect(await screen.findByText('Draft revision 3 · 2 rounds')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Reconcile roster changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update plan for roster changes' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(gap.message);
     expect(screen.getByText('Draft revision 3 · 2 rounds')).toBeInTheDocument();
     expect(reconcilePlan).toHaveBeenCalledTimes(2);
@@ -125,6 +125,17 @@ describe('PlannerPage', () => {
     expect(await screen.findByText('Published revision 3 · 2 rounds')).toBeInTheDocument();
     expect(completePlanRound).toHaveBeenCalledWith('e1', 1, 'plan-1');
     expect(screen.getByRole('button', { name: 'Complete round 2' })).toBeInTheDocument();
+  });
+
+  it('says why a round could not be completed', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const completePlanRound = vi.fn().mockResolvedValue({ ok: false, gaps: [{ code: 'invalid_round', message: 'Only round 2 can be completed next.' }] });
+    renderPlanner({
+      getEvent: vi.fn().mockResolvedValue(event), getPlanPreview: vi.fn().mockResolvedValue(preview()),
+      getPlan: vi.fn().mockResolvedValue(plan('PUBLISHED')), completePlanRound,
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Complete round 1' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only round 2 can be completed next.');
   });
 
   it('does not complete a round when the Admin cancels the confirmation', async () => {
@@ -253,7 +264,7 @@ describe('PlannerPage', () => {
       publishPlan: vi.fn().mockResolvedValue({ ok: false, gaps: [{ code: 'time_window', message: '170 minutes needed but the window is 180' }] }),
     };
     renderPlanner(client);
-    expect(await screen.findByText(/170 minutes.*180-minute window/i)).toBeInTheDocument();
+    expect(await screen.findByText(/170 of the 180 minutes available/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /publish revision/i }));
     expect(await screen.findByText(/170 minutes needed/i)).toBeInTheDocument();
     expect(screen.getByText(/Trials/)).toBeInTheDocument();

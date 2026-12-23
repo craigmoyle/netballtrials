@@ -18,8 +18,8 @@ test('Admin can edit automatic email copy while the fixed reminder lead time sta
   await page.screenshot({ path: testInfo.outputPath('automatic-email-settings-mobile.png'), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByLabel('Reminder subject').fill('Reminder: {{eventName}} is coming up');
-  await expect(page.getByLabel('Send reminder (hours before event start)')).toHaveValue('24');
-  await expect(page.getByLabel('Send reminder (hours before event start)')).toHaveAttribute('readonly');
+  await expect(page.getByLabel('Send reminder (hours before arrival time)')).toHaveValue('24');
+  await expect(page.getByLabel('Send reminder (hours before arrival time)')).toHaveAttribute('readonly');
   await page.getByText('Preview with sample details').last().click();
   await expect(page.getByText('Reminder: Sample Trials is coming up')).toBeVisible();
   await page.getByRole('button', { name: 'Save automatic email settings' }).click();

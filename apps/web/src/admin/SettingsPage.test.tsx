@@ -57,8 +57,8 @@ describe('SettingsPage', () => {
     });
 
     expect(await screen.findByRole('heading', { name: 'Automatic payment reminders' })).toBeInTheDocument();
-    expect(screen.getByText(/24 hours and 1 hour before event start/i)).toBeInTheDocument();
-    expect(screen.getByText(/one reminder per stage and household/i)).toBeInTheDocument();
+    expect(screen.getByText(/24 hours and 1 hour before arrival time/i)).toBeInTheDocument();
+    expect(screen.getByText(/each household gets one reminder each time/i)).toBeInTheDocument();
   });
 
   it('edits automatic message copy and reminder lead time with a sample preview', async () => {
@@ -71,7 +71,7 @@ describe('SettingsPage', () => {
     renderSettings(client);
 
     fireEvent.change(await screen.findByLabelText('Confirmation subject'), { target: { value: 'Welcome {{playerName}} — {{eventName}}' } });
-    expect(screen.getByLabelText('Send reminder (hours before event start)')).toHaveValue(24);
+    expect(screen.getByLabelText('Send reminder (hours before arrival time)')).toHaveValue(24);
     fireEvent.click(screen.getAllByText('Preview with sample details')[0]!.closest('summary')!);
     expect(screen.getByText(/Sample Player is registered for Sample Trials/i)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Save automatic email settings' }));
@@ -145,7 +145,7 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Infisical secret manager' })).toBeInTheDocument();
     const infisical = screen.getByRole('region', { name: 'Infisical secret manager' });
-    expect(infisical).toHaveTextContent(/not enabled for this API deployment/i);
+    expect(infisical).toHaveTextContent(/isn’t turned on for this server/i);
     expect(infisical).toHaveTextContent(/INFISICAL_UNIVERSAL_AUTH_CLIENT_ID.*INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET.*INFISICAL_PROJECT_ID.*INFISICAL_ENVIRONMENT/);
     expect(screen.queryByLabelText('Project ID')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Universal Auth client secret/i)).not.toBeInTheDocument();
@@ -157,7 +157,7 @@ describe('SettingsPage', () => {
       stripe: { configured: false, updatedAt: null }, gmail: { configured: false, updatedAt: null },
     }), getAutomaticEmailSettings: vi.fn().mockResolvedValue(automaticEmail) });
 
-    expect(await screen.findByText(/uses fake payment and email providers/i)).toBeInTheDocument();
+    expect(await screen.findByText(/uses fake payment and email services/i)).toBeInTheDocument();
     expect(screen.getByText(/Infisical settings are disabled here/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('New Stripe secret key')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('New Gmail OAuth refresh token')).not.toBeInTheDocument();

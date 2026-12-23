@@ -42,12 +42,12 @@ export function PlayerHistoryPage({ client }: { client: Client }) {
         <section aria-labelledby="history-results-heading">
           <h2 id="history-results-heading">Possible matching registrations</h2>
           <p role="note">Confirm these records are for the same player before relying on this history. A matching name and date of birth is not proof of identity.</p>
-          {truncated ? <p role="note">Showing the newest 50 retained matches. Check the name and date of birth again if an expected event is missing.</p> : null}
+          {truncated ? <p role="note">Showing the newest 50 matches. Check the name and date of birth again if an expected event is missing.</p> : null}
           <p className="scroll-region-note">Scroll sideways to compare all trial details.</p>
           <div className="table-scroll" role="region" aria-label="Player trial history" tabIndex={0}>
             <table className="player-history-table">
               <caption>Trial records for {history[0]?.playerName}</caption>
-              <thead><tr><th scope="col">Event</th><th scope="col">Association</th><th scope="col">Position choices</th><th scope="col">Attendance</th><th scope="col">Games</th><th scope="col">Courts seen</th><th scope="col">Positions played</th><th scope="col">Appearances</th><th scope="col">Unique opponents</th><th scope="col">Repeat meetings</th></tr></thead>
+              <thead><tr><th scope="col">Event</th><th scope="col">Association</th><th scope="col">Position choices</th><th scope="col">Attendance</th><th scope="col">Games</th><th scope="col">Courts</th><th scope="col">Positions played</th><th scope="col">Rounds</th><th scope="col">Different opponents</th><th scope="col">Repeat meetings</th></tr></thead>
               <tbody>{history.map((entry) => {
                 const eventContext = [entry.division, entry.section].filter(Boolean).join(' ');
                 const eventLabel = eventContext && entry.eventName.toLocaleLowerCase().includes(eventContext.toLocaleLowerCase())
@@ -55,7 +55,7 @@ export function PlayerHistoryPage({ client }: { client: Client }) {
                   : [eventContext, entry.eventName].filter(Boolean).join(' — ');
                 return (
                   <tr key={entry.registrationId}>
-                    <th scope="row">{entry.eventDate} · {eventLabel}<br />Season {entry.competitionYear} · Number {entry.number ?? 'Not assigned'}{entry.ageFlagged ? ' · review flagged' : ''}</th>
+                    <th scope="row">{entry.eventDate} · {eventLabel}<br />Season {entry.competitionYear} · Number {entry.number ?? 'Not assigned'}{entry.ageFlagged ? ' · age flagged for review' : ''}</th>
                     <td>{entry.association || '—'}</td>
                     <td>{[entry.rank1Position, entry.rank2Position, entry.rank3Position].filter(Boolean).join(', ')}</td>
                     <td>{entry.checkedIn ? 'Checked in' : entry.registrationStatus === 'PAID' ? 'Not checked in' : entry.registrationStatus}</td>

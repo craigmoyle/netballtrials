@@ -46,7 +46,7 @@ test('Admin assists a family on a closed event day and parent verifies email bef
   await parentPage.getByLabel('Player date of birth').fill('2012-05-04');
   await parentPage.getByRole('button', { name: 'Confirm email and continue' }).click();
   await expect(parentPage.getByRole('heading', { name: 'Manage registrations' })).toBeVisible();
-  await parentPage.getByRole('button', { name: 'Continue to Checkout' }).click();
+  await parentPage.getByRole('button', { name: 'Continue to payment' }).click();
   await expect(parentPage.getByRole('heading', { name: 'Test payment simulation' })).toBeVisible();
   await h.expectAccessible(parentPage);
   await expect(parentPage.getByText(/no real payment will be taken/i)).toBeVisible();

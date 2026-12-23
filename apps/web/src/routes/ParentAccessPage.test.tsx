@@ -139,17 +139,17 @@ describe('ParentAccessPage', () => {
     render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={api} /></MemoryRouter>);
 
     expect(await screen.findByText('Payment failed. This registration isn’t complete.')).toBeInTheDocument();
-    expect(screen.getByText(/contact the club to recover checkout for this registration/i)).toBeInTheDocument();
+    expect(screen.getByText(/contact the club to get a new payment link for this registration/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start a new registration' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Continue to Checkout' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue to payment' })).not.toBeInTheDocument();
   });
 
   it('shows DUPLICATE as a terminal record rather than pending payment', async () => {
     const duplicate = { ...registration('one', 'Ada Lovelace'), status: 'DUPLICATE' as const, canEdit: false, canWithdraw: false, canContinueCheckout: false };
     render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={mockClient({ listParentRegistrations: vi.fn().mockResolvedValue([duplicate]) })} /></MemoryRouter>);
 
-    expect(await screen.findByText('Duplicate registration. The retained registration is the active record.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Continue to Checkout' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Duplicate registration. The other registration we kept is the active one.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continue to payment' })).not.toBeInTheDocument();
   });
 
   it('keeps the session open and surfaces automatic Checkout failure', async () => {
@@ -162,7 +162,7 @@ describe('ParentAccessPage', () => {
     fireEvent.change(await screen.findByLabelText('Player date of birth'), { target: { value: '2012-04-02' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm email and continue' }));
 
-    expect(await screen.findByText(/couldn’t prepare checkout/i)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn’t set up your payment/i)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace · E2E 15/U Ladies' })).toBeInTheDocument();
   });
 

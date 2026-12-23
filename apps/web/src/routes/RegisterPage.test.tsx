@@ -106,7 +106,7 @@ describe('RegisterPage', () => {
     expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     const receiptHeading = await screen.findByRole('heading', { name: 'Confirm your email' });
-    expect(screen.getByText(/check the parent or guardian email for a secure confirmation link/i)).toBeInTheDocument();
+    expect(screen.getByText(/check the parent or guardian email for a confirmation link/i)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: /disability/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Test payment simulation' })).not.toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(receiptHeading));
@@ -151,7 +151,7 @@ describe('RegisterPage', () => {
     await fillRegistrationForm();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t prepare or send the next-step email/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t send the next email/i);
     expect(screen.getByRole('alert')).toHaveTextContent(/won’t create a second registration or charge a payment/i);
     expect(screen.getByLabelText(/player first name/i)).toHaveValue('Ada');
     expect(screen.getByRole('button', { name: 'Continue to email verification' })).toBeEnabled();
@@ -397,7 +397,7 @@ describe('RegisterPage', () => {
     const privacySummary = within(notice).getByText('Privacy details');
     const privacyDetails = privacySummary.closest('details')!;
     expect(privacyDetails).not.toHaveAttribute('open');
-    expect(within(privacyDetails).getByText(/Google\/Gmail, the VPS hosting provider and Backblaze/i)).toBeInTheDocument();
+    expect(within(privacyDetails).getByText(/Google\/Gmail, our hosting company and Backblaze/i)).toBeInTheDocument();
     expect(privacyDetails.querySelector('a[href^="mailto:"]')).toHaveAttribute('href', expect.stringContaining('Privacy%20request'));
     const firstField = await screen.findByLabelText(/player first name/i);
     expect(notice.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -507,7 +507,7 @@ describe('RegisterPage', () => {
     expect(privacyDetails.closest('details')).not.toHaveAttribute('open');
     fireEvent.click(privacyDetails);
     expect(screen.getByText(/volunteers can’t see parent contact details/i)).toBeInTheDocument();
-    expect(screen.getByText(/four calendar years after the event date.*Payment\/tax records may be kept separately for longer.*Gmail Sent copies are outside this retention schedule/i)).toBeInTheDocument();
+    expect(screen.getByText(/four calendar years after the event date.*Payment and tax records may be kept separately for longer.*Gmail Sent folder are outside this schedule/i)).toBeInTheDocument();
   });
 
   it('associates server field errors with controls and focuses the error summary', async () => {

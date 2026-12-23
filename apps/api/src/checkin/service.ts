@@ -35,7 +35,7 @@ export async function setCheckInPin(
     await tx.checkInSession.deleteMany({ where: { eventId, adminSessionId: null } });
     await tx.auditEvent.create({ data: {
       eventId, actorType: 'ADMIN', actorUserId, action: pin ? 'CHECK_IN_PIN_SET' : 'CHECK_IN_PIN_REMOVED',
-      entityType: 'Event', entityId: eventId, reason: pin ? 'Event PIN rotated' : 'Event PIN removed',
+      entityType: 'Event', entityId: eventId, reason: pin ? 'Event PIN set' : 'Event PIN removed',
       afterState: { pinConfigured: Boolean(pin) }, createdAt: now,
     } });
     return true;
@@ -94,7 +94,7 @@ export async function reopenCheckIn(
         eventId,
         actorType: 'ADMIN',
         actorUserId,
-        action: 'CHECK_IN_REOPENED', reason: 'Check-in explicitly reopened by Admin',
+        action: 'CHECK_IN_REOPENED', reason: 'Check-in reopened by Admin',
         entityType: 'Event',
         entityId: eventId,
         beforeState: { checkInClosedAt: event.checkInClosedAt.toISOString() },
@@ -405,7 +405,7 @@ export async function completeLateArrival(
         action: 'LATE_ARRIVAL_COMPLETED',
         entityType: 'Registration',
         entityId: registrationId,
-        reason: 'Paid late arrival after check-in closure',
+        reason: 'Paid player checked in after check-in closed',
         beforeState,
         afterState: { status: 'PAID', checkedInAt: now.toISOString(), bibNumber },
         createdAt: now,
@@ -612,7 +612,7 @@ export async function undoCheckIn(
     if (result.count === 1 && previous) await tx.auditEvent.create({ data: {
       eventId, registrationId, actorType: session.adminSessionId ? 'ADMIN' : 'VOLUNTEER', actorUserId: session.adminSession?.userId,
       action: 'PLAYER_CHECK_IN_UNDONE', entityType: 'Registration', entityId: registrationId,
-      reason: 'Check-in undone by authorised operator', beforeState: { checkedInAt: previous.checkedInAt?.toISOString() ?? null, bibNumber: previous.bibNumber },
+      reason: 'Check-in undone', beforeState: { checkedInAt: previous.checkedInAt?.toISOString() ?? null, bibNumber: previous.bibNumber },
       afterState: { checkedInAt: null, bibNumber: previous.bibNumber }, createdAt: now,
     } });
     return result.count === 1;

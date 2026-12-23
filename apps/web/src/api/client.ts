@@ -95,7 +95,8 @@ async function planAction(
   const response = await fetchResponse(baseUrl, path, init);
   const body = await readJson(response);
   if (response.status === 422) {
-    return { ok: false, gaps: (body?.gaps ?? []) as PlannerGapDTO[] };
+    // Some refusals, such as completing a round out of order, carry only a message.
+    return { ok: false, gaps: (body?.gaps ?? (body?.message ? [{ code: body.error, message: body.message }] : [])) as PlannerGapDTO[] };
   }
   if (!response.ok) {
     throw new ApiError(response.status, body?.error ?? 'request_failed');

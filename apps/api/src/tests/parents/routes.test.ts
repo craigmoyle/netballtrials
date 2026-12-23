@@ -321,6 +321,7 @@ describe('parent registration access', () => {
     expect(response.json()).toMatchObject({ status: 'WITHDRAWN', ticketPath: null });
     expect(await prisma.registrationChangeLog.findMany({ where: { registrationId: paid.id } })).toHaveLength(1);
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: paid.id } })).toMatchObject({ status: 'WITHDRAWN', qrToken: 'ticket-token' });
+    expect(await prisma.auditEvent.findFirstOrThrow({ where: { registrationId: paid.id } })).toMatchObject({ actorType: 'PARENT', actorEmailSnapshot: 'parent@example.test' });
   });
 
   it('leaves a sibling still being registered for the family to confirm', async () => {

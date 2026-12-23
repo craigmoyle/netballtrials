@@ -93,7 +93,7 @@ export async function submitPublicRegistration(page: Page, request: APIRequestCo
   await expect(page.getByText(/Email confirmed. Payment is still pending/i)).toBeVisible();
 
   const checkoutResponse = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && /\/api\/parent\/registrations\/[^/]+\/checkout$/.test(new URL(candidate.url()).pathname));
-  await page.getByRole('button', { name: 'Continue to Checkout' }).click();
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
   const checkout = await (await checkoutResponse).json() as { simulationToken?: string };
   expect(checkout.simulationToken).toBeTruthy();
   await expect(page.getByRole('heading', { name: 'Test payment simulation' })).toBeVisible();

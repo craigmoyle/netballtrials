@@ -45,7 +45,7 @@ export function TicketPage({ client, token }: { client: Client; token: string })
       {ticket.event.venue ? <p>{ticket.event.venue}</p> : null}
       {ticket.bibNumber ? <p>Number {ticket.bibNumber}</p> : null}
       <img className="ticket-qr" src={ticket.qrCode} alt={`Check-in QR code for ${ticket.playerName}`} />
-      <p>Show this QR code to a volunteer when you check in. It is a bearer code, so don’t share it with other people.</p>
+      <p>Show this QR code to a volunteer when you check in. Anyone with this code can use it, so don’t share it.</p>
       <p><a href={client.ticketCalendarUrl(token)} download>Download trial calendar invite</a></p>
       <p><Link to="/manage-registration">Manage registrations</Link></p>
     </section>

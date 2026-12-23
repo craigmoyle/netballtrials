@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { IncompleteRegistrationDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
+import { label } from '../labels';
 
 function formatStartedAt(value: string): string {
   return new Intl.DateTimeFormat('en-AU', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Australia/Melbourne' }).format(new Date(value));
@@ -9,7 +10,7 @@ function formatStartedAt(value: string): string {
 function stageLabel(registration: IncompleteRegistrationDTO): string {
   if (registration.stage === 'EMAIL_CONFIRMATION') return 'Email not confirmed';
   if (registration.stage === 'PAYMENT') return 'Payment pending';
-  return registration.status === 'FAILED' ? 'Payment failed' : 'Checkout expired';
+  return registration.status === 'FAILED' ? 'Payment failed' : 'Payment page expired';
 }
 
 export function IncompleteRegistrationsPage({ client, eventId }: { client: Client; eventId: string }) {
@@ -45,7 +46,7 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
       setNotice(`Verification link sent to ${email}. The address will not change until the parent confirms it.`);
     } catch (reason) {
       setError((reason as { status?: number }).status === 429
-        ? 'Too many verification links have been requested for this address. Wait before trying again.'
+        ? 'Too many verification links have been requested for this address. Wait a while, then try again.'
         : 'Could not send the verification link. Confirm the address with the family and try again.');
     } finally {
       setBusyEmailId(null);
@@ -63,7 +64,7 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
         : item) ?? null);
       setNotice(`Payment reminder sent to ${registration.parentEmail}.`);
     } catch {
-      setError('Could not send the payment reminder. The registration is unchanged; try again.');
+      setError('Could not send the payment reminder. The registration hasn’t changed. Try again.');
     } finally {
       setBusyId(null);
     }
@@ -74,8 +75,8 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
   return (
     <section className="incomplete-registrations-page">
       <h1>Incomplete registrations</h1>
-      <p>A registration that isn’t confirmed within one hour of being submitted is removed. Confirmed registrations stay here for 30 days while payment is incomplete. If you correct an unconfirmed address, verify it with the family through the club first. The verified email can manage every registration linked to it.</p>
-      {error ? <p role="alert">{error} <button type="button" className="button-secondary" onClick={() => setRetry((count) => count + 1)}>Retry</button></p> : null}
+      <p>Registrations not confirmed within one hour of being submitted are removed. Confirmed but unpaid ones stay here for 30 days. Before correcting an unconfirmed email address, check it with the family through the club. The verified email can manage every registration linked to it.</p>
+      {error ? <p role="alert">{error} <button type="button" className="button-secondary" onClick={() => setRetry((count) => count + 1)}>Try again</button></p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {!error && registrations?.length === 0 ? <p>No incomplete registrations from the last 30 days.</p> : null}
       {registrations && registrations.length > 0 ? (
@@ -93,8 +94,8 @@ export function IncompleteRegistrationsPage({ client, eventId }: { client: Clien
                     <th scope="row">{registration.playerName}</th>
                     <td>{registration.parentEmail}</td>
                     <td><time dateTime={registration.startedAt}>{formatStartedAt(registration.startedAt)}</time></td>
-                    <td>{stageLabel(registration)}{registration.parentEmailVerified ? '' : ' · no reminder sent to unverified address'}</td>
-                    <td>{registration.status}</td>
+                    <td>{stageLabel(registration)}{registration.parentEmailVerified ? '' : ' · no reminders until email is verified'}</td>
+                    <td>{label(registration.status)}</td>
                     <td>{canRemind
                       ? <button type="button" className="button-secondary" disabled={busyId === registration.id} onClick={() => void sendReminder(registration)}>{busyId === registration.id ? 'Sending...' : 'Send payment reminder'}</button>
                       : !registration.parentEmailVerified ? (

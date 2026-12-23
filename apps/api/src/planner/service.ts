@@ -271,7 +271,7 @@ export async function generateDraftPlan(
     ? await prisma.roundPlan.findUnique({ where: { id: built.event.publishedPlanId }, include: { players: true } })
     : null;
   if (source?.frozenThroughRound) {
-    return failure('Played rounds are frozen. Regenerate the remaining rounds from the active published revision.');
+    return failure('Played rounds are frozen. Regenerate the remaining rounds from the live schedule.');
   }
   const inactivePlayers = source ? inputFromSnapshot(source).players.filter((player) =>
     source.players.some((snapshot) => snapshot.registrationId === player.registrationId && !snapshot.active)) : [];
@@ -393,7 +393,7 @@ export async function publishPlan(
       if (candidate.frozenThroughRound < source.frozenThroughRound || candidate.frozenThroughRound > source.rounds ||
         candidatePrefix.length !== sourcePrefix.size || candidatePrefix.some((slot) => !sourcePrefix.has(slotKey(slot))) ||
         source.players.some((player) => !player.active && !candidate.players.some((next) => next.registrationId === player.registrationId && !next.active))) {
-        return failure('The draft changes frozen rounds or reactivates an inactive player. Regenerate the remaining rounds from the active published revision.');
+        return failure('The draft changes frozen rounds or brings back a player who was taken out. Regenerate the remaining rounds from the live schedule.');
       }
     }
     const exceptions = source ? frozenExceptions(source, candidateSlots, candidate.frozenThroughRound) : { slots: [], warnings: [] };
@@ -437,7 +437,7 @@ export async function regenerateFromRound(
     return failure('The source plan is not the active published revision.');
   }
   if (!Number.isInteger(fromRound) || fromRound < 1 || fromRound > source.rounds) {
-    return failure(`fromRound must be between 1 and ${source.rounds}`);
+    return failure(`Choose a round from 1 to ${source.rounds}.`);
   }
   if (fromRound <= source.frozenThroughRound) {
     const played = source.frozenThroughRound === 1 ? 'Round 1 is' : `Rounds 1-${source.frozenThroughRound} are`;
@@ -451,14 +451,14 @@ export async function regenerateFromRound(
   }
   const uniqueRemovedIds = new Set(removedRegistrationIds);
   if (uniqueRemovedIds.size !== removedRegistrationIds.length) {
-    return failure('Early-leaver selections must be unique.');
+    return failure('Choose each early leaver only once.');
   }
   const currentPlayers = new Map(built.input.players.map((player) => [player.registrationId, player]));
   const sourcePlayers = new Map(source.players.map((player) => [player.registrationId, player]));
   const removedIds = [...uniqueRemovedIds];
   if (removedIds.some((id) => !currentPlayers.has(id) || !sourcePlayers.get(id)?.active ||
     !source.slots.some((slot) => slot.round >= fromRound && slot.registrationId === id))) {
-    return failure('Each early leaver must be an active, paid and checked-in player assigned in the selected suffix.');
+    return failure('Each early leaver must be playing, paid, checked in and in one of the later rounds you chose.');
   }
 
   const frozenRows = source.slots.filter((slot) => slot.round < fromRound);
@@ -472,7 +472,7 @@ export async function regenerateFromRound(
   ])];
   const inactiveSnapshots = inactiveRegistrationIds.map((registrationId) => sourcePlayers.get(registrationId));
   if (inactiveSnapshots.some((player) => !player)) {
-    return failure('An inactive or frozen slot has no roster snapshot.');
+    return failure('The plan has no saved details for a player who is in a frozen round or was taken out.');
   }
   for (const player of inactiveSnapshots) {
     currentPlayers.set(player!.registrationId, {
@@ -549,16 +549,16 @@ export async function reconcileRosterChanges(
     where: { id: event.publishedPlanId },
     select: { id: true, rounds: true, frozenThroughRound: true },
   });
-  if (!source) return failure('The active published plan no longer exists.');
+  if (!source) return failure('The live schedule no longer exists.');
   if (source.frozenThroughRound >= source.rounds) {
-    return failure('Every round is already frozen; no future suffix is available to reconcile.');
+    return failure('Every round is already frozen, so there are no later rounds to update.');
   }
   const result = await regenerateFromRound(prisma, eventId, source.frozenThroughRound + 1, now, source.id);
   if (result.ok && actorUserId) await prisma.auditEvent.create({
     data: {
       eventId, actorType: 'ADMIN', actorUserId,
       action: 'PLAN_SUFFIX_RECONCILED', entityType: 'RoundPlan', entityId: result.plan.id,
-      reason: `Reconciled roster changes from round ${source.frozenThroughRound + 1}`,
+      reason: `Updated rounds from ${source.frozenThroughRound + 1} for roster changes`,
       metadata: { sourcePlanId: source.id, frozenThroughRound: source.frozenThroughRound },
       createdAt: now,
     },

@@ -112,12 +112,12 @@ function slotsForRound(source: LoadedPlan, round: number, input: ManualRoundInpu
 
   for (const submitted of input.slots) {
     if (submitted.round !== round) {
-      errors.push(gap(`Every submitted slot must belong to round ${round}.`, { round: submitted.round }));
+      errors.push(gap(`Every position you save must be in round ${round}.`, { round: submitted.round }));
       continue;
     }
     if (!Number.isInteger(submitted.court) || submitted.court < 1 || submitted.court > source.courts ||
       !isPosition(submitted.position) || (submitted.team !== 0 && submitted.team !== 1)) {
-      errors.push(gap('A submitted slot has an invalid court, team, or position.', { court: submitted.court, team: submitted.team, position: submitted.position }));
+      errors.push(gap('One entry has an invalid court, team or position.', { court: submitted.court, team: submitted.team, position: submitted.position }));
       continue;
     }
     const slot: PlanSlot = { ...submitted, team: submitted.team };
@@ -134,7 +134,7 @@ function slotsForRound(source: LoadedPlan, round: number, input: ManualRoundInpu
     for (const position of COURT_POSITIONS) {
       for (const team of [0, 1]) {
         const key = `${round}:${court}:${position}:${team}`;
-        if (!submittedPlaces.has(key)) errors.push(gap(`Round ${round} is missing court ${court}, ${position}, team ${team}.`));
+        if (!submittedPlaces.has(key)) errors.push(gap(`Round ${round} is missing court ${court}, ${position}, Team ${team === 0 ? 'A' : 'B'}.`));
       }
     }
   }
@@ -153,12 +153,12 @@ function slotsForSuffix(source: LoadedPlan, input: ManualSuffixInputDTO): { slot
     if (submitted.round < input.fromRound || submitted.round > source.rounds ||
       !Number.isInteger(submitted.court) || submitted.court < 1 || submitted.court > source.courts ||
       !isPosition(submitted.position) || (submitted.team !== 0 && submitted.team !== 1)) {
-      errors.push(gap('A suffix slot has an invalid round, court, team, or position.', { round: submitted.round, court: submitted.court, team: submitted.team, position: submitted.position }));
+      errors.push(gap('One entry in the later rounds has an invalid round, court, team or position.', { round: submitted.round, court: submitted.court, team: submitted.team, position: submitted.position }));
       continue;
     }
     const key = placeKey(submitted);
     if (submittedPlaces.has(key)) {
-      errors.push(gap(`Suffix court position ${key} is assigned more than once.`));
+      errors.push(gap(`A court position in the later rounds is filled twice (${key}).`));
       continue;
     }
     submittedPlaces.add(key);
@@ -181,13 +181,13 @@ function validatePlan(
   const expectedSlots = source.rounds * source.courts * 14;
 
   if (slots.length !== expectedSlots) {
-    errors.push(gap(`The complete plan must contain ${expectedSlots} court positions.`, { expected: expectedSlots, actual: slots.length }));
+    errors.push(gap(`The full plan needs exactly ${expectedSlots} court positions.`, { expected: expectedSlots, actual: slots.length }));
   }
   for (const slot of slots) {
     if (!Number.isInteger(slot.round) || slot.round < 1 || slot.round > source.rounds ||
       !Number.isInteger(slot.court) || slot.court < 1 || slot.court > source.courts ||
       !isPosition(slot.position) || (slot.team !== 0 && slot.team !== 1)) {
-      errors.push(gap('The complete plan contains an invalid round, court, team, or position.', { round: slot.round, court: slot.court, team: slot.team, position: slot.position }));
+      errors.push(gap('The plan has an invalid round, court, team or position.', { round: slot.round, court: slot.court, team: slot.team, position: slot.position }));
       continue;
     }
     const place = placeKey(slot);
@@ -201,7 +201,7 @@ function validatePlan(
     const currentlyEligible = currentIds.has(slot.registrationId);
     const unchangedCompletedSlot = slot.round <= source.frozenThroughRound && sourcePlaces.get(place) === slot.registrationId;
     if ((!currentlyEligible || (snapshot && !snapshot.active)) && !unchangedCompletedSlot) {
-      errors.push(gap('A new or changed assignment must be a paid, checked-in player who is active in this plan.', {
+      errors.push(gap('Anyone you add or move must have paid, be checked in and still be playing.', {
         registrationId: slot.registrationId,
         round: slot.round,
       }));
@@ -213,7 +213,7 @@ function validatePlan(
       for (const position of COURT_POSITIONS) {
         for (const team of [0, 1]) {
           if (!seenPlaces.has(`${round}:${court}:${position}:${team}`)) {
-            errors.push(gap(`Round ${round}, court ${court}, ${position}, team ${team} is unfilled.`));
+            errors.push(gap(`Round ${round}, court ${court}, ${position}, Team ${team === 0 ? 'A' : 'B'} is empty.`));
           }
         }
       }
@@ -270,11 +270,11 @@ function manualWarnings(
 
   const games = activePlayers.map((player) => appearances.get(player.registrationId) ?? 0);
   if (games.length > 0 && Math.max(...games) - Math.min(...games) > 1) {
-    warnings.push({ code: 'game_count_fairness_warning', message: `Player game counts range from ${Math.min(...games)} to ${Math.max(...games)}.` });
+    warnings.push({ code: 'game_count_fairness_warning', message: `Players get between ${Math.min(...games)} and ${Math.max(...games)} games.` });
   }
   const time = totalTimeMinutes(source.rounds, source.playMinutes, source.changeoverMinutes);
   if (time > source.windowMinutes) {
-    warnings.push({ code: 'time_window', message: `${time} minutes are scheduled in a ${source.windowMinutes}-minute window.`, detail: { needed: time, window: source.windowMinutes } });
+    warnings.push({ code: 'time_window', message: `The games need ${time} minutes, but only ${source.windowMinutes} are available.`, detail: { needed: time, window: source.windowMinutes } });
   }
   return warnings;
 }
@@ -397,11 +397,11 @@ export async function saveManualSuffixRevision(
       return { ok: false, reason: 'stale_plan', errors: [], warnings: [] };
     }
     if (!Number.isInteger(input.fromRound) || input.fromRound <= source.frozenThroughRound || input.fromRound > source.rounds) {
-      return { ok: false, reason: 'invalid_plan', errors: [gap(`Suffix must start after round ${source.frozenThroughRound} and no later than round ${source.rounds}.`)], warnings: [] };
+      return { ok: false, reason: 'invalid_plan', errors: [gap(`Later rounds must start after round ${source.frozenThroughRound} and no later than round ${source.rounds}.`)], warnings: [] };
     }
     const removedIds = new Set(input.removedRegistrationIds);
     if (removedIds.size !== input.removedRegistrationIds.length) {
-      return { ok: false, reason: 'invalid_plan', errors: [gap('Early-leaver selections must be unique.')], warnings: [] };
+      return { ok: false, reason: 'invalid_plan', errors: [gap('Choose each early leaver only once.')], warnings: [] };
     }
 
     const registrations = await tx.registration.findMany({
@@ -424,7 +424,7 @@ export async function saveManualSuffixRevision(
     for (const id of removedIds) {
       const hasSuffixAssignment = source.slots.some((slot) => slot.round >= input.fromRound && slot.registrationId === id);
       if (!eligibleIds.has(id) || !sourcePlayers.get(id)?.active || !hasSuffixAssignment) {
-        errors.push(gap('Each early leaver must be an active, paid and checked-in player assigned in the selected suffix.', { registrationId: id }));
+        errors.push(gap('Each early leaver must be playing, paid, checked in and in one of the later rounds you chose.', { registrationId: id }));
       }
     }
 
@@ -433,7 +433,7 @@ export async function saveManualSuffixRevision(
     errors.push(...suffix.errors, ...validatePlan(validationSource, suffix.slots, registrations));
     for (const slot of suffix.slots) {
       if (slot.round >= input.fromRound && removedIds.has(slot.registrationId)) {
-        errors.push(gap('An early leaver still has an assignment in the suffix.', { registrationId: slot.registrationId, round: slot.round }));
+        errors.push(gap('An early leaver is still in a later round.', { registrationId: slot.registrationId, round: slot.round }));
       }
     }
     if (errors.length > 0) return { ok: false, reason: 'invalid_plan', errors, warnings: [] };

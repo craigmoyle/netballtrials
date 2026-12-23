@@ -297,7 +297,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
     if (isPastRetentionCutoff(event.eventDate, requestNow(req))) return reply.code(410).send({ error: 'export_retention_expired' });
     await deps.prisma.auditEvent.create({ data: {
       eventId: id, actorType: 'ADMIN', actorUserId: req.adminUserId, action: 'DATA_EXPORTED',
-      entityType: 'EventExport', entityId: id, reason: 'Print/PDF export prepared',
+      entityType: 'EventExport', entityId: id, reason: 'Print or PDF copy prepared',
       metadata: { exportType: parsed.data.exportType },
     } });
     return reply.code(204).send();
@@ -349,7 +349,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
     });
     await deps.prisma.auditEvent.create({ data: {
       eventId: id, actorType: 'ADMIN', actorUserId: req.adminUserId, action: 'DATA_EXPORTED',
-      entityType: 'EventExport', entityId: id, reason: 'Selector sheet HTML prepared',
+      entityType: 'EventExport', entityId: id, reason: 'Selector sheets prepared',
       metadata: { exportType: 'selector_sheets_html' },
     } });
     return reply.type('text/html; charset=utf-8').send(html);

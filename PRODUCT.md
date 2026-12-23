@@ -127,6 +127,7 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 ### Parent and guardian portal
 
 - Passwordless sign-in links are single-use, expire after 15 minutes and require an explicit Continue step.
+- A parent sign-in lasts up to 12 hours.
 - Confirmation links are single-use and last 60 minutes.
 - A verified email may manage all confirmed registrations linked to it, including siblings. An unconfirmed registration is not shown, and signing in or changing email never confirms it.
 - Parent email addresses are trimmed and lowercased when stored and matched exactly. No character in an address acts as a wildcard, so one family can never reach another family's registrations. Typing capitals when signing in still works.
@@ -220,7 +221,7 @@ Automatic reminders use this schedule in relation to `startTime`:
 | Payment completion 1 | Verified, unpaid, non-withdrawn registrations with a valid/recoverable Checkout | Approximately 24 hours before | System-controlled copy says registration is incomplete until payment. Group siblings by verified email. |
 | Payment completion 2 | Same audience, if still unpaid | Approximately one hour before | Suppressed if paid. If valid Checkout cannot be created, send a parent warning and an Admin warning to the configured Admin mailbox (`chisholmnetball@gmail.com` in production) with no dead link. |
 
-Scheduler timing is window-based because the job runs about every 15 minutes. Each stage has its own idempotency key and sends only once. One Admin manual payment reminder is permitted per registration/state; a changed Checkout or unrelated edit does not reset it.
+Reminder timing counts back from the event’s arrival time. Scheduler timing is window-based because the job runs about every 15 minutes. Each stage has its own idempotency key and sends only once. One Admin manual payment reminder is permitted per registration/state; a changed Checkout or unrelated edit does not reset it.
 
 Reminder copy keeps system-controlled statements such as “registration is incomplete until payment is received”. Event details, dates and venue may be templated. A guardian warning tells them no payment has been received and to contact the club. The Admin warning contains the event, player, registration ID and safe error category, but not Stripe credentials or card data.
 
@@ -245,7 +246,7 @@ Keep an item visible until an Admin resolves or acknowledges it. Record the acto
 - A delivery, scheduled-message or email-verification failure that happens again after an Admin resolved an earlier one raises a new item. Items resolved for an earlier attempt stay resolved, and an open item is not duplicated while it is still open.
 - An orphaned-payment review item cannot be resolved while its registration is still pending, because resolving it lets the parent start Checkout again and could take a second payment. Settle it through Stripe (paid) or withdraw the registration first.
 
-The Reports menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor (the Admin's email, or System), action, record type and reason without exposing payment identifiers or read-only page views.
+The Reports menu provides an audit log for attributable changes across all retained events, with an event filter. Each row shows time, event, actor (the Admin's or parent's email, Check-in volunteer, or System; emails are removed with the registration's other details), action, record type and reason without exposing payment identifiers or read-only page views.
 
 The following state changes require an attributable audit entry with actor, time, before/after state and short reason where relevant:
 
@@ -282,7 +283,8 @@ One family's personal data is never shown to another family. Association contact
 - Financial books are maintained separately for at least seven years; the application is not the accounting record.
 - Gmail Sent copies follow mailbox/provider retention and are outside the application's four-year period.
 - Backups require their own encrypted expiry/restore policy and are not considered application retention overrides. The `netball-vps` platform backs up the database daily to Backblaze B2, encrypted before upload, with a 35-day expiry rule set in the bucket. A restore can bring back removed details until the next cleanup.
-- Parents and players see and correct registration details themselves in Manage registrations, signing in with the registration's email; players have no separate accounts. Anything else goes to the club email. No right to have details deleted on request is offered until the law requires it of the club. The landing page summarises privacy protections; state only what the code enforces there.
+- Parents and players see and correct registration details themselves in Manage registrations, signing in with the registration's email; players have no separate accounts. Anything else goes to the club email. No right to have details deleted on request is offered until the law requires it of the club.
+- The landing page's Privacy & security section is a short, plain-language summary for parents: what is collected, HTTPS and who can see details, passwordless sign-in, card payment through Stripe, retention periods, and what families can see, change or withdraw. State only what the code enforces, leave out implementation names, and change it in the same release as the Privacy notice when any of those facts change. Do not claim a deletion right, or that details are never shared (providers process them). Do not claim they are never sold unless the club adopts that as policy. Where it gives retention periods, say that payment records, sent emails and backups are kept separately.
 - Physio is provided at State Titles and nothing about it is recorded. With All Abilities registrations held, treat the club as covered by the Privacy Act (our reading, not legal advice). The Children's Online Privacy Code, which starts about 10 December 2027, excludes entities that provide a health service, so its deletion right is not expected to apply. Check again before it starts, and if the physio arrangement changes.
 - Selector sheets are paper output. Completed ratings and notes are handled and disposed of by the committee; no scans, photos or digital rating records are imported into the app.
 

@@ -110,8 +110,12 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
     try {
       const result = await client.completePlanRound(eventId, round, publishedPlan.id);
       if (!mounted.current) return;
+      if (!result.ok) {
+        setActionError(result.gaps.map((gap) => gap.message).join(' ') || "This round couldn't be completed. The published plan hasn't changed.");
+        return;
+      }
       applyAction(result);
-      if (result.ok) setFromRound(Math.min(result.plan.rounds, result.plan.frozenThroughRound + 1));
+      setFromRound(Math.min(result.plan.rounds, result.plan.frozenThroughRound + 1));
     } catch (error) {
       if (mounted.current) setActionError(error instanceof ApiError && error.status === 409
         ? 'Another Admin changed the plan. Reload before completing this round.'
@@ -130,7 +134,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       const result = await client.reconcilePlan(eventId);
       if (mounted.current) applyAction(result);
     } catch {
-      if (mounted.current) setActionError("The roster changes couldn't be reconciled. Saved attendance and the published plan haven't changed.");
+      if (mounted.current) setActionError("The plan couldn't be updated for roster changes. Saved attendance and the published plan haven't changed.");
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -166,12 +170,12 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       <div className="admin-page-title-row"><h1>Round planner</h1><HelpTip label="Drafts and publishing">Generate a draft to review it. The live schedule changes only when you publish that revision.</HelpTip></div>
       <p>{event.name} · {event.division} {event.section}</p>
       <p>
-        {event.courts} courts · {event.playMinutes}-minute games · {event.changeoverMinutes}-minute changeover · rank minimums {event.rank1Min}/{event.rank2Min}/{event.rank3Min} · playing window {event.gameStartTime}–{event.endTime}. <Link to={`/admin/events/${eventId}`}>Adjust event settings</Link>
+        {event.courts} courts · {event.playMinutes}-minute games · {event.changeoverMinutes}-minute changeover · minimum games per position choice {event.rank1Min}/{event.rank2Min}/{event.rank3Min} · playing window {event.gameStartTime}–{event.endTime}. <Link to={`/admin/events/${eventId}`}>Adjust event settings</Link>
       </p>
       <p>
-        {preview.checkedInPlayers} checked-in players. Minimum round lower bound: {preview.minimumRounds}. At that lower bound, the games need {preview.requiredMinutes} minutes of the {preview.windowMinutes}-minute window. The lower bound is an estimate; the planner may need more rounds to meet every court, position and fairness rule.
+        {preview.checkedInPlayers} checked-in players. Minimum rounds: {preview.minimumRounds}. These would take {preview.requiredMinutes} of the {preview.windowMinutes} minutes available. This is an estimate; the planner may need more rounds to meet every court, position and fairness rule.
       </p>
-      {!preview.fitsTimeWindow ? <p role="alert">The lower bound does not fit the playing window. Adjust the settings before generating.</p> : null}
+      {!preview.fitsTimeWindow ? <p role="alert">The minimum number of rounds won't fit in the playing window. Adjust the settings before generating.</p> : null}
 
       <section aria-labelledby="planner-status-heading" className="planner-status">
         <h2 id="planner-status-heading">Current plan</h2>
@@ -221,7 +225,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
           ) : <p>All rounds are complete.</p>}
           {canRegenerate ? (
             <>
-              <p><button type="button" className="button-secondary" onClick={onReconcile} disabled={busy}>{busy ? 'Working...' : 'Reconcile roster changes'}</button></p>
+              <p><button type="button" className="button-secondary" onClick={onReconcile} disabled={busy}>{busy ? 'Working...' : 'Update plan for roster changes'}</button></p>
               <p>
                 <label htmlFor="fromRound">Regenerate from round</label>
                 <input id="fromRound" type="number" min={Math.max(1, publishedPlan.frozenThroughRound + 1)} max={publishedPlan.rounds} value={fromRound} onChange={(eventChange) => setFromRound(Number(eventChange.target.value))} />

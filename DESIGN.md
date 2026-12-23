@@ -126,6 +126,11 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.standard}"
     padding: "1rem 1.25rem"
+  privacy-panel:
+    backgroundColor: "{colors.light-blue}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.standard}"
+    padding: "1rem 1.25rem"
 ---
 
 # Design System: Chisholm Netball Trials
