@@ -123,6 +123,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   const verificationLink = verification?.text.match(/https?:\/\/[^\s]+/)?.[0];
   expect(verificationLink).toBeTruthy();
   await page.goto(verificationLink!);
+  await page.getByLabel('Player date of birth').fill('2012-05-04');
   await page.getByRole('button', { name: 'Confirm email and continue' }).click();
   await expect(page.getByRole('heading', { name: 'Manage registrations' })).toBeVisible();
   const checkoutResponse = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && /\/api\/parent\/registrations\/[^/]+\/checkout$/.test(new URL(candidate.url()).pathname));

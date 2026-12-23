@@ -8,6 +8,7 @@ import { GAME_VIEWS, gameViewFromSearch } from './planner/game-views';
 
 const EventOperationsPage = lazy(() => import('./admin/EventOperationsPage').then((module) => ({ default: module.EventOperationsPage })));
 const LoginPage = lazy(() => import('./routes/LoginPage').then((module) => ({ default: module.LoginPage })));
+const PrivacyPage = lazy(() => import('./routes/PrivacyPage').then((module) => ({ default: module.PrivacyPage })));
 const VerifyPage = lazy(() => import('./routes/VerifyPage').then((module) => ({ default: module.VerifyPage })));
 const EventsPage = lazy(() => import('./routes/EventsPage').then((module) => ({ default: module.EventsPage })));
 const EventFormPage = lazy(() => import('./routes/EventFormPage').then((module) => ({ default: module.EventFormPage })));
@@ -278,6 +279,7 @@ export function App() {
       <Suspense fallback={<p role="status">Loading page…</p>}>
         <Routes>
       <Route path="/" element={<><PublicSiteHeader /><PublicHomePage client={client} /><PublicSiteFooter /></>} />
+      <Route path="/privacy" element={<PageContent><PrivacyPage /></PageContent>} />
       <Route path="/register/:eventId" element={<PageContent><RegisterRoute client={client} /></PageContent>} />
       <Route path="/register/:eventId/pending" element={<PageContent><PendingRoute client={client} /></PageContent>} />
       <Route path="/ticket/:token" element={<PageContent><TicketRoute client={client} /></PageContent>} />

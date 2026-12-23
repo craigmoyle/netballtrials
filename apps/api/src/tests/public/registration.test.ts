@@ -36,7 +36,7 @@ async function verifyLatestParentEmail(): Promise<string> {
   expect(link).toBeTruthy();
   const token = new URLSearchParams(new URL(link!).hash.slice(1)).get('token');
   expect(token).toBeTruthy();
-  const response = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token } });
+  const response = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token, dateOfBirth: payload.dateOfBirth } });
   expect(response.statusCode).toBe(200);
   return response.cookies.find((cookie) => cookie.name === 'nt_parent')!.value;
 }
@@ -67,7 +67,9 @@ describe('POST /api/public/events/:id/registrations', () => {
     expect(mailer.sent).toHaveLength(1);
     expect(mailer.sent[0].to).toBe('anne@example.com');
     expect(mailer.sent[0].subject).toBe('[TEST] Confirm your Netball Trials email');
-    expect(mailer.sent[0].text).toContain('registration is not complete until this email is verified and payment is confirmed');
+    expect(mailer.sent[0].text).toContain('registration is not complete until this is done and payment is confirmed');
+    expect(mailer.sent[0].text).toContain('date of birth');
+    expect(mailer.sent[0].text).toContain('within one hour');
     expect(mailer.sent[0].text).not.toContain('Ada Lovelace');
 
     const parentSession = await verifyLatestParentEmail();
@@ -93,7 +95,7 @@ describe('POST /api/public/events/:id/registrations', () => {
     const link = verificationEmail.text.match(/https?:\/\/[^\s]+/)?.[0]!;
     const token = new URLSearchParams(new URL(link).hash.slice(1)).get('token')!;
 
-    const verified = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token } });
+    const verified = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token, dateOfBirth: payload.dateOfBirth } });
 
     expect(verified.statusCode).toBe(200);
     expect(verified.json()).toMatchObject({ status: 'signed_in', checkout_status: 'failed' });

@@ -98,8 +98,10 @@ export function EventControls({
       setPinRemovalError(null);
       setPinRemovalMessage(null);
       setPinMessage('Check-in PIN saved. Share it with approved volunteers. The app stores only its hash.');
-    } catch {
-      setPinError('Could not save the PIN. It has not been shown or changed; try again.');
+    } catch (reason) {
+      setPinError((reason as { message?: string }).message === 'pin_too_simple'
+        ? 'Choose a PIN that isn’t a simple run or repeat, such as 123456 or 000000.'
+        : 'Could not save the PIN. It has not been shown or changed; try again.');
     } finally {
       setBusy(false);
     }
@@ -195,7 +197,7 @@ export function EventControls({
       {checkInSettingsError ? <p role="alert">{checkInSettingsError} <button type="button" className="button-secondary" onClick={() => setSettingsAttempt((count) => count + 1)}>Retry</button></p> : null}
       <p>
         <label htmlFor="checkInPin">Set or rotate check-in PIN</label>
-        <span id="checkInPin-hint" className="field-hint">Use 6 to 8 digits.</span>
+        <span id="checkInPin-hint" className="field-hint">Use 6 to 8 digits, not a simple run or repeat.</span>
         <input
           id="checkInPin"
           type="text"

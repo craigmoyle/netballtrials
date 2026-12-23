@@ -76,6 +76,7 @@ export async function openEventTool(page: Page, name: string): Promise<void> {
 // The public form confirms email first; the verified parent then continues to fake Checkout.
 export async function submitPublicRegistration(page: Page, request: APIRequestContext): Promise<string> {
   const email = await page.getByLabel('Parent or guardian email').inputValue();
+  const dateOfBirth = await page.getByLabel('Player date of birth').inputValue();
   const response = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && /\/api\/public\/events\/[^/]+\/registrations$/.test(new URL(candidate.url()).pathname));
   await page.getByRole('button', { name: 'Continue to email verification' }).click();
   expect(await (await response).json()).toEqual({ status: 'received' });
@@ -86,6 +87,7 @@ export async function submitPublicRegistration(page: Page, request: APIRequestCo
   const verificationLink = verification?.text.match(/https?:\/\/[^\s]+/)?.[0];
   expect(verificationLink).toBeTruthy();
   await page.goto(verificationLink!);
+  await page.getByLabel('Player date of birth').fill(dateOfBirth);
   await page.getByRole('button', { name: 'Confirm email and continue' }).click();
   await expect(page.getByRole('heading', { name: 'Manage registrations' })).toBeVisible();
   await expect(page.getByText(/Email confirmed. Payment is still pending/i)).toBeVisible();

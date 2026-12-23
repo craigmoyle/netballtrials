@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient, type Registration } from '@prisma/client';
 import { melbourneDateKey } from '@netball-trials/types';
 import { ageAtDecember31, isAgeInRange, normalizePlayerName } from './eligibility';
 import { lockParentEmails } from '../parents/shared';
+import { dropUnverifiedRegistrations } from './unverified';
 import { DEFAULT_POLICY_URL } from '../policy';
 import { isUniqueViolation } from '../errors';
 import { registrationInputSchema, type RegistrationInput } from './schemas';
@@ -110,6 +111,7 @@ async function createPendingRegistrationWithPolicy(
         dateOfBirth,
         status: { in: ['PENDING', 'PAID', 'WITHDRAWN', 'DUPLICATE', 'EXPIRED', 'FAILED'] },
       };
+      await dropUnverifiedRegistrations(tx, now, { eventId, playerNameNormalized, dateOfBirth });
       const existing = await tx.registration.findFirst({ where: duplicateWhere });
       if (existing) throw new RegistrationConflictError('duplicate', existing);
 
@@ -137,6 +139,7 @@ async function createPendingRegistrationWithPolicy(
           ageFlagged: false,
           amountCents: event.registrationFeeCents,
           expiresAt: new Date(now.getTime() + PENDING_TTL_MS),
+          createdAt: now,
         },
       });
       if (adminAssisted) await tx.auditEvent.create({

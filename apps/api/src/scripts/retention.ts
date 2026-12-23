@@ -1,20 +1,14 @@
 import 'dotenv/config';
 import { prisma } from '../db';
 import { anonymizeExpiredRegistrations, anonymizeIncompleteRegistrations, INCOMPLETE_REGISTRATION_RETENTION_DAYS, pruneEventlessAuditEvents, pruneParentAccessArtifacts, pruneRateLimitBuckets, pruneStaffAuthArtifacts, type RetentionDeferral } from '../retention/service';
-
-// Database errors can echo row values, so report only the kind of failure and any constraint name.
-function describeFailure(error: unknown): string {
-  const { name, code, message } = (error ?? {}) as { name?: string; code?: string; message?: string };
-  const constraint = /constraint "([^"]+)"/.exec(message ?? '')?.[1];
-  return [name ?? 'Error', code, constraint].filter(Boolean).join(' ');
-}
+import { safeErrorMessage } from '../errors';
 
 /** Reports a deferral that is not about deliveries. Returns false for the delivery kind. */
 function reportedOtherDeferral(job: string, { eventId, reason, error }: RetentionDeferral): boolean {
   if (!reason) return false;
   console.error(reason === 'parent_busy'
     ? `retention: deferred ${job} for event ${eventId} because a parent was updating a registration; rerun retention`
-    : `retention: ${job} failed for event ${eventId} (${describeFailure(error)}); other events were still processed`);
+    : `retention: ${job} failed for event ${eventId} (${safeErrorMessage(error)}); other events were still processed`);
   return true;
 }
 
@@ -54,7 +48,7 @@ async function main(): Promise<void> {
 main()
   .then(() => prisma.$disconnect())
   .catch(async (error) => {
-    console.error(error instanceof Error ? error.message : 'Retention job failed');
+    console.error(safeErrorMessage(error, 'Retention job failed'));
     await prisma.$disconnect();
     process.exitCode = 1;
   });

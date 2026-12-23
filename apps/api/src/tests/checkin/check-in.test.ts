@@ -104,7 +104,7 @@ describe('check-in', () => {
 
     expect(response.json()).toMatchObject({ result: 'refused', reason: 'ineligible', referToCommittee: true });
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).toMatchObject({ checkedInAt: null, bibNumber: null });
-    const lookup = await app.inject({ method: 'GET', url: '/api/check-in/lookup?q=love', cookies: { nt_checkin: cookie }, headers: header });
+    const lookup = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: 'love' }, cookies: { nt_checkin: cookie }, headers: header });
     expect(lookup.json()).toEqual([]);
   });
 
@@ -142,7 +142,7 @@ describe('check-in', () => {
   });
   it('finds a paid registration by partial, differently cased name', async () => {
     await paid('t'.repeat(43));
-    const res = await app.inject({ method: 'GET', url: '/api/check-in/lookup?q=LOVE', cookies: { nt_checkin: cookie }, headers: header });
+    const res = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: 'LOVE' }, cookies: { nt_checkin: cookie }, headers: header });
     expect(res.json()).toHaveLength(1);
     expect(res.json()[0].playerName).toBe('Ada Lovelace');
   });
@@ -163,7 +163,7 @@ describe('check-in', () => {
     expect(undo.statusCode).toBe(204);
     const undone = await prisma.registration.findUniqueOrThrow({ where: { id: first.id } });
     expect(undone).toMatchObject({ checkedInAt: null, checkedInBy: null, bibNumber: 1 });
-    const lookup = await app.inject({ method: 'GET', url: '/api/check-in/lookup?q=ada', cookies: { nt_checkin: cookie }, headers: header });
+    const lookup = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: 'ada' }, cookies: { nt_checkin: cookie }, headers: header });
     expect(lookup.json().find((row: { id: string }) => row.id === first.id)).toMatchObject({ checkedIn: false, bibNumber: null });
 
     const redo = await checkIn(first.id);
@@ -186,7 +186,7 @@ describe('check-in', () => {
     expect((await prisma.registration.findUniqueOrThrow({ where: { id: blank.id } })).checkedInBy).toBe('Volunteer');
   });
   it('requires a check-in session', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/check-in/lookup?q=a' });
+    const res = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: 'a' } });
     expect(res.statusCode).toBe(401);
   });
 });

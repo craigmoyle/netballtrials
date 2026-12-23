@@ -8,6 +8,7 @@ import { normalizePlayerName } from '../registrations/eligibility';
 import { lockMailEvent } from '../mail/lifecycle';
 import { isPastRetentionCutoff } from '../retention/service';
 import { isUniqueViolation } from '../errors';
+import { isTicketExpired } from '../public/service';
 import { ParentAccessError } from './shared';
 
 function parentRegistrationDto(
@@ -48,7 +49,8 @@ function parentRegistrationDto(
     canWithdraw: !locked,
     canContinueCheckout: ['PENDING', 'EXPIRED', 'FAILED'].includes(registration.status) &&
       registration.parentEmailVerifiedAt !== null,
-    ticketPath: registration.status === 'PAID' && registration.qrToken ? `/ticket/${encodeURIComponent(registration.qrToken)}` : null,
+    ticketPath: registration.status === 'PAID' && registration.qrToken && !isTicketExpired(registration.event.eventDate, now)
+      ? `/ticket/${encodeURIComponent(registration.qrToken)}` : null,
     event: {
       id: registration.event.id,
       name: registration.event.name,

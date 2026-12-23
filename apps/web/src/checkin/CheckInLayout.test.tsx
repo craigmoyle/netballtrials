@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { CheckInSummary } from '@netball-trials/types';
 import { ApiError } from '../api/client';
@@ -64,5 +64,13 @@ describe('CheckInLayout', () => {
     await act(async () => { resolveFirst(summary(0)); });
 
     expect(screen.getByText('2 of 3 checked in')).toBeInTheDocument();
+  });
+
+  it('lets a volunteer end check-in on a shared phone', async () => {
+    const closeCheckInSession = vi.fn().mockResolvedValue(null);
+    renderLayout({ checkInSummary: vi.fn().mockResolvedValue(summary(1)), closeCheckInSession } as any);
+    fireEvent.click(await screen.findByRole('button', { name: 'End check-in on this phone' }));
+    expect(await screen.findByText('Check-in sign in')).toBeInTheDocument();
+    expect(closeCheckInSession).toHaveBeenCalledOnce();
   });
 });

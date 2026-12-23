@@ -19,7 +19,7 @@ export function AdminHelpPage() {
         <p>Set the event date, arrival time, game start, finish, courts and position minimums before opening registration. Arrival time is when players should get there; game start is when rounds begin.</p>
         <p><Link to="/admin/events">Open events</Link> · <Link to="/admin/registrations">View registration totals</Link></p>
         <p>The registration overview compares paid totals with previous events in the same division and section at the same time before each trial. Current paid withdrawals are shown separately; historical totals include payments from players who later withdrew. A low count against that history can help decide whether to promote the event.</p>
-        <p>Use the event roster and Needs attention queue to check registrations, messages and planner exceptions. Registration is complete after an authorised person confirms the details, the parent email is verified and payment is confirmed. Email verification proves control of the inbox, not guardianship.</p>
+        <p>Use the event roster and Needs attention queue to check registrations, messages and planner exceptions. Registration is complete after an authorised person confirms the details, the parent confirms the emailed link with the player’s date of birth, and payment is confirmed. Email verification proves control of the inbox, not guardianship.</p>
       </section>
 
       <section id="planning-and-printing" aria-labelledby="planning-help-heading">
@@ -51,7 +51,7 @@ export function AdminHelpPage() {
       <section id="privacy" aria-labelledby="privacy-help-heading">
         <h2 id="privacy-help-heading">Privacy and records</h2>
         <p>Use player history only to review possible matches across event registrations. Verify a match yourself; the app does not merge people or create permanent player profiles.</p>
-        <p>Incomplete unpaid submissions are anonymised after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
+        <p>A registration not confirmed with the emailed link and the player’s date of birth within one hour is deleted. Confirmed but unpaid submissions are anonymised after 30 days. Completed event registration data is retained for four calendar years after the event. Keep required financial records separately.</p>
       </section>
     </article>
   );

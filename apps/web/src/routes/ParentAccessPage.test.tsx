@@ -130,7 +130,8 @@ describe('ParentAccessPage', () => {
     });
     render(<MemoryRouter initialEntries={['/manage-registration/verify#token=single-use-token']}><ParentAccessPage client={api} /></MemoryRouter>);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm email and continue' }));
+    fireEvent.change(await screen.findByLabelText('Player date of birth'), { target: { value: '2012-04-02' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm email and continue' }));
 
     expect(await screen.findByText(/couldn’t prepare checkout/i)).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace · E2E 15/U Ladies' })).toBeInTheDocument();
@@ -189,5 +190,19 @@ describe('ParentAccessPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in and continue' }));
     fireEvent.click(await screen.findByRole('link', { name: 'Request a fresh link' }));
     expect(await screen.findByLabelText('Parent or guardian email')).toBeInTheDocument();
+  });
+
+  it('sends the date of birth with a confirmation link and explains a mismatch', async () => {
+    const verifyParentAccessToken = vi.fn().mockRejectedValue({ status: 400, message: 'date_of_birth_mismatch' });
+    const api = mockClient({ verifyParentAccessToken });
+    render(<MemoryRouter initialEntries={['/manage-registration/verify#token=single-use-token']}><ParentAccessPage client={api} /></MemoryRouter>);
+
+    fireEvent.change(await screen.findByLabelText('Player date of birth'), { target: { value: '2012-04-03' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm email and continue' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/doesn’t match/i);
+    expect(verifyParentAccessToken).toHaveBeenCalledWith('single-use-token', '2012-04-03');
+    expect(screen.queryByRole('link', { name: 'Request a fresh link' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm email and continue' })).toBeEnabled();
   });
 });

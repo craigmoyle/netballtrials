@@ -4,7 +4,8 @@ import type { AppDeps } from '../app';
 import { normalizeEmail } from '../auth/service';
 import { generateToken, hashToken } from '../auth/tokens';
 import { sendRecoveredCheckoutContinuation } from '../registrations/checkout';
-import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
+import { verificationCutoff } from '../registrations/unverified';
+import { consumeRateLimit, rateLimitClientKey, reserveRateLimit } from '../security/rate-limit';
 import { INCOMPLETE_REGISTRATION_RETENTION_DAYS, PARENT_EMAIL_LIMIT, PARENT_EMAIL_WINDOW_MS, PARENT_SESSION_TTL_HOURS, ParentAccessError, lockParentEmails, parentEmailRateKey, sendParentToken } from './shared';
 
 const PARENT_LINK_LIMIT = 5;
@@ -67,34 +68,64 @@ export async function requestParentAccessLink(
       const registrations = await deps.prisma.registration.findMany({
         where: { parentEmail: email, anonymizedAt: null },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        select: { id: true, parentEmail: true, parentEmailVerifiedAt: true },
+        select: { id: true, parentEmail: true, parentEmailVerifiedAt: true, createdAt: true },
       });
       if (!registrations.length) return;
 
-      const verified = registrations.some((registration) => registration.parentEmailVerifiedAt !== null);
-      const target = registrations.find((registration) => registration.parentEmailVerifiedAt === null) ?? registrations[0];
-      await sendParentToken(
-        deps,
-        target.parentEmail,
-        verified ? 'SIGN_IN' : 'REGISTRATION_VERIFY',
-        now,
-        verified ? undefined : target.id,
-      );
+      const cutoff = verificationCutoff(now);
+      const waiting = registrations.find((registration) => !registration.parentEmailVerifiedAt && registration.createdAt >= cutoff);
+      const verified = registrations.find((registration) => registration.parentEmailVerifiedAt);
+      if (waiting) await sendParentToken(deps, waiting.parentEmail, 'REGISTRATION_VERIFY', now, waiting.id);
+      if (verified) await sendParentToken(deps, verified.parentEmail, 'SIGN_IN', now);
     })().catch(() => deps.log?.warn({ code: 'parent_access_link_failed' }, 'parent_access_link_failed'));
   });
 }
 
 type ParentSessionResult = { email: string; sessionToken: string; sessionId: string; expiresAt: Date; checkoutRegistrationIds: string[] };
+export type ConfirmationRefusal = 'date_of_birth_mismatch' | 'too_many_attempts';
+
+const DATE_OF_BIRTH_ATTEMPTS = 5;
+
+/**
+ * The inbox alone is not enough: a mistyped address must not hand a stranger a child's details.
+ * Returns the candidates born on the date given.
+ */
+async function proveDateOfBirth(
+  prisma: PrismaClient,
+  email: string,
+  candidates: { id: string; dateOfBirth: Date }[],
+  dateOfBirth: string | undefined,
+  now: Date,
+): Promise<string[] | ConfirmationRefusal> {
+  if (!dateOfBirth) return 'date_of_birth_mismatch';
+  const key = createHash('sha256').update(`verify-date-of-birth\0${email}`).digest('hex');
+  // Reserve before comparing, so simultaneous guesses cannot slip past the limit.
+  const windowStartedAt = await reserveRateLimit(prisma, key, now, DATE_OF_BIRTH_ATTEMPTS, 60 * 60_000);
+  if (!windowStartedAt) return 'too_many_attempts';
+  const ids = candidates.filter((row) => row.dateOfBirth.toISOString().slice(0, 10) === dateOfBirth).map((row) => row.id);
+  if (!ids.length) return 'date_of_birth_mismatch';
+  // Only wrong answers count: give this one back.
+  await prisma.requestRateLimitBucket.updateMany({ where: { key, windowStartedAt, hits: { gt: 0 } }, data: { hits: { decrement: 1 } } });
+  return ids;
+}
 
 async function consumeRegistrationEmailCorrection(
   prisma: PrismaClient,
   token: Prisma.ParentAccessTokenGetPayload<{}>,
   now: Date,
-): Promise<ParentSessionResult | null> {
+  dateOfBirth: string | undefined,
+): Promise<ParentSessionResult | ConfirmationRefusal | null> {
   if (!token.registrationId || !token.newEmail) return null;
   const currentEmail = normalizeEmail(token.email);
   const newEmail = normalizeEmail(token.newEmail);
   const cutoff = new Date(now.getTime() - INCOMPLETE_REGISTRATION_RETENTION_DAYS * 24 * 60 * 60_000);
+  const awaiting = await prisma.registration.findMany({
+    where: { id: token.registrationId, parentEmail: currentEmail, parentEmailVerifiedAt: null, anonymizedAt: null },
+    select: { id: true, dateOfBirth: true },
+  });
+  if (!awaiting.length) return null;
+  const proven = await proveDateOfBirth(prisma, newEmail, awaiting, dateOfBirth, now);
+  if (typeof proven === 'string') return proven;
   try {
     return await prisma.$transaction(async (tx) => {
       await lockParentEmails(tx, currentEmail, newEmail);
@@ -159,19 +190,34 @@ export async function consumeParentAccessToken(
   prisma: PrismaClient,
   rawToken: string,
   now = new Date(),
-): Promise<ParentSessionResult | null> {
+  dateOfBirth?: string,
+): Promise<ParentSessionResult | ConfirmationRefusal | null> {
   const found = await prisma.parentAccessToken.findUnique({ where: { tokenHash: hashToken(rawToken) } });
   if (!found || found.usedAt !== null || found.expiresAt <= now) return null;
   if (found.purpose === 'EMAIL_CHANGE') return null;
-  if (found.purpose === 'REGISTRATION_EMAIL_CHANGE') return consumeRegistrationEmailCorrection(prisma, found, now);
+  if (found.purpose === 'REGISTRATION_EMAIL_CHANGE') return consumeRegistrationEmailCorrection(prisma, found, now, dateOfBirth);
 
+  const email = normalizeEmail(found.email);
   const matching = await prisma.registration.findMany({
-    where: { parentEmail: normalizeEmail(found.email), anonymizedAt: null },
-    select: { id: true, parentEmailVerifiedAt: true },
+    where: { parentEmail: email, anonymizedAt: null },
+    select: { id: true, parentEmailVerifiedAt: true, createdAt: true, dateOfBirth: true },
   });
   if (!matching.length) return null;
-  if (found.purpose === 'SIGN_IN' && !matching.some((registration) => registration.parentEmailVerifiedAt !== null)) return null;
-  if (found.purpose === 'REGISTRATION_VERIFY' && found.registrationId && !matching.some((registration) => registration.id === found.registrationId)) return null;
+  const verified = matching.some((registration) => registration.parentEmailVerifiedAt !== null);
+  if (found.purpose === 'SIGN_IN' && !verified) return null;
+  const linked = matching.find((registration) => registration.id === found.registrationId);
+  if (found.purpose === 'REGISTRATION_VERIFY' && found.registrationId && !linked) return null;
+
+  // Only a confirmation link for an unconfirmed registration confirms anything; signing in never does.
+  const cutoff = verificationCutoff(now);
+  let proven: string[] = [];
+  if (found.purpose === 'REGISTRATION_VERIFY' && linked && !linked.parentEmailVerifiedAt) {
+    const awaiting = matching.filter((registration) => !registration.parentEmailVerifiedAt && registration.createdAt >= cutoff);
+    if (!awaiting.length) return null;
+    const result = await proveDateOfBirth(prisma, email, awaiting, dateOfBirth, now);
+    if (typeof result === 'string') return result;
+    proven = result;
+  } else if (!verified) return null;
 
   return prisma.$transaction(async (tx) => {
     const claimed = await tx.parentAccessToken.updateMany({
@@ -180,9 +226,8 @@ export async function consumeParentAccessToken(
     });
     if (claimed.count !== 1) return null;
 
-    const email = normalizeEmail(found.email);
-    await tx.registration.updateMany({
-      where: { parentEmail: email, anonymizedAt: null, parentEmailVerifiedAt: null },
+    if (proven.length) await tx.registration.updateMany({
+      where: { id: { in: proven }, parentEmail: email, anonymizedAt: null, parentEmailVerifiedAt: null, createdAt: { gte: cutoff } },
       data: { parentEmailVerifiedAt: now },
     });
     const checkoutRegistrationIds = found.purpose === 'REGISTRATION_VERIFY'

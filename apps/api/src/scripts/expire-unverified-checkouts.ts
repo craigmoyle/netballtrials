@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { prisma } from '../db';
 import { createApp } from '../app';
 import { expireUnverifiedPendingCheckouts } from '../registrations/checkout';
+import { safeErrorMessage } from '../errors';
 
 async function main(): Promise<void> {
   const app = createApp();
@@ -24,7 +25,7 @@ async function main(): Promise<void> {
 
 main()
   .catch((error) => {
-    console.error(error instanceof Error ? error.message : 'Checkout cutover failed');
+    console.error(safeErrorMessage(error, 'Checkout cutover failed'));
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

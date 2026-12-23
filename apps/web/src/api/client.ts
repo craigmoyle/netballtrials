@@ -105,8 +105,8 @@ export function apiClient(baseUrl: string) {
   return {
     requestParentAccessLink: (email: string) =>
       request<{ status: string }>(baseUrl, '/api/public/parent-access/request-link', { method: 'POST', body: JSON.stringify({ email }) }),
-    verifyParentAccessToken: (token: string) =>
-      request<{ status: 'signed_in'; checkout_status: 'not_required' | 'ready' | 'failed' }>(baseUrl, '/api/public/parent-access/verify', { method: 'POST', body: JSON.stringify({ token }) }),
+    verifyParentAccessToken: (token: string, dateOfBirth?: string) =>
+      request<{ status: 'signed_in'; checkout_status: 'not_required' | 'ready' | 'failed' }>(baseUrl, '/api/public/parent-access/verify', { method: 'POST', body: JSON.stringify({ token, dateOfBirth }) }),
     listParentRegistrations: () => request<ParentRegistrationDTO[]>(baseUrl, '/api/parent/registrations'),
     logoutParent: () => request<unknown>(baseUrl, '/api/parent/logout', { method: 'POST' }),
     updateParentRegistration: (id: string, patch: ParentRegistrationUpdateDTO) =>
@@ -146,7 +146,7 @@ export function apiClient(baseUrl: string) {
     listEvents: () => request<EventDTO[]>(baseUrl, '/api/admin/events'),
     getRegistrationOverview: () => request<RegistrationOverviewEventDTO[]>(baseUrl, '/api/admin/registration-overview'),
     searchPlayerHistory: (playerName: string, dateOfBirth: string) =>
-      request<PlayerHistoryResultDTO>(baseUrl, `/api/admin/player-history?playerName=${encodeURIComponent(playerName)}&dateOfBirth=${encodeURIComponent(dateOfBirth)}`),
+      request<PlayerHistoryResultDTO>(baseUrl, '/api/admin/player-history', { method: 'POST', body: JSON.stringify({ playerName, dateOfBirth }) }),
     getEvent: (id: string) => request<EventDTO>(baseUrl, `/api/admin/events/${id}`),
     createEvent: (input: EventInput) =>
       request<EventDTO>(baseUrl, '/api/admin/events', {
@@ -241,7 +241,8 @@ export function apiClient(baseUrl: string) {
       }),
     checkInSummary: () => request<CheckInSummary>(baseUrl, '/api/check-in/session'),
     lookup: (query: string) =>
-      request<LookupResult[]>(baseUrl, `/api/check-in/lookup?q=${encodeURIComponent(query)}`),
+      request<LookupResult[]>(baseUrl, '/api/check-in/lookup', { method: 'POST', body: JSON.stringify({ q: query }) }),
+    closeCheckInSession: () => request<unknown>(baseUrl, '/api/check-in/session', { method: 'DELETE' }),
     scan: (token: string) =>
       request<CheckInResult>(baseUrl, '/api/check-in/scan', {
         method: 'POST',

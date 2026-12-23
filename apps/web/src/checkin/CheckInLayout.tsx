@@ -12,6 +12,17 @@ export function CheckInLayout({ client }: { client: Client }) {
   const [summary, setSummary] = useState<CheckInSummary | null>(null);
   const [refreshError, setRefreshError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [endFailed, setEndFailed] = useState(false);
+
+  async function endCheckIn() {
+    setEndFailed(false);
+    try {
+      await client.closeCheckInSession();
+      navigate('/check-in', { replace: true });
+    } catch {
+      setEndFailed(true);
+    }
+  }
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [retry, setRetry] = useState(0);
   const latestRequest = useRef(0);
@@ -66,7 +77,9 @@ export function CheckInLayout({ client }: { client: Client }) {
           {summary?.adminSession ? <Link to={`/admin/events/${summary.eventId}/day-of-registration`}>Add day-of player</Link> : null}
           <Link to="/check-in/scan" aria-current={pathname === '/check-in/scan' ? 'page' : undefined}>Scan</Link>
           <Link to="/check-in/lookup" aria-current={pathname === '/check-in/lookup' ? 'page' : undefined}>Lookup</Link>
+          {summary && !summary.adminSession ? <button type="button" className="button-secondary" onClick={() => void endCheckIn()}>End check-in on this phone</button> : null}
         </nav>
+        {endFailed ? <p role="alert">Couldn’t end check-in. Check the connection, then try again.</p> : null}
       </header>
     </>
   );

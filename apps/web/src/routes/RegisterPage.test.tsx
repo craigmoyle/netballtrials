@@ -379,7 +379,7 @@ describe('RegisterPage', () => {
     const privacySummary = within(notice).getByText('Privacy details');
     const privacyDetails = privacySummary.closest('details')!;
     expect(privacyDetails).not.toHaveAttribute('open');
-    expect(within(privacyDetails).getByText(/Google\/Gmail and the VPS hosting provider/i)).toBeInTheDocument();
+    expect(within(privacyDetails).getByText(/Google\/Gmail, the VPS hosting provider and Backblaze/i)).toBeInTheDocument();
     expect(privacyDetails.querySelector('a[href^="mailto:"]')).toHaveAttribute('href', expect.stringContaining('Privacy%20request'));
     const firstField = await screen.findByLabelText(/player first name/i);
     expect(notice.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -558,5 +558,13 @@ describe('RegisterPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
     const alert = await screen.findByRole('alert');
     await waitFor(() => expect(document.activeElement).toBe(alert));
+  });
+
+  it('does not offer the Admin browser a family’s contacts for autofill', async () => {
+    const api = client(vi.fn(), { getEvent: vi.fn().mockResolvedValue(adminEvent()) });
+    render(<RegisterPage client={api} eventId="e1" adminAssisted />);
+    for (const label of [/parent or guardian name/i, /parent or guardian email/i, /parent or guardian mobile/i]) {
+      expect(await screen.findByLabelText(label)).toHaveAttribute('autocomplete', 'off');
+    }
   });
 });

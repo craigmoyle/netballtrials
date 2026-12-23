@@ -160,7 +160,7 @@ describe('parent registration access', () => {
     } });
 
     const response = await app.inject({
-      method: 'POST', url: '/api/public/parent-access/verify', payload: { token },
+      method: 'POST', url: '/api/public/parent-access/verify', payload: { token, dateOfBirth: '2011-04-02' },
     });
 
     expect(response.statusCode).toBe(200);
@@ -275,13 +275,13 @@ describe('parent registration access', () => {
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: paid.id } })).toMatchObject({ status: 'WITHDRAWN', qrToken: 'ticket-token' });
   });
 
-  it('includes a sibling being registered when the email change starts', async () => {
+  it('leaves a sibling still being registered for the family to confirm', async () => {
     await addRegistration('Ada', 'Lovelace', 'parent@example.test');
     const cookies = { nt_parent: await parentSession('parent@example.test') };
     await app.inject({ method: 'POST', url: '/api/parent/email-change', cookies, payload: { email: 'family@example.test' } });
     const token = rawToken(mailer.sent.at(-1)!.text);
 
-    // Hold the event until registration queues, then queue the email change behind it.
+    // Hold the event until registration queues, then queue the email change behind it: neither may deadlock.
     const pending: Promise<number>[] = [];
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
@@ -312,12 +312,13 @@ describe('parent registration access', () => {
       });
     }).finally(() => Promise.allSettled(pending));
     expect(await Promise.all(pending)).toEqual([202, 200]);
-    expect(await prisma.registration.count({ where: { parentEmail: 'family@example.test' } })).toBe(2);
+    expect(await prisma.registration.count({ where: { parentEmail: 'family@example.test' } })).toBe(1);
+    expect(await prisma.registration.count({ where: { parentEmail: 'parent@example.test', parentEmailVerifiedAt: null } })).toBe(1);
   });
 
   it('changes every registration only after the new address confirms and keeps an audit trail', async () => {
     const ada = await addRegistration('Ada', 'Lovelace', 'parent@example.test');
-    const grace = await addRegistration('Grace', 'Hopper', 'parent@example.test', { parentEmailVerifiedAt: null });
+    const grace = await addRegistration('Grace', 'Hopper', 'parent@example.test');
     const cookie = await parentSession('parent@example.test');
     const cookies = { nt_parent: cookie };
     const requested = await app.inject({ method: 'POST', url: '/api/parent/email-change', cookies, payload: { email: 'family@example.test' } });
@@ -450,7 +451,7 @@ describe('parent registration access', () => {
     expect(email).toBeDefined();
     const token = rawToken(email!.text);
 
-    const verified = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token } });
+    const verified = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token, dateOfBirth: '2011-04-02' } });
     expect(verified.statusCode).toBe(200);
     const updated = await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } });
     expect(updated).toMatchObject({ parentEmail: 'correct@example.test', parentEmailVerifiedAt: expect.any(Date) });
@@ -464,7 +465,7 @@ describe('parent registration access', () => {
     expect(siblingCorrection.statusCode).toBe(202);
     const siblingEmail = [...mailer.sent].reverse().find((message) => message.subject.endsWith('Confirm your Netball Trials email') && message.to === 'correct@example.test');
     const siblingToken = rawToken(siblingEmail!.text);
-    const siblingVerified = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token: siblingToken } });
+    const siblingVerified = await app.inject({ method: 'POST', url: '/api/public/parent-access/verify', payload: { token: siblingToken, dateOfBirth: '2011-04-02' } });
     expect(siblingVerified.statusCode).toBe(200);
     const siblingSession = siblingVerified.cookies.find((cookie) => cookie.name === 'nt_parent')!.value;
     const listed = await app.inject({ method: 'GET', url: '/api/parent/registrations', cookies: { nt_parent: siblingSession } });

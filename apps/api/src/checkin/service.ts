@@ -10,7 +10,7 @@ import { ageAtDecember31, isAgeInRange } from '../registrations/eligibility';
 const PIN_WINDOW_MS = 10 * 60_000;
 const PIN_CLIENT_LIMIT = 10;
 const PIN_EVENT_FAILURE_LIMIT = 30;
-const PIN_LOCK_PROBE_WINDOW_MS = 2_000;
+const PIN_LOCK_PROBE_WINDOW_MS = 30_000;
 
 export async function setCheckInPin(
   prisma: PrismaClient,
@@ -286,6 +286,10 @@ export async function getCheckInSummary(
     closed: false,
     adminSession: Boolean(session.adminSessionId),
   };
+}
+
+export async function endCheckInSession(prisma: PrismaClient, token: string): Promise<void> {
+  await prisma.checkInSession.deleteMany({ where: { tokenHash: hashToken(token) } });
 }
 
 export async function resolveCheckInEvent(

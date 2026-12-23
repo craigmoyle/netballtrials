@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createApp } from '../../app';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
@@ -6,7 +6,12 @@ import { eventFixture, registrationFixture } from '../helpers/fixtures';
 
 const app = createApp();
 
-beforeEach(resetDb);
+beforeEach(async () => {
+  // Ticket links stop a week after the trial, so the clock sits on the fixture's event day.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-12T00:00:00Z') });
+  await resetDb();
+});
+afterEach(() => { vi.useRealTimers(); });
 
 describe('public ticket', () => {
   it('returns the player name, event, and bib for a paid registration', async () => {

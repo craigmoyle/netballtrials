@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { createApp } from '../app';
 import { bootstrapFirstAdmin, normalizeEmail } from '../auth/service';
 import { prisma } from '../db';
+import { safeErrorMessage } from '../errors';
 
 async function main(): Promise<void> {
   const email = process.argv[2];
@@ -32,6 +33,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error(error instanceof Error ? error.message : 'Admin bootstrap failed');
+  console.error(safeErrorMessage(error, 'Admin bootstrap failed'));
   process.exitCode = 1;
 });

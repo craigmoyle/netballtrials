@@ -10,6 +10,7 @@ import { isPastRetentionCutoff } from '../retention/service';
 import { buildTrialCalendar } from '../registrations/calendar';
 import { getAutomaticEmailSettings, renderAutomaticEmailSubject, renderAutomaticEmailTemplate } from './automatic-email-settings';
 import { createRegistrationCheckout, recoverRegistrationCheckout } from '../registrations/checkout';
+import { safeErrorMessage } from '../errors';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -158,7 +159,7 @@ async function sendPaymentStage(
       result.ambiguous += delivery.ambiguousThisRun;
     } catch (error) {
       result.failed += 1;
-      result.errors.push({ eventId: event.id, message: error instanceof Error ? error.message : 'payment_reminder_failed' });
+      result.errors.push({ eventId: event.id, message: safeErrorMessage(error, 'payment_reminder_failed') });
     }
 
     if (stage === '1h') {
@@ -181,7 +182,7 @@ async function sendPaymentStage(
           result.ambiguous += delivery.ambiguousThisRun;
         } catch (error) {
           result.failed += 1;
-          result.errors.push({ eventId: event.id, message: error instanceof Error ? error.message : 'admin_payment_warning_failed' });
+          result.errors.push({ eventId: event.id, message: safeErrorMessage(error, 'admin_payment_warning_failed') });
         }
       }
     }
@@ -227,7 +228,7 @@ async function sendDuePaymentReminders(
       }
     } catch (error) {
       result.failed += 1;
-      result.errors.push({ eventId: event.id, message: error instanceof Error ? error.message : 'payment_reminder_failed' });
+      result.errors.push({ eventId: event.id, message: safeErrorMessage(error, 'payment_reminder_failed') });
     }
   }
 }
@@ -279,7 +280,7 @@ export async function sendDueReminders(
         ambiguous += result.ambiguousThisRun;
       } catch (error) {
         failed += 1;
-        errors.push({ eventId: row.eventId, message: error instanceof Error ? error.message : 'unknown_error' });
+        errors.push({ eventId: row.eventId, message: safeErrorMessage(error, 'unknown_error') });
       }
     }
   }
@@ -290,14 +291,14 @@ export async function sendDueReminders(
       await sendDuePaymentReminders(deps, events, now, paymentResult, dueEventIds);
     } catch (error) {
       paymentResult.failed += 1;
-      paymentResult.errors.push({ eventId: 'unknown', message: error instanceof Error ? error.message : 'payment_reminder_failed' });
+      paymentResult.errors.push({ eventId: 'unknown', message: safeErrorMessage(error, 'payment_reminder_failed') });
     }
   } else {
     try {
       await markDryRunPaymentEvents(deps, events, now, dueEventIds);
     } catch (error) {
       paymentResult.failed += 1;
-      paymentResult.errors.push({ eventId: 'unknown', message: error instanceof Error ? error.message : 'payment_reminder_failed' });
+      paymentResult.errors.push({ eventId: 'unknown', message: safeErrorMessage(error, 'payment_reminder_failed') });
     }
   }
 
@@ -365,7 +366,7 @@ export async function sendDueReminders(
         continue;
       }
       failed += 1;
-      errors.push({ eventId: event.id, message: error instanceof Error ? error.message : 'unknown_error' });
+      errors.push({ eventId: event.id, message: safeErrorMessage(error, 'unknown_error') });
     }
   }
 

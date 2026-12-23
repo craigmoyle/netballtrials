@@ -40,7 +40,7 @@ This specificity is the product's advantage over a generic trials platform. It b
 - Event `startTime` means the published arrival/start time and controls automatic registration deadlines and reminders. `gameStartTime` controls planner and round timing only.
 - Events use Australia/Melbourne time. Competition age is measured at 31 December of the event's explicit `competitionYear`.
 - Eligibility rules come from the club's published selection policy: <https://chisholmnetball.com/selection-policy/>. The policy reviewed on 27 August 2025 is current evidence, not permission to invent later changes.
-- Public registration uses the exact event link. Email confirms inbox control; the submitter separately confirms authority for the child's details.
+- Public registration uses the exact event link. The emailed link and the player's date of birth confirm the parent; the submitter separately confirms authority for the child's details.
 - Stripe handles all card data and payment truth. The application never accepts a payment-status bypass.
 - Internet access is assumed at check-in. There is no offline mode.
 - Public registration and day-of Admin additions are separate workflows. A closed event never needs public registration reopened merely to add a late player.
@@ -97,16 +97,16 @@ A submission without valid, complete identity details is rejected. The Admin may
 A registration is complete only after:
 
 1. A person authorised to submit the details confirms their authority.
-2. The guardian email is verified.
+2. The guardian confirms the emailed link with the player's date of birth, within one hour of submitting.
 3. Stripe confirms the expected payment amount and currency.
 
-Email verification proves control of the inbox, not guardianship, so the separate authority confirmation remains required. Never grant a second address access just because it appears to belong to another guardian. An Admin handles and records disputes.
+Confirmation proves control of the inbox and knowledge of the player's date of birth, not guardianship, so the separate authority confirmation remains required. Never grant a second address access just because it appears to belong to another guardian. An Admin handles and records disputes.
 
 Use one explicit registration lifecycle. The principal states and transitions are:
 
 | State | Meaning | Principal next actions |
 | --- | --- | --- |
-| Pending email | Details accepted; guardian email not verified | Verify, expire, Admin-correct email, anonymise |
+| Pending email | Details accepted; emailed link and player date of birth not yet confirmed | Confirm within one hour, Admin-correct email, or be deleted |
 | Pending payment | Email verified; Stripe payment not confirmed | Continue/resend Checkout, pay, expire, withdraw |
 | Paid | Stripe confirms the exact amount/currency | Check in, withdraw/remove, enter review if a later correction invalidates the record |
 | Expired / Failed | Accepted attempt did not complete | Retry with valid Checkout within policy, withdraw, or anonymise |
@@ -115,17 +115,25 @@ Use one explicit registration lifecycle. The principal states and transitions ar
 | Duplicate | A separate submission identified as the same event/player | Link event-locally to retained registration; keep both records and payment evidence; exclude duplicate from check-in/planning |
 | Anonymised | Retention cutoff reached | No public/parent/Admin personal use; retained non-personal aggregates only |
 
+Confirmation and the one-hour limit:
+
+- Confirming needs both the emailed link and the player's date of birth, so a mistyped address does not give a stranger a child's details. Five wrong dates of birth for an address stop further tries for an hour; right answers do not count.
+- A registration not confirmed within one hour of submission is deleted with its links and history, so the family can register again. This includes day-of additions. An Admin's email correction keeps the registration until the new link expires.
+- The link is refused from the sixtieth minute; the API removes what is left within about five minutes.
+- A failed verification email stays in Needs attention after the registration is deleted, because it can mean the mail provider is down.
+
 Duplicate matching uses the event plus exact player name and DOB. A duplicate is not merged into a permanent identity. The retained record remains authoritative for operations, and the duplicate record is marked with an event-local reference and reason. A registration or payment is never resurrected automatically from a late Stripe event; any exceptional reinstatement is an explicit, audited Admin action.
 
 ### Parent and guardian portal
 
 - Passwordless sign-in links are single-use, expire after 15 minutes and require an explicit Continue step.
-- A verified email may manage all registrations linked to it, including siblings.
+- Confirmation links are single-use and last 60 minutes.
+- A verified email may manage all confirmed registrations linked to it, including siblings. An unconfirmed registration is not shown, and signing in or changing email never confirms it.
 - Parent email addresses are trimmed and lowercased when stored and matched exactly. No character in an address acts as a wildcard, so one family can never reach another family's registrations. Typing capitals when signing in still works.
 - Parents may update permitted contact/player details, position choices and pending Checkout before closure/roster lock, and may withdraw with a clear no-refund warning.
 - DOB and association corrections remain Admin-reviewed because they can affect identity, eligibility and planning.
 - Payment status is never parent-editable.
-- Email changes require verification at the new address. They update linked registrations together, notify the old address, invalidate unsuitable old links, preserve reviewable audit history and safely rebind pending Checkout or confirmation work.
+- Email changes require verification at the new address. They update confirmed linked registrations together, notify the old address, invalidate unsuitable old links, preserve reviewable audit history and safely rebind pending Checkout or confirmation work.
 - Logout affects only that session. Admin removal or a security response may revoke all relevant sessions.
 - Completed registrations state "Complete. Payment confirmed." in words. The Details, Verify email and Pay steps show only while a registration is still pending.
 - Parent-facing messages tell families to "contact the club", so every public page ends with the club's email address. An unknown address leads back to Upcoming trials and Manage a registration, never to Admin sign-in.
@@ -136,7 +144,7 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 - Stripe is the payment source of truth. No Admin workflow marks a registration paid without confirmed Stripe evidence.
 - A registration is complete only after Stripe confirms the expected amount and currency. A mismatch creates a payment review item for manual resolution or refund handling.
 - There are no automatic refunds. Removing or withdrawing a paid player does not call Stripe and does not promise a refund; the confirmation copy tells the guardian to contact the club about the payment.
-- After a valid email verification, the application automatically creates or reuses Stripe Checkout and durably sends the secure continuation link. It must not send a known-expired or unusable Checkout link.
+- After a valid confirmation, the application automatically creates or reuses Stripe Checkout and durably sends the secure continuation link. It must not send a known-expired or unusable Checkout link.
 - Repeated Checkout links remain governed by the normal hold and expiry rules. A new Checkout may be created after a prior session is confirmed expired, without reopening public registration.
 - An ambiguous Stripe outcome blocks a second payment attempt until the Admin checks the provider outcome.
 - If valid Checkout cannot be created at the one-hour reminder, send the parent and the configured Admin mailbox (`chisholmnetball@gmail.com` in production) a clear warning that payment has not been received and the registration is incomplete; provide no dead link and tell both parties to contact the committee immediately.
@@ -147,23 +155,26 @@ Late additions are Admin-only and do not reopen public registration. The Admin t
 
 1. Validate complete identity details and strict age eligibility.
 2. Confirm submitter/guardian authority.
-3. Send and await email verification; allow resend under the normal rate limit.
+3. Send the confirmation link and await the family's date of birth within one hour; allow resend under the normal rate limit. A missed hour deletes the addition and the Admin enters it again.
 4. Automatically create/reuse Stripe Checkout and send the secure link.
 5. Receive confirmed Stripe payment.
 6. Admin checks the player in, assigns the next Number and makes them planner-eligible.
 
-A pending day-of addition stays in an Admin queue that shows whether email verification or payment is missing. It cannot be checked in or added to a plan. After the email is sent and the address is verified, the Admin may show a secure same-origin Checkout QR or link on screen. They must never display card data or bypass verification.
+A pending day-of addition stays in an Admin queue that shows whether confirmation or payment is missing, for up to an hour while unconfirmed. It cannot be checked in or added to a plan. After the email is sent and the address is verified, the Admin may show a secure same-origin Checkout QR or link on screen. They must never display card data or bypass verification.
 
 A paid late arrival may be checked in through the Admin workflow even after normal check-in is closed. Public registration and volunteer PIN access remain closed.
 
 A player removed on the day retains their registration, payment evidence and historical rounds. A paid removal does not refund payment. The Admin records a reason (`Duplicate`, `Unable to attend`, `Late withdrawal`, `Ineligible correction`, `Did not arrive` or `Other` with a note), removes the player from future planning, and preserves completed/frozen assignments.
 `Duplicate` is not a plain removal or withdrawal reason. Use the duplicate action, which validates the retained registration (same event, exact name and DOB, active and eligible) and records the link. A pending registration cannot be marked a duplicate. Removing or withdrawing a pending registration stops with a conflict if its Checkout session changed after the Admin's request expired the earlier one, so a live provider session is never left behind. Removal and duplicate marking, like corrections, are refused once the event is past its retention cutoff.
 
+The day-of form does not offer family contact details to the Admin browser's autofill.
+
 If removing or adding a player makes the current plan invalid, the Admin sees the exact shortfall. A late addition or removal regenerates only future rounds and never silently changes completed rounds.
 
 ### Check-in and Numbers
 
-- Check-in helpers use a six-to-eight-digit event PIN, available only during the Melbourne event date while check-in is open.
+- Check-in helpers use a six-to-eight-digit event PIN, available only during the Melbourne event date while check-in is open. A new PIN cannot be a simple run or repeat. After 30 wrong PINs, only one guess every 30 seconds is checked. Existing PINs keep working.
+- A volunteer can end check-in on their own phone, and a name search returns nothing until two characters are typed.
 - Admin check-in does not need the event PIN but has the same event-day restriction.
 - When Admin check-in is opened on any other date, the screen says it only opens on the day of the event (Melbourne time) and offers no retry. A closed check-in says so and points to Event operations.
 - QR codes contain only a random token; identifying data is retrieved server-side.
@@ -254,16 +265,22 @@ Player history is an Admin-only exact-name-and-DOB search for possible progressi
 
 History shows only event/season, division, association, position choices, attendance, event-specific Number, round/court/team/position appearances, and opponent-variety measures. It excludes parent contacts, payment identifiers and safeguarding notes.
 
-One family's personal data is never shown to another family. Association contacts are Admin-only. QR/ticket data contains only a random bearer token, and public ticket views stop revealing identifying details after their operational period and retention cutoff.
+One family's personal data is never shown to another family. Association contacts are Admin-only. QR/ticket data contains only a random bearer token, and public ticket views stop revealing identifying details after their operational period, which ends seven days after the event. The parent portal drops the ticket link at the same time.
+
+- A public Privacy notice (`/privacy`) is linked from every public page, the registration form and the confirmation emails. Change it in the same release as any change to what is collected, who sees it, which providers hold it or when it is removed.
+- No advertising, analytics or third-party tracking. No medical information is collected, and Admin note fields say not to record it.
+- Player names and dates of birth are not put in web addresses. Logs and job output must not contain personal data.
 
 ### Retention and paper records
 
-- Anonymise incomplete registrations after 30 days.
+- Delete unconfirmed registrations after one hour.
+- Anonymise confirmed but unpaid registrations after 30 days.
 - Delete or anonymise completed event registration, communication, plan and audit personal data four calendar years after the event.
 - Association contacts remain until an Admin changes or clears them.
 - Financial books are maintained separately for at least seven years; the application is not the accounting record.
 - Gmail Sent copies follow mailbox/provider retention and are outside the application's four-year period.
-- Backups require their own encrypted expiry/restore policy and are not considered application retention overrides.
+- Backups require their own encrypted expiry/restore policy and are not considered application retention overrides. The `netball-vps` platform backs up the database daily to Backblaze B2, encrypted before upload, with a 35-day expiry rule set in the bucket. A restore can bring back removed details until the next cleanup.
+- Parents ask for access, correction or deletion by email. There is no in-app tool to delete one child's details yet. The Children's Online Privacy Code (registered 10 December 2026, starting about December 2027) gives children a right to have information destroyed; whether it binds the club has not been decided. The agreed request process, not yet built, is in `docs/privacy-deletion-requests.md`.
 - Selector sheets are paper output. Completed ratings and notes are handled and disposed of by the committee; no scans, photos or digital rating records are imported into the app.
 
 ## Release and Operational Targets

@@ -47,6 +47,7 @@ export function PublicSiteFooter(): ReactElement {
   return (
     <footer className="public-site-footer">
       <p>Questions about a registration or a payment? <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>Email the club at {CLUB_EMAIL}</a>.</p>
+      <p><a href="/privacy" target="_blank">Privacy notice (new tab)</a></p>
     </footer>
   );
 }

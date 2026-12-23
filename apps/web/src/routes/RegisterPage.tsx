@@ -316,7 +316,8 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           ? <p>A secure Checkout link was sent to the parent or guardian. The registration remains pending until payment is confirmed.</p>
           : <>
             <p>Check the parent or guardian email for a secure confirmation link. Registration isn’t complete until the email is verified and payment is confirmed.</p>
-            <p>If you entered the wrong email or the player may already be registered, <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>contact the club</a>. The club must approve a correction to an unconfirmed email, and the new address must then be verified.</p>
+            <p><strong>Do this within one hour.</strong> Open the link and enter the player’s date of birth. If you don’t, the registration is removed and you’ll need to register again.</p>
+            <p>Typed the wrong email? Register again after the hour, or <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>contact the club</a> to correct it sooner. Also contact the club if the player may already be registered.</p>
             <p>No email? Request a link from <Link to="/manage-registration">Manage registrations</Link>.</p>
           </>}
       </section>
@@ -358,10 +359,11 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       <section className="registration-privacy-notice" aria-labelledby="privacy-notice-heading">
         <h2 id="privacy-notice-heading">How we use these details</h2>
         <p>Chisholm Netball Region Inc (ABN 41 649 079 458) uses these details for registration, eligibility, payment, check-in and event communications. Stripe handles card details; this app doesn’t store them. Some provider systems may process information outside Australia. See Privacy details for provider, access and retention information.</p>
+        <p className="registration-privacy-note"><a href="/privacy" target="_blank">Read the full privacy notice (new tab)</a></p>
         {!adminAssisted ? <p className="registration-privacy-note">Your draft is saved in this tab for up to 1 hour after your last change. Anyone with access to this tab can see it. It clears when this tab closes.</p> : null}
         <details id="privacy-information" className="registration-privacy">
           <summary>Privacy details</summary>
-          <p>Our payment, email and hosting providers process the information they need to provide their services: Stripe, Google/Gmail and the VPS hosting provider. Their systems may process data outside Australia. Contact the club for current hosting-region details.</p>
+          <p>Our payment, email and hosting providers process the information they need to provide their services: Stripe, Google/Gmail, the VPS hosting provider and Backblaze, which holds encrypted backups. Their systems may process data outside Australia. Contact the club for current hosting-region details.</p>
           <p>Admin users can access registration details. Volunteers can’t see parent contact details. Email <a href="mailto:chisholmnetball@gmail.com?subject=Privacy%20request">chisholmnetball@gmail.com</a> to request access or a correction, or to raise a privacy concern.</p>
           <p>The app removes or anonymises personal details four calendar years after the event date. Payment/tax records may be kept separately for longer. Gmail Sent copies are outside this retention schedule.</p>
           {!adminAssisted && hasUnsavedDetails ? <p><button type="button" className="button-secondary" onClick={clearSavedDraft}>Clear saved draft and form</button></p> : null}
@@ -421,17 +423,17 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
           <legend>Parent or guardian details</legend>
           <p>
             <label htmlFor="parentName">Parent or guardian name (required)</label>
-            <input id="parentName" required autoComplete="name" value={form.parentName} aria-invalid={invalid('parentName') || undefined} aria-describedby={describedBy('parentName')} onChange={(e) => set('parentName', e.target.value)} />
+            <input id="parentName" required autoComplete={adminAssisted ? 'off' : 'name'} value={form.parentName} aria-invalid={invalid('parentName') || undefined} aria-describedby={describedBy('parentName')} onChange={(e) => set('parentName', e.target.value)} />
             {invalid('parentName') ? <span id="parentName-error">Enter a parent or guardian name.</span> : null}
           </p>
           <p>
             <label htmlFor="parentEmail">Parent or guardian email (required)</label>
-            <input id="parentEmail" required type="email" autoComplete="email" value={form.parentEmail} aria-invalid={invalid('parentEmail') || undefined} aria-describedby={describedBy('parentEmail')} onChange={(e) => set('parentEmail', e.target.value)} />
+            <input id="parentEmail" required type="email" autoComplete={adminAssisted ? 'off' : 'email'} value={form.parentEmail} aria-invalid={invalid('parentEmail') || undefined} aria-describedby={describedBy('parentEmail')} onChange={(e) => set('parentEmail', e.target.value)} />
             {invalid('parentEmail') ? <span id="parentEmail-error">Enter a valid email address.</span> : null}
           </p>
           <p>
             <label htmlFor="parentMobile">Parent or guardian mobile (required)</label>
-            <input id="parentMobile" required type="tel" autoComplete="tel" value={form.parentMobile} aria-invalid={invalid('parentMobile') || undefined} aria-describedby={describedBy('parentMobile')} onChange={(e) => set('parentMobile', e.target.value)} />
+            <input id="parentMobile" required type="tel" autoComplete={adminAssisted ? 'off' : 'tel'} value={form.parentMobile} aria-invalid={invalid('parentMobile') || undefined} aria-describedby={describedBy('parentMobile')} onChange={(e) => set('parentMobile', e.target.value)} />
             {invalid('parentMobile') ? <span id="parentMobile-error">Enter a parent or guardian mobile number.</span> : null}
           </p>
           {invalid('parentAuthorityConfirmed') ? <p id="parentAuthorityConfirmed-error">Confirm that you are authorised to provide these details for the player.</p> : null}
