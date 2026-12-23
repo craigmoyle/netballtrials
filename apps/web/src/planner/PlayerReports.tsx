@@ -80,7 +80,7 @@ export function PlayerStatisticsReport({ plan, reportPlayers, assignmentsByPlaye
   const sortableHeader = (key: string, label: string) => <th scope="col" aria-sort={sort.key === key ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button type="button" className="sort-button" onClick={() => sortBy(key)}>{label}</button></th>;
 
   return <section className="player-report" aria-labelledby="player-statistics-heading">
-    <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Direct opponent meetings">The direct opponent is the corresponding opposing position: GS–GK, GA–GD, WA–WD or C–C. Other opposing-team players do not count.</HelpTip></div>
+    <div className="admin-page-title-row"><h2 id="player-statistics-heading">Player Statistics</h2><HelpTip label="Direct opponent meetings">A direct opponent plays the matching position on the other team: GS–GK, GA–GD, WA–WD or C–C. Other opponents don't count.</HelpTip></div>
     <p>Other counts games outside a player's selected positions. Direct opponents are GS–GK, GA–GD, WA–WD or C–C. Unique opponent games counts games against opponents faced once. Repeat-opponent games counts games against opponents faced more than once. Together they equal Games.</p>
     <dl className="report-summary-strip" aria-label="Player statistics summary">
       <div><dt>Players</dt><dd>{rows.length}</dd></div>
@@ -94,7 +94,7 @@ export function PlayerStatisticsReport({ plan, reportPlayers, assignmentsByPlaye
       <a className="report-jump-link" href="#repeat-opponent-heading">View repeated opponent pairings</a>
     </div>
     <p className="report-result-count" role="status">Showing {visibleRows.length} of {filteredRows.length} matching players.</p>
-    <p className="player-report-scroll-note">Scroll horizontally to view all columns.</p>
+    <p className="player-report-scroll-note">Scroll sideways to see all columns.</p>
     <div className="table-scroll" role="region" aria-label="Scrollable player statistics" tabIndex={0}>
       <table className="player-statistics-table">
         <caption>Player Statistics</caption>
@@ -105,7 +105,7 @@ export function PlayerStatisticsReport({ plan, reportPlayers, assignmentsByPlaye
     {pageCount > 1 ? <nav className="report-pagination" aria-label="Player statistics pages"><button type="button" className="button-secondary" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous players</button><span>Page {currentPage} of {pageCount}</span><button type="button" className="button-secondary" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next players</button></nav> : null}
     <details className="repeat-opponent-report">
       <summary id="repeat-opponent-heading">Repeated opponent pairings ({opponentStats.repeatedPairs})</summary>
-      <p>Each row is a two-way direct-position pairing. Both players share the Meetings count, and every meeting adds to both players' Repeat-opponent games.</p>
+      <p>Each row is a pair of direct opponents. Each meeting counts towards both players' Repeat-opponent games.</p>
       {repeatedPairings.length > 0 ? <div className="table-scroll" role="region" aria-label="Scrollable repeated opponent pairings" tabIndex={0}>
         <table className="repeat-opponent-table"><caption>Repeated opponent pairings</caption><thead><tr><th scope="col">Meetings</th><th scope="col">Player 1</th><th scope="col">Player 1 Number</th><th scope="col">Player 2</th><th scope="col">Player 2 Number</th></tr></thead><tbody>{repeatedPairings.map((pair) => <tr key={`${pair.playerAId}:${pair.playerBId}`}><th scope="row" data-label="Meetings" aria-label={`Meetings: ${pair.meetings}`}>{pair.meetings}</th><td data-label="Player 1" aria-label={`Player 1: ${pair.playerA.playerName}`}>{pair.playerA.playerName}</td><td data-label="Player 1 Number" aria-label={`Player 1 Number: ${pair.playerA.bibNumber ?? '—'}`}>{pair.playerA.bibNumber ?? '—'}</td><td data-label="Player 2" aria-label={`Player 2: ${pair.playerB.playerName}`}>{pair.playerB.playerName}</td><td data-label="Player 2 Number" aria-label={`Player 2 Number: ${pair.playerB.bibNumber ?? '—'}`}>{pair.playerB.bibNumber ?? '—'}</td></tr>)}</tbody></table>
       </div> : <p>No repeat opponent pairings in this plan.</p>}
@@ -138,7 +138,7 @@ export function PlayerReferenceReport({ client, plan, reportPlayers, assignments
     <p className="player-reference-print-context no-screen">{event?.name} · {event?.division} {event?.section} · Revision {plan.revision}</p>
     <dl className="report-summary-strip no-print" aria-label="Player reference summary"><div><dt>Players shown</dt><dd>{filteredPlayers.length}</dd></div><div><dt>Rounds</dt><dd>{plan.rounds}</dd></div><div><dt>Frozen rounds</dt><dd>{plan.frozenThroughRound}</dd></div><div><dt>Revision</dt><dd>{plan.revision}</dd></div></dl>
     <div className="report-toolbar no-print"><label htmlFor="player-reference-search">Find player or Number<input id="player-reference-search" type="search" value={search} onChange={(eventChange) => { setSearch(eventChange.target.value); setPage(1); }} placeholder="Player name or Number" /></label><p className="report-result-count" role="status">Showing {visiblePlayers.length} of {filteredPlayers.length} players.</p></div>
-    <p className="player-report-scroll-note">Scroll horizontally to view all rounds.</p>
+    <p className="player-report-scroll-note">Scroll sideways to see all rounds.</p>
     <div className="table-scroll" role="region" aria-label="Scrollable player reference" tabIndex={0}>
       <table className="player-reference-table"><caption>Player Reference</caption><thead><tr><th scope="col">Player</th><th scope="col">Number</th>{Array.from({ length: plan.rounds }, (_, index) => <th scope="col" key={index + 1}>Round {index + 1}</th>)}</tr></thead><tbody>{filteredPlayers.map((player, index) => <tr className={`report-page-row${Math.floor(index / pageSize) + 1 === currentPage ? ' is-current' : ''}`} key={player.registrationId}>
         <th scope="row">{player.playerName}</th><td>{player.bibNumber ?? '—'}</td>

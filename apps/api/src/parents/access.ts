@@ -44,7 +44,7 @@ export async function sendRegistrationEmailVerification(
       eventId: registration.eventId,
       registrationId: registration.id,
       reason: 'email_verification_failed',
-      note: allowed ? 'The email-verification link could not be delivered.' : 'Verification email limit reached. Ask the family to use Manage registrations.',
+      note: allowed ? 'We couldn’t send the email verification link.' : 'Verification email limit reached. Ask the family to use Manage registrations.',
       dedupeKey: `registration:${registration.id}:email_verification_failed:${now.getTime()}`,
     }],
   }).catch(() => undefined);
@@ -168,9 +168,9 @@ async function consumeRegistrationEmailCorrection(
         },
       });
       await tx.auditEvent.create({ data: {
-        eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT',
+        eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT', actorEmailSnapshot: newEmail,
         action: 'REGISTRATION_EMAIL_CORRECTED', entityType: 'Registration', entityId: registration.id,
-        reason: 'New inbox owner confirmed the Admin-requested email correction',
+        reason: 'Email correction confirmed from the new address',
         beforeState: { parentEmail: token.email }, afterState: { parentEmail: newEmail }, createdAt: now,
       } });
       const sessionToken = generateToken();
@@ -283,7 +283,7 @@ export async function sendVerifiedRegistrationCheckouts(
           eventId: registration.eventId,
           registrationId,
           reason: 'checkout_creation_failed',
-          note: 'Checkout could not be prepared automatically after email verification. The parent session remains active.',
+          note: 'We couldn’t set up the payment page after they verified their email. The parent is still signed in.',
           dedupeKey: `registration:${registrationId}:checkout_creation_failed:${registration.checkoutAttempt}`,
         }],
         skipDuplicates: true,

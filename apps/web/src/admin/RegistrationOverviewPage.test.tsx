@@ -31,14 +31,14 @@ describe('RegistrationOverviewPage', () => {
     expect(within(row).getByRole('link', { name: '15/U Ladies' })).toHaveAttribute('href', '/admin/events/event-1/roster');
 
     fireEvent.click(screen.getByText('15/U Ladies: previous years'));
-    const history = screen.getByRole('table', { name: 'Paid registrations at the same lead time as 2027' });
+    const history = screen.getByRole('table', { name: 'Paid registrations at the same time before the trial as 2027' });
     expect(within(history).getByRole('row', { name: '2026 30' })).toBeInTheDocument();
     expect(within(history).getByRole('row', { name: '2025 25' })).toBeInTheDocument();
   });
 
   it('shows a clear empty state when no events are open', async () => {
     renderPage(vi.fn().mockResolvedValue([]));
-    expect(await screen.findByText(/no events are currently open for registration/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no events are open for registration/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View events' })).toHaveAttribute('href', '/admin/events');
   });
 });

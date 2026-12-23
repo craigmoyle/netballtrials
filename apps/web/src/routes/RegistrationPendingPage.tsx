@@ -80,7 +80,7 @@ export function RegistrationPendingPage({
       <section className="public-page">
         <h1>Payment not completed</h1>
         <RegistrationProgress current="pay" />
-        <p>That Checkout has closed. Open <Link to="/manage-registration">Manage registrations</Link> to continue this registration with a fresh Checkout link, or contact the club.</p>
+        <p>That payment page has closed. Open <Link to="/manage-registration">Manage registrations</Link> to get a new payment link, or contact the club.</p>
       </section>
     );
   }
@@ -89,7 +89,7 @@ export function RegistrationPendingPage({
     return (
       <section className="public-page">
         <h1>Registration inactive</h1>
-        <p>This registration is no longer active{status === 'DUPLICATE' ? ' because another event-local registration is retained' : ''}. Contact the club if you need help.</p>
+        <p>This registration is no longer active{status === 'DUPLICATE' ? ' because we’re keeping another registration for this event' : ''}. Contact the club if you need help.</p>
       </section>
     );
   }
@@ -98,9 +98,9 @@ export function RegistrationPendingPage({
     <section className="public-page">
       <h1>We’re confirming your payment</h1>
       <RegistrationProgress current="pay" />
-      <p>Registration isn’t complete until email verification and payment are confirmed. This page updates automatically. Don’t start another payment while it’s pending.</p>
+      <p>Registration isn’t complete until your email and payment are both confirmed. This page updates automatically. Don’t pay again while this payment is pending.</p>
       {error === 'limited' ? <p role="status">Payment checks are busy. We’ll check again in one minute.</p> : null}
-      {error === 'failed' ? <p role="alert">We couldn’t check the payment status. You can retry here. Don’t pay again while we’re checking it.</p> : null}
+      {error === 'failed' ? <p role="alert">We couldn’t check your payment. Try again below. Don’t pay again while we’re checking it.</p> : null}
       <button type="button" disabled={error === 'limited'} onClick={() => { setError(null); setRetry((count) => count + 1); }}>Check payment again</button>
       <p><Link to="/manage-registration">Manage registrations</Link></p>
     </section>

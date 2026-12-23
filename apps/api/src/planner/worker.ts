@@ -94,7 +94,7 @@ export function warmPlannerWorker(): Promise<void> {
 }
 
 export async function runGeneration(job: GenerationJob): Promise<PlannerResult> {
-  if (running) return { ok: false, gaps: [{ code: 'no_solution', message: 'The planner is busy. Please try again after the current generation finishes.' }] };
+  if (running) return { ok: false, gaps: [{ code: 'no_solution', message: 'The planner is busy. Try again once the current draft is done.' }] };
   running = true;
   return new Promise<PlannerResult>((resolve, reject) => {
     const timer = setTimeout(async () => {
@@ -105,7 +105,7 @@ export async function runGeneration(job: GenerationJob): Promise<PlannerResult> 
       const current = worker;
       discardWorker(current);
       if (current) await current.terminate();
-      timedOut.resolve({ ok: false, gaps: [{ code: 'no_solution', message: 'Generation exceeded 30 seconds. No draft was saved. Reduce the playing window or adjust the roster and try again.' }] });
+      timedOut.resolve({ ok: false, gaps: [{ code: 'no_solution', message: 'Planning took more than 30 seconds. No draft was saved. Shorten the playing window or change the roster, then try again.' }] });
       ensureWorker().catch(() => undefined);
     }, DEADLINE_MS);
     active = { resolve, reject, timer };

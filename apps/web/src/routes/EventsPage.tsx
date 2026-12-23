@@ -47,14 +47,14 @@ export function EventsPage({ client }: { client: Client }) {
       });
       navigate(`/admin/events/${cloned.id}`);
     } catch {
-      setActionError('Could not clone the event. No event was created; check the fresh date values and try again.');
+      setActionError('Couldn’t copy the event. Nothing was created. Check the new dates and try again.');
     } finally {
       setBusyId(null);
     }
   }
 
   if (error) {
-    return <p role="alert">{error} <button type="button" onClick={() => { setEvents(null); setRetry((count) => count + 1); }}>Retry loading events</button></p>;
+    return <p role="alert">{error} <button type="button" onClick={() => { setEvents(null); setRetry((count) => count + 1); }}>Try again</button></p>;
   }
 
   if (!events) {
@@ -63,7 +63,7 @@ export function EventsPage({ client }: { client: Client }) {
 
   return (
     <section className="events-page">
-      <header className="events-masthead"><div><h1>Events</h1><p>Open an event to manage its registrations, planning, trial day and communications.</p></div><Link className="events-new-action" to="/admin/events/new">New event</Link></header>
+      <header className="events-masthead"><div><h1>Events</h1><p>Open an event to manage registrations, planning, trial day and communications.</p></div><Link className="events-new-action" to="/admin/events/new">New event</Link></header>
       {actionError ? <p role="alert">{actionError}</p> : null}
       {events.length === 0 ? (
         <p>No events yet.</p>
@@ -78,13 +78,13 @@ export function EventsPage({ client }: { client: Client }) {
               <span className="events-status">{event.status?.toLowerCase() ?? 'draft'}</span>
               {cloneSource?.id === event.id ? (
                 <form className="event-clone-form" onSubmit={(submitEvent) => void clone(submitEvent, event)}>
-                  <p>Enter fresh values for the new DRAFT. Event format and the policy PDF will be copied.</p>
-                  <p><label htmlFor="clone-competitionYear">Competition year for clone</label><input id="clone-competitionYear" type="number" min="2000" max="2100" required value={cloneValues.competitionYear} onChange={(changeEvent) => setCloneValues((current) => ({ ...current, competitionYear: changeEvent.target.value }))} /></p>
-                  <p><label htmlFor="clone-eventDate">Event date for clone</label><input id="clone-eventDate" type="date" required value={cloneValues.eventDate} onChange={(changeEvent) => setCloneValues((current) => ({ ...current, eventDate: changeEvent.target.value }))} /></p>
-                  <p><label htmlFor="clone-registrationClosesAt">Registration closes for clone</label><input id="clone-registrationClosesAt" type="datetime-local" required value={cloneValues.registrationClosesAt} onChange={(changeEvent) => setCloneValues((current) => ({ ...current, registrationClosesAt: changeEvent.target.value }))} /></p>
-                  <p className="workflow-links"><button type="button" className="button-secondary" disabled={busyId !== null} onClick={() => setCloneSource(null)}>Cancel clone</button><button type="submit" disabled={busyId !== null}>{busyId === event.id ? 'Cloning...' : 'Create DRAFT clone'}</button></p>
+                  <p>Enter new dates for the draft copy. The event format and policy PDF are copied.</p>
+                  <p><label htmlFor="clone-competitionYear">New competition year</label><input id="clone-competitionYear" type="number" min="2000" max="2100" required value={cloneValues.competitionYear} onChange={(changeEvent) => setCloneValues((current) => ({ ...current, competitionYear: changeEvent.target.value }))} /></p>
+                  <p><label htmlFor="clone-eventDate">New event date</label><input id="clone-eventDate" type="date" required value={cloneValues.eventDate} onChange={(changeEvent) => setCloneValues((current) => ({ ...current, eventDate: changeEvent.target.value }))} /></p>
+                  <p><label htmlFor="clone-registrationClosesAt">New registration closing time</label><input id="clone-registrationClosesAt" type="datetime-local" required value={cloneValues.registrationClosesAt} onChange={(changeEvent) => setCloneValues((current) => ({ ...current, registrationClosesAt: changeEvent.target.value }))} /></p>
+                  <p className="workflow-links"><button type="button" className="button-secondary" disabled={busyId !== null} onClick={() => setCloneSource(null)}>Cancel copy</button><button type="submit" disabled={busyId !== null}>{busyId === event.id ? 'Copying...' : 'Create draft copy'}</button></p>
                 </form>
-              ) : <button type="button" className="button-secondary" disabled={busyId !== null} onClick={() => promptToClone(event)}>Clone for next year</button>}
+              ) : <button type="button" className="button-secondary" disabled={busyId !== null} onClick={() => promptToClone(event)}>Copy for next year</button>}
             </li>
           ))}
         </ul>

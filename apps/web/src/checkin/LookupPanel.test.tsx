@@ -15,7 +15,7 @@ describe('LookupPanel', () => {
     fireEvent.change(screen.getByLabelText(/player name/i), { target: { value: 'Ada' } });
 
     await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-    expect(screen.getByRole('status')).toHaveTextContent('Searching registrations…');
+    expect(screen.getByRole('status')).toHaveTextContent('Searching…');
     await act(async () => { resolveLookup([]); await Promise.resolve(); });
     expect(screen.getByRole('status')).toHaveTextContent('No players match that name. Check the spelling or try another name.');
   });
@@ -37,7 +37,7 @@ describe('LookupPanel', () => {
     fireEvent.change(input, { target: { value: 'Grace' } });
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument();
     await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-    expect(screen.getByRole('status')).toHaveTextContent('Searching registrations…');
+    expect(screen.getByRole('status')).toHaveTextContent('Searching…');
     await act(async () => { resolveGrace([grace]); await Promise.resolve(); });
     expect(screen.getByText('Grace Hopper')).toBeInTheDocument();
   });
@@ -52,7 +52,7 @@ describe('LookupPanel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t search registrations/i);
     expect(input).toHaveValue('Ada');
-    fireEvent.click(screen.getByRole('button', { name: 'Retry lookup' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry search' }));
     expect(await screen.findByText(/Ada Lovelace/)).toBeInTheDocument();
     expect(lookup.mock.calls.map(([query]) => query)).toEqual(['Ada', 'Ada']);
   });

@@ -28,7 +28,7 @@ it('terminates timed-out work without saving a result and admits the next job', 
   try {
     const pending = runGeneration({ input, seed: 1 });
     vi.advanceTimersByTime(30_000);
-    expect(await pending).toMatchObject({ ok: false, gaps: [{ message: expect.stringMatching(/exceeded 30 seconds/) }] });
+    expect(await pending).toMatchObject({ ok: false, gaps: [{ message: expect.stringMatching(/more than 30 seconds/) }] });
   } finally {
     vi.useRealTimers();
   }

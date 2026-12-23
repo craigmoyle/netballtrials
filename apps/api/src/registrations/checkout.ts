@@ -197,7 +197,7 @@ export async function sendCheckoutContinuation(
       },
       {
         subject: 'Continue your Netball Trials registration',
-        text: `Use this secure link to continue checkout for the Netball Trials registration: ${checkout.url}\n\nIf you did not request this, contact the club.`,
+        text: `Use this link to pay for your Netball Trials registration: ${checkout.url}\n\nIf you didn’t ask for this, contact the club.`,
       },
       now,
     );
@@ -231,7 +231,7 @@ export async function recoverRegistrationCheckout(
         const row = await deps.prisma.registration.findUnique({ where: { id: registrationId }, select: { eventId: true, checkoutAttempt: true } });
         if (row) await deps.prisma.reviewItem.createMany({ data: [{
           eventId: row.eventId, registrationId, reason: 'payment_without_registration',
-          note: 'Checkout provider reports the prior session is complete or not expirable. Confirm the payment outcome before another charge.',
+          note: 'Stripe says the earlier payment page is already complete or can’t be closed. Check whether they paid before charging again.',
           dedupeKey: `registration:${registrationId}:checkout_complete:${row.checkoutAttempt}`,
         }], skipDuplicates: true });
         return null;

@@ -11,7 +11,7 @@ describe('EventsPage', () => {
       { id: 'e1', name: '15/U Ladies', eventDate: '2026-09-12', courts: 5 },
     ]);
     render(<MemoryRouter><EventsPage client={{ listEvents } as any} /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry loading events' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('15/U Ladies')).toBeInTheDocument();
     expect(listEvents).toHaveBeenCalledTimes(2);
   });
@@ -23,11 +23,11 @@ describe('EventsPage', () => {
     function CurrentPath() { return <output aria-label="Current path">{useLocation().pathname}</output>; }
     render(<MemoryRouter initialEntries={['/admin/events']}><EventsPage client={{ listEvents: async () => [event], cloneEvent } as any} /><CurrentPath /></MemoryRouter>);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Clone for next year' }));
-    fireEvent.change(screen.getByLabelText('Competition year for clone'), { target: { value: '2028' } });
-    fireEvent.change(screen.getByLabelText('Event date for clone'), { target: { value: '2027-09-19' } });
-    fireEvent.change(screen.getByLabelText('Registration closes for clone'), { target: { value: '2027-09-17T18:00' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create DRAFT clone' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy for next year' }));
+    fireEvent.change(screen.getByLabelText('New competition year'), { target: { value: '2028' } });
+    fireEvent.change(screen.getByLabelText('New event date'), { target: { value: '2027-09-19' } });
+    fireEvent.change(screen.getByLabelText('New registration closing time'), { target: { value: '2027-09-17T18:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create draft copy' }));
 
     await screen.findByText('/admin/events/e2');
     expect(cloneEvent).toHaveBeenCalledWith('e1', {

@@ -18,8 +18,8 @@ describe('RegistrationChangeHistoryPage', () => {
     render(<MemoryRouter><RegistrationChangeHistoryPage client={client} eventId="event-1" registrationId="registration-1" /></MemoryRouter>);
 
     const table = await screen.findByRole('table', { name: 'Recorded registration changes' });
-    expect(table).toHaveTextContent('PARENT');
-    expect(table).toHaveTextContent('parentMobile');
+    expect(table).toHaveTextContent('Parent');
+    expect(table).toHaveTextContent('Parent mobile');
     expect(table).toHaveTextContent('0400000000');
     expect(table).toHaveTextContent('0411111111');
     expect(client.getRegistrationChanges).toHaveBeenCalledWith('event-1', 'registration-1');

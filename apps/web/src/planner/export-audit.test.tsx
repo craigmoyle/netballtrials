@@ -46,7 +46,7 @@ describe.each(cases)('%s', (type, label) => {
   });
 
   it.each([
-    [new Error('offline'), /could not record this export.*try again/i],
+    [new Error('offline'), /couldn’t record this print.*try again/i],
     [new ApiError(410, 'export_retention_expired'), /retention policy/i],
     [new ApiError(401, 'unauthorised'), /sign in again/i],
     [new ApiError(403, 'forbidden'), /sign in again/i],

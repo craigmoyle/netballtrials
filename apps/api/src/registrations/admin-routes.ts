@@ -40,7 +40,7 @@ export function registerAdminRegistrationRoutes(app: FastifyInstance, deps: AppD
           ? { draftPlanId: reconciled.plan?.id ?? null, gaps: [] }
           : { draftPlanId: null, gaps: reconciled.gaps };
       } catch {
-        planning.gaps.push({ code: 'reconciliation_failed', message: 'Attendance was saved, but the future plan could not be reconciled. Retry planning before play continues.' });
+        planning.gaps.push({ code: 'reconciliation_failed', message: 'Attendance was saved, but we couldn’t update the plan for later rounds. Update the plan before play continues.' });
       }
       return { ...arrival, planning };
     } catch (error) {

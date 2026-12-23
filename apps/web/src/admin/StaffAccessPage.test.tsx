@@ -38,7 +38,7 @@ describe('StaffAccessPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove other@example.com' }));
 
     await waitFor(() => expect(removeStaff).toHaveBeenCalledWith('other'));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Their sessions and sign-in links will be revoked.'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('They’ll be signed out and their sign-in links will stop working.'));
     expect(await screen.findByRole('status')).toHaveTextContent('other@example.com no longer has Admin access.');
     expect(screen.getByRole('list', { name: 'Current Admins' })).not.toHaveTextContent('other@example.com');
     expect(screen.queryByRole('button', { name: 'Remove current@example.com' })).not.toBeInTheDocument();

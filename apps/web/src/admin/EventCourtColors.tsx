@@ -61,7 +61,7 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
       setMessage(`Court ${court} colours saved.`);
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409 && reason.message === 'archived_color') {
-        setError('An archived colour cannot be assigned to a new team. Choose an active colour.');
+        setError('You can’t use an archived colour for a new team. Choose an active colour.');
       } else {
         setError('Could not save these court colours. Check your connection and try again.');
       }
@@ -74,16 +74,16 @@ export function EventCourtColors({ client, eventId, courts }: { client: Client; 
     return (
       <section className="event-court-colors" aria-labelledby="event-court-colors-heading">
         <h3 id="event-court-colors-heading">Team colours</h3>
-        <p role="alert">Could not load the colour catalogue or court assignments. Refresh this page and try again.</p>
+        <p role="alert">Couldn’t load the team colours. Refresh this page and try again.</p>
       </section>
     );
   }
-  if (!colors) return <p role="status">Loading event court colours...</p>;
+  if (!colors) return <p role="status">Loading court colours...</p>;
 
   return (
     <section className="event-court-colors" aria-labelledby="event-court-colors-heading">
       <h3 id="event-court-colors-heading">Team colours</h3>
-      <p>Give Team A and Team B different bib colours on each court. Colour names stay visible in greyscale.</p>
+      <p>Give Team A and Team B different bib colours on each court. Colour names still show in black and white.</p>
       {colors.filter((color) => !color.archivedAt).length === 0
         ? <p>No active colours. <Link to="/admin/bib-colors">Add bib colours</Link>.</p>
         : null}

@@ -150,7 +150,7 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
       if (summary.sentThisRun + summary.simulatedThisRun + summary.failedThisRun + summary.ambiguousThisRun > 0) {
         await deps.prisma.auditEvent.create({ data: {
           eventId: id, actorType: 'ADMIN', actorUserId: req.adminUserId, action: 'COMMUNICATION_SENT',
-          entityType: 'EmailBatch', entityId: parsed.data.batchId, reason: 'Manual communication sent after recipient review',
+          entityType: 'EmailBatch', entityId: parsed.data.batchId, reason: 'Email sent after checking recipients',
           afterState: { sent: summary.sent, failed: summary.failed, ambiguous: summary.ambiguous, pending: summary.pending },
         } });
       }
@@ -303,7 +303,7 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
           eventId: id, actorType: 'ADMIN', actorUserId: req.adminUserId,
           action: parsed.data.includeAmbiguous ? 'AMBIGUOUS_DELIVERY_RETRY' : 'DELIVERY_RETRY',
           entityType: 'EmailBatch', entityId: batchId,
-          reason: parsed.data.includeAmbiguous ? 'Admin accepted duplicate-send risk for ambiguous outcomes' : 'Failed delivery retry requested',
+          reason: parsed.data.includeAmbiguous ? 'Admin retried, including emails that may already have been sent' : 'Admin retried failed emails',
           beforeState: before, afterState: { deliveryIds: retry.deliveryIds, sent: retry.sent, failed: retry.failed, ambiguous: retry.ambiguous },
           createdAt: now,
         } });

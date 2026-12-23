@@ -404,3 +404,9 @@ describe('apiClient', () => {
     }
   });
 });
+
+it('keeps the message from a planner refusal that has no gaps', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ error: 'invalid_round', message: 'Only round 2 can be completed next.' }), { status: 422 }));
+  await expect(apiClient('http://api.test').completePlanRound('event-1', 1, 'plan-1'))
+    .resolves.toEqual({ ok: false, gaps: [{ code: 'invalid_round', message: 'Only round 2 can be completed next.' }] });
+});

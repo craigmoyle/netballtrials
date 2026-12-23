@@ -246,6 +246,9 @@ Use one Communications workspace for event participants and member-association c
 
 Keep reusable templates, send scheduling and delivery history inside the Communications workspace. Before sending or scheduling, show the selected audience and recipient count. Scheduled sends use Australia/Melbourne time and expose their next-send time, status, edit/cancel action and delivery outcome. Failed or ambiguous delivery recovery stays with its message history; retrying an ambiguous result requires confirmation because it may duplicate email.
 
+### Privacy and security panel
+The public home page ends with one bordered Light Blue panel, capped at 44rem. It holds a single-column list, not cards: each point has a small drawn icon in its own left column, a short heading and one to three plain sentences. Icons are inline SVG on a 24px grid, shown at 1.5rem with a 1.75 stroke in Deep Plum, and hidden from screen readers because the heading carries the meaning. Links to Manage registrations, the club email and the Privacy notice follow the list. The same layout serves phones and desktop. What the copy may claim is set in `PRODUCT.md`.
+
 ### Feedback panels
 Put validation summaries in a plain white panel with a plum outline. Use red for invalid controls and scan errors, ochre text on pale yellow for warnings, and green for successful updates. Keep these treatments restrained and always include words, not colour alone.
 

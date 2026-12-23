@@ -34,10 +34,10 @@ export function BibColorsPage({ client }: { client: Client }) {
       setColors((current) => [...(current ?? []), created].sort((a, b) => a.name.localeCompare(b.name)));
       setName('');
       setHex('');
-      setMessage(`${created.name} added to the colour catalogue.`);
+      setMessage(`${created.name} added to the colour list.`);
     } catch (reason) {
       if ((reason as { status?: number }).status === 409) setError('A colour with that name already exists. Choose another name.');
-      else if ((reason as { status?: number }).status === 400) setError('Enter a colour name and a six-digit hex value such as #12AB34.');
+      else if ((reason as { status?: number }).status === 400) setError('Enter a colour name and a six-digit colour code (hex) such as #12AB34.');
       else setError('Could not add this colour. Check your connection and try again.');
     } finally {
       setBusy(false);
@@ -63,7 +63,7 @@ export function BibColorsPage({ client }: { client: Client }) {
       setMessage(`${updated.name} updated.`);
     } catch (reason) {
       if ((reason as { status?: number }).status === 409) setError('A colour with that name already exists. Choose another name.');
-      else if ((reason as { status?: number }).status === 400) setError('Enter a colour name and a six-digit hex value such as #12AB34.');
+      else if ((reason as { status?: number }).status === 400) setError('Enter a colour name and a six-digit colour code (hex) such as #12AB34.');
       else setError('Could not update this colour. Check your connection and try again.');
     } finally {
       setBusy(false);
@@ -71,14 +71,14 @@ export function BibColorsPage({ client }: { client: Client }) {
   }
 
   async function archive(color: BibColorDTO) {
-    if (!window.confirm(`Archive ${color.name}? Existing event assignments will keep using it.`)) return;
+    if (!window.confirm(`Archive ${color.name}? Events already using it will keep it.`)) return;
     setBusy(true);
     setError(null);
     setMessage(null);
     try {
       await client.archiveBibColor(color.id);
       setColors((current) => current?.map((item) => item.id === color.id ? { ...item, archivedAt: new Date().toISOString() } : item) ?? null);
-      setMessage(`${color.name} archived. Existing event assignments are unchanged.`);
+      setMessage(`${color.name} archived. Events already using it haven’t changed.`);
     } catch {
       setError('Could not archive this colour. Check your connection and try again.');
     } finally {
@@ -90,7 +90,7 @@ export function BibColorsPage({ client }: { client: Client }) {
     return (
       <section>
         <h1>Bib colours</h1>
-        <p role="alert">Could not load the colour catalogue. Check your connection and retry.</p>
+        <p role="alert">Could not load the colours. Check your connection and retry.</p>
         <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button>
       </section>
     );
@@ -100,7 +100,7 @@ export function BibColorsPage({ client }: { client: Client }) {
   return (
     <section>
       <h1>Bib colours</h1>
-      <p>Archived colours cannot be used for new court assignments. Existing event assignments stay unchanged.</p>
+      <p>You can’t use archived colours on courts you assign from now on. Events already using them don’t change.</p>
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
       <form onSubmit={addColor}>
@@ -109,16 +109,16 @@ export function BibColorsPage({ client }: { client: Client }) {
           <input id="new-color-name" value={name} onChange={(event) => setName(event.target.value)} />
         </p>
         <p>
-          <label htmlFor="new-color-hex">Colour hex</label>
+          <label htmlFor="new-color-hex">Colour code (hex)</label>
           <input id="new-color-hex" value={hex} placeholder="#12AB34" onChange={(event) => setHex(event.target.value)} />
         </p>
         <button type="submit" disabled={busy}>{busy ? 'Saving...' : 'Add colour'}</button>
       </form>
-      {colors.length === 0 ? <p>No colours in the catalogue yet.</p> : (
+      {colors.length === 0 ? <p>No colours yet.</p> : (
         <div className="table-scroll" role="region" aria-label="Club bib colours" tabIndex={0}>
           <table className="bib-colors-table">
             <caption>Club bib colours</caption>
-            <thead><tr><th scope="col">Swatch</th><th scope="col">Colour</th><th scope="col">Hex</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <thead><tr><th scope="col">Swatch</th><th scope="col">Colour</th><th scope="col">Code</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody>
               {colors.map((color) => (
                 <tr key={color.id}>
@@ -127,7 +127,7 @@ export function BibColorsPage({ client }: { client: Client }) {
                     ? <input aria-label={`Colour name for ${color.name}`} value={editName} onChange={(event) => setEditName(event.target.value)} />
                     : color.name}</th>
                   <td>{editingId === color.id
-                    ? <input aria-label={`Colour hex for ${color.name}`} value={editHex} onChange={(event) => setEditHex(event.target.value)} />
+                    ? <input aria-label={`Colour code for ${color.name}`} value={editHex} onChange={(event) => setEditHex(event.target.value)} />
                     : color.hex}</td>
                   <td>{color.archivedAt ? 'Archived' : 'Active'}</td>
                   <td>

@@ -31,7 +31,7 @@ test('registration overview compares open events and links to Admin help', async
   await h.expectAccessible(page);
   await page.getByRole('link', { name: 'Release notes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Release notes', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Faster planning, safer delivery/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Faster planning, safer sending/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await h.expectAccessible(page);
 });

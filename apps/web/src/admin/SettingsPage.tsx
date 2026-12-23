@@ -41,7 +41,7 @@ export function SettingsPage({ client }: { client: Client }) {
         setInfisicalSecretPath(loaded.infisical.secretPath ?? '/');
       }
     } catch {
-      setError('Could not load integration settings. Try again.');
+      setError('Could not load the connection settings. Try again.');
     } finally {
       setLoading(false);
     }
@@ -63,9 +63,9 @@ export function SettingsPage({ client }: { client: Client }) {
       });
       setSettings(updated);
       setInfisicalEdited(false);
-      setResult({ form: 'infisical', failed: false, text: 'Infisical connection verified and saved. Universal Auth credentials remain deployment-managed.' });
+      setResult({ form: 'infisical', failed: false, text: 'Infisical connection verified and saved. The Universal Auth ID and secret are still set on the server.' });
     } catch {
-      setResult({ form: 'infisical', failed: true, text: 'Could not verify or save Infisical settings. Check the machine identity scope and ensure both STRIPE_INTEGRATION and GMAIL_INTEGRATION exist at the selected path.' });
+      setResult({ form: 'infisical', failed: true, text: 'Could not verify or save Infisical settings. Check what the server’s Infisical sign-in (its “machine identity”) can access, and that both STRIPE_INTEGRATION and GMAIL_INTEGRATION exist at the chosen path.' });
     } finally {
       setBusy(false);
     }
@@ -80,10 +80,10 @@ export function SettingsPage({ client }: { client: Client }) {
       const { updatedAt: _updatedAt, ...input } = automaticEmail;
       setAutomaticEmail(await client.updateAutomaticEmailSettings(input));
       setEmailEdited(false);
-      setResult({ form: 'email', failed: false, text: 'Automatic email settings saved. Existing deliveries keep their original content.' });
+      setResult({ form: 'email', failed: false, text: 'Automatic email settings saved. Emails already queued or sent keep their old wording.' });
     } catch (reason) {
       const text = reason instanceof ApiError && reason.message === 'invalid_email_template'
-        ? `Check placeholders in ${reason.fields?.join(', ') || 'the email templates'}. Required event details must stay in the message.`
+        ? `Check the fields in ${reason.fields?.join(', ') || 'the email templates'}. Required event details must stay in the message.`
         : 'Could not save automatic email settings. Check the message fields and try again.';
       setResult({ form: 'email', failed: true, text });
     } finally {
@@ -96,30 +96,30 @@ export function SettingsPage({ client }: { client: Client }) {
   return (
     <section className="site-settings-page">
       <h1>Settings</h1>
-      <p>Manage committee access and site integrations. Keep event dates, fees and eligibility with each event.</p>
+      <p>Manage Admin access and connections to other services. Set dates, fees and eligibility on each event.</p>
       <StaffAccessPage client={client} />
       {error ? <p role="alert">{error}</p> : null}
       {settings?.mode === 'fake' ? (
-        <p className="message-confirmation">This test environment uses fake payment and email providers. Real credentials and Infisical settings are disabled here. Configure them on the production API deployment.</p>
+        <p className="message-confirmation">This test setup uses fake payment and email services. Real credentials and Infisical settings are disabled here. Set them up on the live API server.</p>
       ) : null}
       {settings?.mode === 'environment' ? (
         <section className="site-settings-section" aria-labelledby="infisical-integration-heading">
           <h2 id="infisical-integration-heading">Infisical secret manager</h2>
-          <p>Infisical is not enabled for this API deployment, so connection fields are not editable here. To enable them, configure these four variables on the API service: <code>INFISICAL_UNIVERSAL_AUTH_CLIENT_ID</code>, <code>INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET</code>, <code>INFISICAL_PROJECT_ID</code> and <code>INFISICAL_ENVIRONMENT</code>.</p>
-          <p>Keep the Universal Auth client ID and secret in your hosting provider’s secret settings—not in this form. After configuring the values for a production deployment, restart or redeploy the API. You can then manage the Infisical region, project, environment and secret path here.</p>
+          <p>Infisical isn’t turned on for this server, so you can’t edit the connection here. To turn it on, set these four variables on the API service: <code>INFISICAL_UNIVERSAL_AUTH_CLIENT_ID</code>, <code>INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET</code>, <code>INFISICAL_PROJECT_ID</code> and <code>INFISICAL_ENVIRONMENT</code>.</p>
+          <p>Keep the Universal Auth client ID and secret in your host’s secret settings, not in this form. After setting these on the live server, restart or redeploy the API. You can then change the Infisical region, project, environment and secret path here.</p>
         </section>
       ) : null}
       {settings?.mode === 'infisical' ? (
         <section className="site-settings-section" aria-labelledby="infisical-integration-heading">
           <h2 id="infisical-integration-heading">Infisical secret manager</h2>
-          <p>Region, project, environment and path are stored as non-secret configuration. The Universal Auth client ID and secret stay in deployment secret settings and are never shown or stored in the application database.</p>
-          <p>{settings.infisical.connected ? 'Infisical is reachable with the current settings.' : 'Infisical could not be reached with the current settings; update them below to restore the connection.'}</p>
+          <p>Infisical is the service that stores the app’s Stripe and Gmail keys. The region, project, environment and path aren’t secret, so they’re saved here. The server’s own sign-in to Infisical (its Universal Auth client ID and secret) stays in the server’s secret settings. It’s never shown or stored in the app’s database.</p>
+          <p>{settings.infisical.connected ? 'Connected to Infisical.' : 'Can’t connect to Infisical with these settings. Update them below to reconnect.'}</p>
           <p>Stripe and Gmail credentials are managed in Infisical, not on this page.</p>
           {settings.infisical.connected ? <p>Stripe credentials: {settings.stripe.configured ? 'configured' : 'missing'}. Gmail OAuth credentials: {settings.gmail.configured ? 'configured' : 'missing'}.</p> : null}
           {settings.infisical.connected && (settings.stripe.updatedAt || settings.gmail.updatedAt) ? <p>Credentials last changed in Infisical: {[
             ['Stripe', settings.stripe.updatedAt], ['Gmail', settings.gmail.updatedAt],
           ].filter(([, at]) => at).map(([name, at]) => `${name} ${new Date(at!).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}`).join('; ')}. A changed credential takes effect after the next deploy or restart.</p> : null}
-          {settings.infisical.updatedAt ? <p>Infisical connection or integration settings last updated {new Date(settings.infisical.updatedAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}.</p> : null}
+          {settings.infisical.updatedAt ? <p>Infisical settings last updated {new Date(settings.infisical.updatedAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}.</p> : null}
           <form onSubmit={(event) => void saveInfisical(event)} onChange={() => setInfisicalEdited(true)}>
             <label htmlFor="infisical-api-url">Infisical Cloud region</label>
             <select id="infisical-api-url" value={infisicalApiUrl} disabled={busy} onChange={(event) => setInfisicalApiUrl(event.target.value)}>
@@ -127,11 +127,14 @@ export function SettingsPage({ client }: { client: Client }) {
               <option value="https://eu.infisical.com">Europe</option>
             </select>
             <label htmlFor="infisical-project-id">Project ID</label>
-            <input id="infisical-project-id" value={infisicalProjectId} maxLength={200} disabled={busy} onChange={(event) => setInfisicalProjectId(event.target.value)} />
+            <input id="infisical-project-id" aria-describedby="infisical-project-id-help" value={infisicalProjectId} maxLength={200} disabled={busy} onChange={(event) => setInfisicalProjectId(event.target.value)} />
+            <p id="infisical-project-id-help" className="template-field-help">Infisical’s ID for this app’s project. It’s in the project’s settings.</p>
             <label htmlFor="infisical-environment">Environment slug</label>
-            <input id="infisical-environment" value={infisicalEnvironment} maxLength={100} disabled={busy} onChange={(event) => setInfisicalEnvironment(event.target.value)} />
+            <input id="infisical-environment" aria-describedby="infisical-environment-help" value={infisicalEnvironment} maxLength={100} disabled={busy} onChange={(event) => setInfisicalEnvironment(event.target.value)} />
+            <p id="infisical-environment-help" className="template-field-help">Infisical’s short name for an environment, such as test or prod.</p>
             <label htmlFor="infisical-secret-path">Secret path</label>
-            <input id="infisical-secret-path" value={infisicalSecretPath} maxLength={500} disabled={busy} onChange={(event) => setInfisicalSecretPath(event.target.value)} />
+            <input id="infisical-secret-path" aria-describedby="infisical-secret-path-help" value={infisicalSecretPath} maxLength={500} disabled={busy} onChange={(event) => setInfisicalSecretPath(event.target.value)} />
+            <p id="infisical-secret-path-help" className="template-field-help">The folder in Infisical that holds the keys. / means the top folder.</p>
             <button type="submit" disabled={busy || !infisicalProjectId.trim() || !infisicalEnvironment.trim() || !infisicalSecretPath.trim()}>{busy ? 'Testing connection…' : 'Test connection and save'}</button>
             {outcome('infisical')}
           </form>
@@ -139,17 +142,17 @@ export function SettingsPage({ client }: { client: Client }) {
       ) : null}
       <section className="site-settings-section" aria-labelledby="payment-reminder-heading">
         <h2 id="payment-reminder-heading">Automatic payment reminders</h2>
-        <p>Verified unpaid registrations receive automatic reminders 24 hours and 1 hour before event start. The app groups siblings by verified parent email and sends one reminder per stage and household.</p>
-        <p>Paid registrations do not receive these reminders. At one hour, Checkout failures warn the parent without a dead link and notify the club mailbox with safe error details.</p>
+        <p>Unpaid registrations with a verified email get reminders 24 hours and 1 hour before arrival time. Siblings with the same parent email are grouped, so each household gets one reminder each time.</p>
+        <p>Paid registrations don’t get them. If the payment page can’t be created for the 1-hour reminder, the parent is warned without a broken link and the club mailbox gets safe error details.</p>
       </section>
       <section className="site-settings-section automatic-email-settings" aria-labelledby="automatic-email-heading">
-        <div className="admin-page-title-row"><h2 id="automatic-email-heading">Automatic email messages</h2><HelpTip label="Confirmation and reminder emails">The app sends these after payment and before a trial. Ticket links, the QR image and calendar attachment stay in place.</HelpTip></div>
-        <p>Edit confirmation and reminder subjects and messages. Use the listed fields to add event and player details.</p>
+        <div className="admin-page-title-row"><h2 id="automatic-email-heading">Automatic email messages</h2><HelpTip label="Confirmation and reminder emails">Sent after payment and before a trial. Ticket links, the QR code and calendar file are always kept.</HelpTip></div>
+        <p>Use the listed fields to add event and player details.</p>
         {automaticEmail ? (
           <form onSubmit={(event) => void saveAutomaticEmail(event)} onChange={() => setEmailEdited(true)}>
             <fieldset disabled={busy}>
               <legend>Successful registration</legend>
-              <p className="template-field-help">Required in the message: <code>{'{{playerName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{gameStartTime}}'}</code> and <code>{'{{venue}}'}</code>. The ticket, manage-registration and policy links, QR code and calendar file are added automatically.</p>
+              <p className="template-field-help">Required in the message: <code>{'{{playerName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{gameStartTime}}'}</code> and <code>{'{{venue}}'}</code>. Links to the ticket, the policy and managing the registration, the QR code and the calendar file are added automatically.</p>
               <label htmlFor="confirmation-email-subject">Confirmation subject</label>
               <input id="confirmation-email-subject" maxLength={200} value={automaticEmail.confirmationSubject} onChange={(event) => setAutomaticEmail({ ...automaticEmail, confirmationSubject: event.target.value })} />
               <label htmlFor="confirmation-email-body">Message</label>
@@ -158,12 +161,12 @@ export function SettingsPage({ client }: { client: Client }) {
                 <summary>Preview with sample details</summary>
                 <p><strong>{emailPreview(automaticEmail, 'confirmation').subject}</strong></p>
                 <pre>{emailPreview(automaticEmail, 'confirmation').body}</pre>
-                <p>Ticket links, the QR code and calendar attachment appear in the sent email.</p>
+                <p>The sent email also has ticket links, the QR code and a calendar file.</p>
               </details>
             </fieldset>
             <fieldset disabled={busy}>
               <legend>Event reminder</legend>
-              <p className="template-field-help">Use <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{startTime}}'}</code> and <code>{'{{venue}}'}</code>. The calendar attachment is added automatically.</p>
+              <p className="template-field-help">Use <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{startTime}}'}</code> and <code>{'{{venue}}'}</code>. The calendar file is added automatically.</p>
               <label htmlFor="reminder-email-subject">Reminder subject</label>
               <input id="reminder-email-subject" maxLength={200} value={automaticEmail.reminderSubject} onChange={(event) => setAutomaticEmail({ ...automaticEmail, reminderSubject: event.target.value })} />
               <label htmlFor="reminder-email-body">Message</label>
@@ -173,7 +176,7 @@ export function SettingsPage({ client }: { client: Client }) {
                 <p><strong>{emailPreview(automaticEmail, 'reminder').subject}</strong></p>
                 <pre>{emailPreview(automaticEmail, 'reminder').body}</pre>
               </details>
-              <div className="automatic-email-label-row"><label htmlFor="reminder-lead-hours">Send reminder (hours before event start)</label><HelpTip label="Reminder timing">The reminder job sends once an event enters this lead-time window. Keep the job scheduled at least every 15 minutes; the actual send can be up to 15 minutes after the window opens.</HelpTip></div>
+              <div className="automatic-email-label-row"><label htmlFor="reminder-lead-hours">Send reminder (hours before arrival time)</label><HelpTip label="Reminder timing">Reminders send once arrival time is this many hours away. Keep the reminder job running at least every 15 minutes. An email can go up to 15 minutes after that point.</HelpTip></div>
               <input id="reminder-lead-hours" type="number" min={24} max={24} step={1} value={24} readOnly />
             </fieldset>
             <button type="submit" disabled={busy || !automaticEmail.confirmationSubject.trim() || !automaticEmail.confirmationBody.trim() || !automaticEmail.reminderSubject.trim() || !automaticEmail.reminderBody.trim() || automaticEmail.reminderLeadHours < 1 || automaticEmail.reminderLeadHours > 168}>{busy ? 'Saving…' : 'Save automatic email settings'}</button>

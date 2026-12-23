@@ -126,13 +126,13 @@ export function AssociationsPage({ client }: { client: Client }) {
 
   if (loading && !associations) return <p role="status">Loading associations...</p>;
   if (!associations) {
-    return <section><h1>Member associations</h1><p role="alert">{error ?? 'Association list unavailable.'}</p><button type="button" onClick={() => void load()}>Retry</button></section>;
+    return <section><h1>Member associations</h1><p role="alert">{error ?? 'Could not show the associations.'}</p><button type="button" onClick={() => void load()}>Retry</button></section>;
   }
 
   return (
     <section>
       <h1>Member associations</h1>
-      <p>Parents can choose active associations during registration. Association communications use the primary contact details, which stay hidden from families and volunteers.</p>
+      <p>Parents can choose active associations when registering. Messages to an association go to its primary contact. Families and volunteers can’t see these contact details.</p>
       <p><Link to="/admin/events">Back to events</Link></p>
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}

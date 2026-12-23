@@ -103,7 +103,7 @@ function ProtectedAdmin({ client }: { client: Client }) {
     return () => { active = false; };
   }, [client]);
 
-  if (signedIn === null) return <p role="status">Checking staff session...</p>;
+  if (signedIn === null) return <p role="status">Checking your sign-in…</p>;
   if (!signedIn) return <Navigate to="/admin/login" replace />;
   return <AdminLayout client={client} onSignOut={() => setSignedIn(false)} />;
 }
@@ -261,7 +261,7 @@ export function App() {
     document.title = pageTitle(location.pathname, location.search);
   }, [location.pathname, location.search]);
 
-  if (!runtimeLoaded) return <p role="status">Checking site environment…</p>;
+  if (!runtimeLoaded) return <p role="status">Loading site…</p>;
   if (runtimeLoadFailed) return (
     <main className="public-page">
       <h1>We couldn’t load the site</h1>
@@ -277,7 +277,7 @@ export function App() {
 
   return (
     <>
-      {appEnv === 'testing' ? <div className="environment-banner" role="note"><span className="environment-screen-label">{testAccessRequired ? 'HOSTED TEST — access is restricted to current Admins; provider mode is shown in Admin Settings' : 'LOCAL TEST — payments and email are simulated'}</span><span className="environment-print-label">TEST — not for operational use</span></div> : null}
+      {appEnv === 'testing' ? <div className="environment-banner" role="note"><span className="environment-screen-label">{testAccessRequired ? 'HOSTED TEST — current Admins only. Admin Settings shows if payments and email are simulated' : 'LOCAL TEST — payments and email are simulated'}</span><span className="environment-print-label">TEST — not for operational use</span></div> : null}
       <Suspense fallback={<p role="status">Loading page…</p>}>
         <Routes>
       <Route path="/" element={<><PublicSiteHeader /><PublicHomePage client={client} /><PublicSiteFooter /></>} />

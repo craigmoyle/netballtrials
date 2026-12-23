@@ -99,9 +99,9 @@ export async function confirmParentEmailChange(
       });
     }
     await tx.auditEvent.createMany({ data: changedRegistrations.map((registration) => ({
-      eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT',
+      eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT', actorEmailSnapshot: current,
       action: 'REGISTRATION_EMAIL_CHANGED', entityType: 'Registration', entityId: registration.id,
-      reason: 'Guardian confirmed a linked-registration email change',
+      reason: 'Guardian confirmed an email change for their registrations',
       beforeState: { parentEmail: current }, afterState: { parentEmail: newEmail }, createdAt: now,
     })) });
     await tx.registrationChangeLog.createMany({

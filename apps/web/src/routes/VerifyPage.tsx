@@ -40,7 +40,7 @@ export function VerifyPage({
     return (
       <section>
         <h1>Sign in to Netball Trials</h1>
-        <p>Continue to use this one-time Admin sign-in link.</p>
+        <p>This Admin sign-in link works once. Continue to sign in.</p>
         <button type="button" onClick={() => void confirm()}>Continue to Admin sign-in</button>
       </section>
     );
@@ -53,7 +53,7 @@ export function VerifyPage({
   return (
     <section>
       <h1>Sign-in link unavailable</h1>
-      <p>This link is invalid, expired, already used, or couldn’t be verified. Request a new one.</p>
+      <p>This link is invalid, expired or already used, or we couldn’t check it. Request a new one.</p>
       <Link to="/admin/login">Request a new link</Link>
     </section>
   );

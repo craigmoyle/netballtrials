@@ -40,7 +40,7 @@ async function planningAfterRosterChange(deps: AppDeps, eventId: string, actorUs
   } catch {
     return {
       draftPlanId: null,
-      gaps: [{ code: 'reconciliation_failed', message: 'The roster change was saved, but the future plan could not be reconciled. Retry planning before play continues.' }],
+      gaps: [{ code: 'reconciliation_failed', message: 'The roster change was saved, but we couldn’t update the plan for later rounds. Update the plan before play continues.' }],
     };
   }
 }
@@ -134,7 +134,7 @@ export function registerRosterRoutes(app: FastifyInstance, deps: AppDeps): void 
     }
     await deps.prisma.auditEvent.create({ data: {
       eventId: id, actorType: 'ADMIN', actorUserId: request.adminUserId, action: 'ROSTER_PRINTED',
-      entityType: 'RosterPrint', entityId: id, reason: 'Contact-safe roster print prepared',
+      entityType: 'RosterPrint', entityId: id, reason: 'Roster print without contact details prepared',
       metadata: { exportType: 'roster_print' },
     } });
     return reply.code(204).send();

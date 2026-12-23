@@ -265,9 +265,9 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       if (adminAssisted && status === 409 && message === 'already_registered') {
         setSubmitError('This player is already registered. Contact the club if you need help.');
       } else if (adminAssisted && status === 409 && message === 'event_unavailable') {
-        setSubmitError('Day-of registration is available to Admins only on the Melbourne event date for an active event. Your details are still here.');
+        setSubmitError('Only Admins can use day-of registration, and only on the event date (Melbourne time) for an active event. Your details are still here.');
       } else if (adminAssisted && status === 503 && message === 'checkout_unavailable') {
-        setSubmitError('Could not prepare or send the secure Checkout link. No payment has been taken. Your details are still here; try again.');
+        setSubmitError('We couldn’t create or send the payment link. No payment has been taken. Your details are still here. Try again.');
       } else if (status === 422 && message === 'ineligible') {
         const ineligible = err as ApiError;
         setSubmitError(`This player isn’t eligible for this event. The required age at 31 December ${ineligible.competitionYear} is ${ineligible.minAge}–${ineligible.maxAge}. Check the date of birth, then contact the club if the details are correct.`);
@@ -275,13 +275,13 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       } else if (status === 503 && message === 'email_verification_unavailable') {
         setSubmitError('We couldn’t send the email confirmation link. Your details are still here. Try again without starting a second registration.');
       } else if (!adminAssisted && status === 503 && message === 'registration_follow_up_unavailable') {
-        setSubmitError('We couldn’t prepare or send the next-step email. Try again. This won’t create a second registration or charge a payment. If it still fails, contact the club.');
+        setSubmitError('We couldn’t send the next email. Try again. This won’t create a second registration or charge a payment. If it still fails, contact the club.');
       } else if (!adminAssisted && status === 404) {
-        setSubmitError('Registration is closed. You can still view the trial details and selection policy, but we can’t accept a new application.');
+        setSubmitError('Registration is closed. You can still view the trial details and selection policy, but we can’t accept new registrations.');
       } else if (status === 429 && message === 'verification_rate_limited') {
         setSubmitError(adminAssisted
-          ? 'The verification email limit has been reached. Ask the family to request a link from Manage registrations or try again in an hour.'
-          : <>We couldn’t send another verification email. Request a link from <Link to="/manage-registration">Manage registrations</Link> or try again in an hour.</>);
+          ? 'Too many confirmation emails have been sent. Ask the family to request a link from Manage registrations or try again in an hour.'
+          : <>We couldn’t send another confirmation email. Request a link from <Link to="/manage-registration">Manage registrations</Link> or try again in an hour.</>);
       } else if (status === 429) {
         setSubmitError('Too many attempts. Wait a little while, then try again. Your details are still here.');
       } else if (status === 400) {
@@ -312,13 +312,13 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
   if (submitted) {
     return (
       <section className="public-page">
-        <h1 ref={completionHeading} tabIndex={-1}>{adminAssisted && submittedNextStep === 'checkout' ? 'Checkout link sent' : 'Confirm your email'}</h1>
+        <h1 ref={completionHeading} tabIndex={-1}>{adminAssisted && submittedNextStep === 'checkout' ? 'Payment link sent' : 'Confirm your email'}</h1>
         <RegistrationProgress current={adminAssisted && submittedNextStep === 'checkout' ? 'pay' : 'verify'} />
         {!adminAssisted && draftStorageError ? <p role="alert">This browser couldn’t confirm that the draft was cleared. Close this tab to clear any saved details.</p> : null}
         {adminAssisted && submittedNextStep === 'checkout'
-          ? <p>A secure Checkout link was sent to the parent or guardian. The registration remains pending until payment is confirmed.</p>
+          ? <p>We sent a payment link to the parent or guardian. The registration stays pending until payment is confirmed.</p>
           : <>
-            <p>Check the parent or guardian email for a secure confirmation link. Registration isn’t complete until the email is verified and payment is confirmed.</p>
+            <p>Check the parent or guardian email for a confirmation link. Registration isn’t complete until the email is verified and payment is confirmed.</p>
             <p><strong>Do this within one hour.</strong> Open the link and enter the player’s date of birth. If you don’t, the registration is removed and you’ll need to register again.</p>
             <p>Typed the wrong email? Register again after the hour, or <a href={`mailto:${CLUB_EMAIL}?subject=Trials%20registration`}>contact the club</a> to correct it sooner. Also contact the club if the player may already be registered.</p>
             <p>No email? Request a link from <Link to="/manage-registration">Manage registrations</Link>.</p>
@@ -361,14 +361,14 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       </section>
       <section className="registration-privacy-notice" aria-labelledby="privacy-notice-heading">
         <h2 id="privacy-notice-heading">How we use these details</h2>
-        <p>Chisholm Netball Region Inc (ABN 41 649 079 458) uses these details for registration, eligibility, payment, check-in and event communications. Stripe handles card details; this app doesn’t store them. Some provider systems may process information outside Australia. See Privacy details for provider, access and retention information.</p>
+        <p>Chisholm Netball Region Inc (ABN 41 649 079 458) uses these details for registration, eligibility, payment, check-in and messages about the event. Stripe handles card details; this app doesn’t store them. Some companies we use may process information outside Australia. Privacy details explains who they are, who can see your information and how long we keep it.</p>
         <p className="registration-privacy-note"><a href="/privacy" target="_blank">Read the full privacy notice (new tab)</a></p>
         {!adminAssisted ? <p className="registration-privacy-note">Your draft is saved in this tab for up to 1 hour after your last change. Anyone with access to this tab can see it. It clears when this tab closes.</p> : null}
         <details id="privacy-information" className="registration-privacy">
           <summary>Privacy details</summary>
-          <p>Our payment, email and hosting providers process the information they need to provide their services: Stripe, Google/Gmail, the VPS hosting provider and Backblaze, which holds encrypted backups. Their systems may process data outside Australia. Contact the club for current hosting-region details.</p>
-          <p>Admin users can access registration details. Volunteers can’t see parent contact details. Email <a href="mailto:chisholmnetball@gmail.com?subject=Privacy%20request">chisholmnetball@gmail.com</a> to request access or a correction, or to raise a privacy concern.</p>
-          <p>The app removes or anonymises personal details four calendar years after the event date. Payment/tax records may be kept separately for longer. Gmail Sent copies are outside this retention schedule.</p>
+          <p>For payments, email and hosting, these companies get the information they need to do their job: Stripe, Google/Gmail, our hosting company and Backblaze, which holds encrypted backups. Their systems may process data outside Australia. Contact the club to find out where data is currently hosted.</p>
+          <p>Admins can see registration details. Volunteers can’t see parent contact details. Email <a href="mailto:chisholmnetball@gmail.com?subject=Privacy%20request">chisholmnetball@gmail.com</a> to request access or a correction, or to raise a privacy concern.</p>
+          <p>We remove personal details four calendar years after the event date. Payment and tax records may be kept separately for longer. Emails in the club’s Gmail Sent folder are outside this schedule.</p>
           {!adminAssisted && hasUnsavedDetails ? <p><button type="button" className="button-secondary" onClick={clearSavedDraft}>Clear saved draft and form</button></p> : null}
         </details>
       </section>
@@ -389,7 +389,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
       {associationError ? (
         <p role="alert">
           We couldn’t load the member associations.{' '}
-          <button type="button" onClick={() => setAssociationRetry((count) => count + 1)}>Retry association list</button>
+          <button type="button" onClick={() => setAssociationRetry((count) => count + 1)}>Try again</button>
         </p>
       ) : null}
 
@@ -482,7 +482,7 @@ export function RegisterPage({ client, eventId, adminAssisted = false }: { clien
                   </option>
                 ))}
               </select>
-              {invalid(field) ? <span id={`${field}-error`}>{index === 0 ? 'Choose a first position for the player.' : 'Choose a different position or leave this rank blank.'}</span> : null}
+              {invalid(field) ? <span id={`${field}-error`}>{index === 0 ? 'Choose a first position for the player.' : 'Choose a different position or leave this one blank.'}</span> : null}
             </p>
           ))}
           <p>

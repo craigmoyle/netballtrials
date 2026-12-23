@@ -70,13 +70,13 @@ export function CheckInLayout({ client }: { client: Client }) {
           <p className="checkin-session-label">{summary?.adminSession ? 'Admin check-in' : 'Volunteer check-in'}</p>
           <h1>{summary ? summary.eventName : 'Check-in'}</h1>
           {summary ? <p className="checkin-summary">{summary.checkedIn} of {summary.registered} checked in</p> : null}
-          {lastUpdated ? <p className="checkin-updated" aria-live="polite">{refreshing ? 'Refreshing check-in count…' : refreshError ? `Count may be out of date. Last updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}{refreshError ? ' ' : ''}{refreshError ? <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button> : null}</p> : refreshError ? <p className="checkin-updated" role="alert">Check-in count unavailable. <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button></p> : null}
+          {lastUpdated ? <p className="checkin-updated" aria-live="polite">{refreshing ? 'Updating count…' : refreshError ? `Count may be out of date. Last updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` : `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}{refreshError ? ' ' : ''}{refreshError ? <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button> : null}</p> : refreshError ? <p className="checkin-updated" role="alert">Check-in count unavailable. <button type="button" className="button-text" onClick={() => setRetry((count) => count + 1)}>Retry count</button></p> : null}
         </div>
         <nav className="app-nav" aria-label="Check-in">
           {summary?.adminSession ? <Link to={`/admin/events/${summary.eventId}/operations`}>Event operations</Link> : null}
           {summary?.adminSession ? <Link to={`/admin/events/${summary.eventId}/day-of-registration`}>Add day-of player</Link> : null}
           <Link to="/check-in/scan" aria-current={pathname === '/check-in/scan' ? 'page' : undefined}>Scan</Link>
-          <Link to="/check-in/lookup" aria-current={pathname === '/check-in/lookup' ? 'page' : undefined}>Lookup</Link>
+          <Link to="/check-in/lookup" aria-current={pathname === '/check-in/lookup' ? 'page' : undefined}>Search</Link>
           {summary && !summary.adminSession ? <button type="button" className="button-secondary" onClick={() => void endCheckIn()}>End check-in on this phone</button> : null}
         </nav>
         {endFailed ? <p role="alert">Couldn’t end check-in. Check the connection, then try again.</p> : null}

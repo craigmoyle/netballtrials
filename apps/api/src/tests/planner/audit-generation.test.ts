@@ -125,7 +125,7 @@ describe('multi-step bench repair', () => {
     for (const seed of [1, 4, 19]) {
       const result = generatePlan(input, seed);
       expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.gaps.some((gap) => gap.message.includes('legal positions'))).toBe(true);
+      if (!result.ok) expect(result.gaps.some((gap) => gap.message.includes('allowed positions'))).toBe(true);
     }
   });
 
@@ -155,6 +155,6 @@ describe('multi-step bench repair', () => {
     input.players[6].rank1 = 'GS'; // Seven GK players cannot fill eight GK places.
     const result = generatePlan(input, 1);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.gaps.some((gap) => gap.message.includes('only 7 players can play GK'))).toBe(true);
+    if (!result.ok) expect(result.gaps.some((gap) => gap.message.includes('Only 7 players can play GK'))).toBe(true);
   });
 });

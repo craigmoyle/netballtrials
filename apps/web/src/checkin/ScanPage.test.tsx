@@ -171,7 +171,7 @@ describe('ScanPage', () => {
   it('reports camera permission failure and provides the manual fallback', async () => {
     scanner.decode.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
     render(<MemoryRouter><ScanPage client={{ scan: vi.fn() } as any} /></MemoryRouter>);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/camera access isn’t available/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/we can’t use the camera/i);
     expect(screen.getByRole('link', { name: /find the player by name/i })).toHaveAttribute('href', '/check-in/lookup');
   });
 

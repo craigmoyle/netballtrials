@@ -47,7 +47,7 @@ describe('EventOperationsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Event operations' })).toBeInTheDocument();
     expect(await screen.findByText('15/U Ladies · 12 September 2027')).toBeInTheDocument();
     expect(await screen.findByText(/status: draft/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/set or rotate check-in pin/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/set or change check-in pin/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Team colours' })).toBeInTheDocument();
     expect(client.getEvent).toHaveBeenCalledWith('e1');
     expect(client.getCourtColors).toHaveBeenCalledWith('e1');
@@ -73,7 +73,7 @@ describe('EventOperationsPage', () => {
     await waitFor(() => expect(client.openEvent).toHaveBeenCalledWith('e1'));
     expect(await screen.findByText('Registration opened.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/check-in pin/i), { target: { value: '482193' } });
-    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /set or change pin/i }));
     await waitFor(() => expect(client.setCheckInPin).toHaveBeenCalledWith('e1', '482193'));
     const closeCheckIn = screen.getByRole('button', { name: /close check-in/i });
     const checkInAction = closeCheckIn.parentElement!;
@@ -107,15 +107,15 @@ describe('EventOperationsPage', () => {
 
   it('explains why a simple PIN is refused', async () => {
     renderOperations(operationsClient({ setCheckInPin: vi.fn().mockRejectedValue({ status: 400, message: 'pin_too_simple' }) }));
-    fireEvent.change(await screen.findByLabelText(/set or rotate check-in pin/i), { target: { value: '123456' } });
-    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    fireEvent.change(await screen.findByLabelText(/set or change check-in pin/i), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: /set or change pin/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/simple run or repeat/i);
   });
 
   it('shows invalid PIN feedback beside the field and clears it on edit', async () => {
     const client = operationsClient();
     renderOperations(client);
-    const pin = await screen.findByLabelText(/set or rotate check-in pin/i);
+    const pin = await screen.findByLabelText(/set or change check-in pin/i);
     const pinField = pin.closest('p')!;
 
     expect(pin).toHaveAttribute('inputmode', 'numeric');
@@ -125,7 +125,7 @@ describe('EventOperationsPage', () => {
     expect(pin).toHaveAccessibleDescription('Use 6 to 8 digits, not a simple run or repeat.');
 
     fireEvent.change(pin, { target: { value: '4821' } });
-    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /set or change pin/i }));
     const alert = await within(pinField).findByRole('alert');
     expect(alert).toHaveTextContent('PIN must contain 6 to 8 digits.');
     expect(pin).toHaveAttribute('aria-invalid', 'true');
@@ -139,21 +139,21 @@ describe('EventOperationsPage', () => {
   it('keeps PIN save errors beside the PIN field', async () => {
     const client = operationsClient({ setCheckInPin: vi.fn().mockRejectedValue(new Error('offline')) });
     renderOperations(client);
-    const pin = await screen.findByLabelText(/set or rotate check-in pin/i);
+    const pin = await screen.findByLabelText(/set or change check-in pin/i);
     const pinField = pin.closest('p')!;
     fireEvent.change(pin, { target: { value: '482193' } });
-    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /set or change pin/i }));
 
-    expect(await within(pinField).findByRole('alert')).toHaveTextContent(/could not save the pin/i);
+    expect(await within(pinField).findByRole('alert')).toHaveTextContent(/couldn’t save the pin, so it hasn’t changed/i);
   });
 
   it('shows PIN save confirmation beside the PIN controls', async () => {
     const client = operationsClient();
     renderOperations(client);
-    const pin = await screen.findByLabelText(/set or rotate check-in pin/i);
+    const pin = await screen.findByLabelText(/set or change check-in pin/i);
     const pinField = pin.closest('p')!;
     fireEvent.change(pin, { target: { value: '482193' } });
-    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /set or change pin/i }));
 
     expect(await within(pinField).findByRole('status')).toHaveTextContent(/check-in pin saved/i);
   });
@@ -172,8 +172,8 @@ describe('EventOperationsPage', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Registration' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Volunteer check-in' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 3, name: 'Team colours' })).toBeInTheDocument();
-    const registrationWarning = screen.getByText(/new families cannot register after you close registration\. existing accepted registrations continue/i);
-    const checkInWarning = screen.getByText('Closing check-in revokes active volunteer sessions.', { exact: true });
+    const registrationWarning = screen.getByText(/closing stops new registrations\. those already accepted continue/i);
+    const checkInWarning = screen.getByText('Closing check-in signs out all volunteers.', { exact: true });
     expect(closeEvent).toHaveClass('button-secondary');
     expect(closeCheckIn).toHaveClass('button-secondary');
     expect(closeEvent.compareDocumentPosition(registrationWarning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -185,7 +185,7 @@ describe('EventOperationsPage', () => {
     renderOperations(client);
 
     const removePin = await screen.findByRole('button', { name: 'Remove PIN' });
-    const pinWarning = screen.getByText(/removing the pin revokes active volunteer sessions\. you can set a new pin later/i);
+    const pinWarning = screen.getByText(/removing the pin signs out all volunteers\. you can set a new one later/i);
     expect(removePin).toHaveClass('button-secondary');
     expect(removePin.compareDocumentPosition(pinWarning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -198,7 +198,7 @@ describe('EventOperationsPage', () => {
     const pinRemovalAction = removePin.parentElement!;
     fireEvent.click(removePin);
 
-    expect(await within(pinRemovalAction).findByRole('status')).toHaveTextContent(/PIN removed\. Existing volunteer sessions have been revoked\./i);
+    expect(await within(pinRemovalAction).findByRole('status')).toHaveTextContent(/PIN removed\. Volunteers have been signed out\./i);
     expect(within(pinRemovalAction).queryByRole('button', { name: 'Remove PIN' })).not.toBeInTheDocument();
     expect(client.clearCheckInPin).toHaveBeenCalledWith('e1');
   });
@@ -244,7 +244,7 @@ describe('EventOperationsPage', () => {
     expect(await screen.findByRole('link', { name: 'Admin check-in' })).toHaveAttribute('href', '/admin/events/e1/check-in');
     expect(screen.getByRole('link', { name: 'Add day-of player' })).toHaveAttribute('href', '/admin/events/e1/day-of-registration');
     fireEvent.change(screen.getByLabelText(/check-in pin/i), { target: { value: '482193' } });
-    fireEvent.click(screen.getByRole('button', { name: /set or rotate pin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /set or change pin/i }));
     await waitFor(() => expect(client.setCheckInPin).toHaveBeenCalledWith('e1', '482193'));
     fireEvent.click(screen.getByRole('button', { name: /close check-in/i }));
     await waitFor(() => expect(client.closeCheckIn).toHaveBeenCalledWith('e1'));
@@ -261,7 +261,7 @@ describe('EventOperationsPage', () => {
     const actions = await screen.findByRole('navigation', { name: 'Event actions' });
     const adminCheckIn = within(actions).getByRole('link', { name: 'Admin check-in' });
     const dayOfRegistration = within(actions).getByRole('link', { name: 'Add day-of player' });
-    const pin = screen.getByLabelText(/set or rotate check-in pin/i);
+    const pin = screen.getByLabelText(/set or change check-in pin/i);
     const teamColors = screen.getByRole('heading', { name: 'Team colours' });
     expect(adminCheckIn.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(dayOfRegistration.compareDocumentPosition(pin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -284,7 +284,7 @@ describe('EventOperationsPage', () => {
     });
     renderOperations(client);
 
-    await screen.findByText('PIN: Not configured');
+    await screen.findByText('PIN: Not set');
     if (visible) expect(screen.getByRole('link', { name: 'Add day-of player' })).toHaveAttribute('href', '/admin/events/e1/day-of-registration');
     else expect(screen.queryByRole('link', { name: 'Add day-of player' })).not.toBeInTheDocument();
   });

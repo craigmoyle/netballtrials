@@ -520,7 +520,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       if (!mounted.current) return;
       if (!result.ok) {
         if (result.reason === 'warnings_required') setWarnings(result.warnings);
-        else setActionError(result.errors.map((error) => error.message).join(' ') || 'The round has a hard validation error.');
+        else setActionError(result.errors.map((error) => error.message).join(' ') || 'This round breaks a planning rule, so it can\'t be saved.');
         return;
       }
       activateRevision(result.plan);
@@ -528,11 +528,11 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       if (!mounted.current) return;
       if (error instanceof ApiError && error.status === 409 && error.message === 'stale_plan') {
         setStalePlan(true);
-        setActionError('Another Admin published a newer revision. Your local changes are not saved.');
+        setActionError("Another Admin published a newer revision. Your changes aren't saved.");
       } else if (error instanceof ApiError && error.status === 401) {
-        setActionError('Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your local changes are still here.');
+        setActionError('Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your changes are still here.');
       } else {
-        setActionError("This round couldn't be saved. Your local changes are still here. Try again or cancel.");
+        setActionError("This round couldn't be saved. Your changes are still here. Try again or cancel.");
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -557,7 +557,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       if (!mounted.current) return;
       if (!result.ok) {
         if (result.reason === 'warnings_required') setWarnings(result.warnings);
-        else setActionError(result.errors.map((error) => error.message).join(' ') || 'The suffix has a hard validation error.');
+        else setActionError(result.errors.map((error) => error.message).join(' ') || 'These future rounds break a planning rule, so they can\'t be saved.');
         return;
       }
       activateRevision(result.plan);
@@ -565,11 +565,11 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       if (!mounted.current) return;
       if (error instanceof ApiError && error.status === 409 && error.message === 'stale_plan') {
         setStalePlan(true);
-        setActionError('Another Admin published a newer revision. Your local changes are not saved.');
+        setActionError("Another Admin published a newer revision. Your changes aren't saved.");
       } else if (error instanceof ApiError && error.status === 401) {
-        setActionError('Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your local changes are still here.');
+        setActionError('Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your changes are still here.');
       } else {
-        setActionError("The future rounds couldn't be saved. Your local changes are still here. Try again or cancel.");
+        setActionError("The future rounds couldn't be saved. Your changes are still here. Try again or cancel.");
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -795,7 +795,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
           {actionError ? (
             <div role="alert" className="game-action-error">
               <p>{actionError}</p>
-              {stalePlan ? <button type="button" disabled={busy} onClick={discardAndRefresh}>Discard local changes and refresh</button> : null}
+              {stalePlan ? <button type="button" disabled={busy} onClick={discardAndRefresh}>Discard changes and refresh</button> : null}
             </div>
           ) : null}
 
@@ -815,10 +815,10 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
               ) : null}
               {viewMode === 'team' && !editing && !suffixEditing ? (
                 <div className="full-game-round-filter">
-                  <label className="full-game-round-filter-label" htmlFor="team-view-round">Team view round
+                  <label className="full-game-round-filter-label" htmlFor="team-view-round">Show round
                     <select
                       id="team-view-round"
-                      aria-label="Team view round"
+                      aria-label="Show round"
                       value={teamViewRound}
                       onChange={(changeEvent) => {
                         const value = changeEvent.target.value;
@@ -850,7 +850,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
               {viewMode !== 'statistics' && viewMode !== 'reference' && plan && !historyPlan && plan.frozenThroughRound < plan.rounds ? (
                 <details className="game-roster-changes">
                   <summary>Roster changes</summary>
-                  {lateArrivalPlayers.length > 0 ? <p>{lateArrivalPlayers.length} newly eligible {lateArrivalPlayers.length === 1 ? 'player is' : 'players are'} available in Not playing / resting players.</p> : null}
+                  {lateArrivalPlayers.length > 0 ? <p>{lateArrivalPlayers.length} more {lateArrivalPlayers.length === 1 ? 'player' : 'players'} can now play. See Not playing / resting players.</p> : null}
                   {!earlyLeaverPanelOpen && !suffixEditing ? (
                     <button type="button" className="button-secondary" disabled={busy || stalePlan || editing} onClick={() => setEarlyLeaverPanelOpen(true)}>Remove early leaver</button>
                   ) : null}
@@ -873,7 +873,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                             </li>
                           ))}</ul>
                         </fieldset>
-                      ) : <p>No active players are assigned after round {suffixFromRound}.</p>}
+                      ) : <p>No active players are assigned from round {suffixFromRound} onward.</p>}
                       <div className="game-edit-actions">
                         <button type="button" className="button-secondary" disabled={!earlyLeaverIds.length || busy || stalePlan} onClick={beginManualSuffix}>Manual replacements</button>
                         <button type="button" disabled={!earlyLeaverIds.length || busy || stalePlan} onClick={() => void rebuildSuffix()}>{busy ? 'Rebuilding...' : 'Rebuild future rounds'}</button>
@@ -884,7 +884,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                   {suffixEditing ? (
                     <section className="game-editor" aria-labelledby="manual-suffix-heading">
                       <h3 id="manual-suffix-heading">Manual replacements from round {suffixFromRound}</h3>
-                      <p>Replace every future assignment for the selected players. Their registration and check-in records will not change.</p>
+                      <p>Replace the selected players in every later game. Their registration and check-in records won't change.</p>
                       {suffixReplacementSlots.map((slot) => {
                         const original = planSlotByKey.get(slotKey(slot));
                         const leaver = original ? playerDetails(original.registrationId, original) : { playerName: 'Early leaver', bibNumber: null };
@@ -903,7 +903,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                           </p>
                         );
                       })}
-                      {!missingSuffixReplacements ? <p>Every selected future assignment has a replacement.</p> : null}
+                      {!missingSuffixReplacements ? <p>Every later game now has a replacement.</p> : null}
                       <div className="game-edit-actions">
                         <button type="button" onClick={() => void saveSuffix(false)} disabled={busy || missingSuffixReplacements || !suffixDirty || stalePlan}>{busy ? 'Saving...' : 'Save future-round replacements'}</button>
                         <button type="button" className="button-secondary" disabled={busy} onClick={cancelSuffixEdit}>Cancel future-round changes</button>
@@ -951,7 +951,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                     <button type="button" onClick={() => void saveRound(false)} disabled={busy || !dirty || missingRoundReplacements || stalePlan}>{busy ? 'Saving...' : `Save round ${selectedRound}`}</button>
                     <button type="button" className="button-secondary" disabled={busy} onClick={cancelEdit}>Cancel changes</button>
                   </div>
-                  {missingRoundReplacements ? <p role="status">Choose a resting player for every vacant position before saving.</p> : null}
+                  {missingRoundReplacements ? <p role="status">Choose a resting player for every empty position before saving.</p> : null}
                   {warnings.length > 0 ? (
                     <div className="game-warning-list" role="alert">
                       <h3>Review these planning warnings</h3>
@@ -963,7 +963,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
               ) : null}
 
               {editing ? (
-                <aside className={`game-drop-dock${draggingRegistrationId ? ' is-dragging' : ''}`} aria-label="Round editing drop targets">
+                <aside className={`game-drop-dock${draggingRegistrationId ? ' is-dragging' : ''}`} aria-label="Places to drop players">
                   <strong>{draggingRegistrationId ? `Moving ${playerDetails(draggingRegistrationId).playerName}` : 'Drag a player'}</strong>
                   <span><b>Green</b> position · <b>Amber</b> resting player</span>
                   <div className="game-not-playing-zone" data-game-bench-drop-zone="true" data-drop-target={dropTarget === 'bench' ? 'true' : undefined} role="region" aria-label={`Not playing in round ${selectedRound}`}>
@@ -978,7 +978,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
               {viewMode === 'team' ? <section className="game-resting-list" aria-labelledby="resting-players-heading">
                 <h2 id="resting-players-heading">Not playing / resting players</h2>
                 {editing ? <>
-                  <p>Drag onto a named resting player to substitute them, or into the Not playing dock. Any open position needs a replacement before you save.</p>
+                  <p>Drag onto a named resting player to substitute them, or into the Not playing box. Any open position needs a replacement before you save.</p>
                 </> : null}
                 {restingPlayers.length ? <ul>{restingPlayers.map((player) => {
                   const wasAssigned = editing && originalRoundPlayerIds.has(player.registrationId);

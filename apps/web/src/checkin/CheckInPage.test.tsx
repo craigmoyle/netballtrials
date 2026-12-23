@@ -69,7 +69,7 @@ describe('CheckInPage', () => {
     fireEvent.change(screen.getByLabelText('Event PIN'), { target: { value: '1234' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start check-in' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('PIN must contain 6 to 8 digits.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('PIN must be 6 to 8 digits.');
     expect(openCheckIn).not.toHaveBeenCalled();
   });
 

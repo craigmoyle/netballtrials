@@ -149,7 +149,7 @@ async function createPendingRegistrationWithPolicy(
           registrationId: registration.id,
           actorType: 'ADMIN',
           actorUserId,
-          action: 'LATE_ADDITION_CREATED', reason: 'Admin-assisted late addition started',
+          action: 'LATE_ADDITION_CREATED', reason: 'Admin started a day-of registration',
           entityType: 'Registration',
           entityId: registration.id,
           afterState: { status: registration.status, adminAssistedAt: now.toISOString() },

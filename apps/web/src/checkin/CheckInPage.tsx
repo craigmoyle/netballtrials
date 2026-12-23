@@ -64,7 +64,7 @@ export function CheckInPage({ client }: { client: Client }) {
       return;
     }
     if (!/^\d{6,8}$/.test(pin)) {
-      setError('The PIN must contain 6 to 8 digits.');
+      setError('The PIN must be 6 to 8 digits.');
       return;
     }
     setBusy(true);
@@ -85,7 +85,7 @@ export function CheckInPage({ client }: { client: Client }) {
   return (
     <section>
       <h1>Check-in</h1>
-      {sessionEnded ? <p role="alert">Your check-in session ended. Start check-in again. If you had just scanned or tapped a player, search their name to confirm they’re checked in.</p> : null}
+      {sessionEnded ? <p role="alert">You’ve been signed out of check-in. Start check-in again. If you’d just scanned or tapped a player, search their name to make sure they’re checked in.</p> : null}
       <p>{isGenericEntry ? 'Choose the trial, then enter the Event PIN.' : 'Enter the Event ID and PIN for your trial. Ask your event coordinator if you don’t have them.'}</p>
       {isGenericEntry && publicEventsState === 'loading' ? <p role="status">Loading upcoming trials…</p> : null}
       {isGenericEntry && publicEventsState === 'error' ? (
@@ -101,7 +101,7 @@ export function CheckInPage({ client }: { client: Client }) {
         verifiedEvent ? <p role="status">{verifiedEvent.name} · {formatTrialDate(verifiedEvent.eventDate)}</p>
           : previewState === 'loading' && eventIdInput === eventIdFromQuery
             ? <p role="status">Checking trial details…</p>
-            : <p role="status">We couldn’t verify this Event ID. Confirm it with your coordinator before starting check-in.</p>
+            : <p role="status">We couldn’t check this Event ID. Confirm it with your coordinator before you start check-in.</p>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       <form onSubmit={onSubmit} noValidate>

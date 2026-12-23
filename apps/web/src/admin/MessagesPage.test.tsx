@@ -38,7 +38,7 @@ function renderPage(overrides: Record<string, unknown> = {}) {
 }
 
 function continueToCompose() {
-  fireEvent.click(screen.getByRole('button', { name: 'Continue to compose' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to message' }));
 }
 
 describe('CommunicationsPage', () => {
@@ -50,7 +50,7 @@ describe('CommunicationsPage', () => {
       sentAt: '2026-11-20T00:00:00Z', failedAt: null, error: null,
     }]) });
 
-    expect(await screen.findByText(/Complete payment — payment-24h — sent/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Complete payment — Payment reminder \(24 hours\) — sent/i)).toBeInTheDocument();
   });
 
   it('filters participants, shows the player Number, and only makes verified incomplete registrations eligible', async () => {
@@ -62,12 +62,12 @@ describe('CommunicationsPage', () => {
     expect(screen.getByRole('checkbox', { name: 'Include Unverified Player' })).toBeDisabled();
     expect(screen.getByText('0 selected · 4 shown · 3 eligible here')).toBeInTheDocument();
     expect(screen.getByText('Scroll sideways to see all recipient details.')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Selectable communication recipients' })).toHaveClass('communication-recipient-list');
-    fireEvent.click(screen.getByRole('button', { name: 'Select visible eligible' }));
+    expect(screen.getByRole('region', { name: 'Recipients you can select' })).toHaveClass('communication-recipient-list');
+    fireEvent.click(screen.getByRole('button', { name: 'Select eligible shown' }));
     expect(screen.getByText('3 selected · 4 shown · 3 eligible here')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Filter by payment or attendance'), { target: { value: 'PENDING' } });
     expect(screen.getByText('3 selected · 2 shown · 1 eligible here')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Clear visible selection' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Unselect all shown' })).toBeEnabled();
     fireEvent.change(screen.getByLabelText('Filter by payment or attendance'), { target: { value: 'all' } });
     expect(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Include Grace Hopper' })).toBeChecked();
@@ -92,7 +92,7 @@ describe('CommunicationsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Review recipients' })).toBeInTheDocument();
     expect(client.previewCommunication).toHaveBeenCalledWith('event-1', { audience: 'participants', recipientIds: ['p1', 'p2'] });
-    expect(screen.getByText(/This will send to 2 distinct email addresses/i)).toBeInTheDocument();
+    expect(screen.getByText(/This will send to 2 email addresses/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Send now to 2' }));
     await waitFor(() => expect(client.sendCommunication).toHaveBeenCalledWith('event-1', expect.objectContaining({
       audience: 'participants', recipientIds: ['p1', 'p2'], subject: 'Trial update', text: 'Bring water.', batchId: expect.any(String),
@@ -118,7 +118,7 @@ describe('CommunicationsPage', () => {
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Bring both players.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
 
-    expect(await screen.findByText(/This will send to 1 distinct email address/i)).toBeInTheDocument();
+    expect(await screen.findByText(/This will send to 1 email address\./i)).toBeInTheDocument();
     expect(screen.getByText(/Ada Lovelace — Number 7/i)).toBeInTheDocument();
     expect(screen.getByText(/Grace Hopper — Number 8/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Send now to 1' }));
@@ -193,7 +193,7 @@ describe('CommunicationsPage', () => {
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Tomorrow.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
     await screen.findByRole('heading', { name: 'Review recipients' });
-    fireEvent.change(screen.getByLabelText('Send at (Australia/Melbourne)'), { target: { value: '2099-01-15T10:30' } });
+    fireEvent.change(screen.getByLabelText('Send at (Melbourne time)'), { target: { value: '2099-01-15T10:30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Schedule email' }));
     await waitFor(() => expect(client.scheduleCommunication).toHaveBeenCalledWith('event-1', expect.objectContaining({ audience: 'participants', recipientIds: ['p1'], subject: 'Reminder', text: 'Tomorrow.', scheduledLocal: '2099-01-15T10:30', batchId: expect.any(String) })));
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel scheduled email' }));

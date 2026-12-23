@@ -314,7 +314,7 @@ describe('FullGameListPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Full Game List' });
 
-    const teamRound = screen.getByLabelText('Team view round');
+    const teamRound = screen.getByLabelText('Show round');
     expect(teamRound).toHaveValue('all');
     const roundNavigation = screen.getByRole('group', { name: 'Jump to a round' });
     expect(within(roundNavigation).getAllByRole('button')).toHaveLength(plan.rounds);
@@ -573,7 +573,7 @@ describe('FullGameListPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Full Game List' });
     fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
-    const dock = screen.getByRole('complementary', { name: 'Round editing drop targets' });
+    const dock = screen.getByRole('complementary', { name: 'Places to drop players' });
     expect(dock).toHaveTextContent('Drag a player');
     expect(dock).toContainElement(screen.getByRole('region', { name: 'Not playing in round 1' }));
   });
@@ -717,9 +717,9 @@ describe('FullGameListPage', () => {
     expect(screen.getByLabelText('Player to move')).toBeDisabled();
     expect(screen.getByLabelText('Destination position')).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel changes' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/local changes are not saved/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/your changes aren't saved/i);
     expect(screen.getByRole('button', { name: 'Edit round 1' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Discard local changes and refresh' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes and refresh' }));
     expect(await screen.findByText('Active revision 3')).toBeInTheDocument();
     expect(screen.queryByText(/another Admin published a newer revision/i)).not.toBeInTheDocument();
   });
@@ -751,7 +751,7 @@ describe('FullGameListPage', () => {
     expect(client.regeneratePlan).toHaveBeenCalledTimes(1);
     expect(client.getPublishedPlan).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Rebuild future rounds' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Discard changes and refresh' })).toBeInTheDocument();
   });
 
   it('recognizes the API stale-source gap without clearing early-leaver selections or the active plan', async () => {
@@ -775,19 +775,19 @@ describe('FullGameListPage', () => {
     expect(client.getPublishedPlan).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Rebuild future rounds' }));
     expect(client.regeneratePlan).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Discard changes and refresh' })).toBeVisible();
     fireEvent.change(screen.getByLabelText('Remove future assignments from round'), { target: { value: '2' } });
     expect(screen.getByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Discard changes and refresh' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Revision history' }));
     fireEvent.click(screen.getByRole('button', { name: 'View revision 1' }));
-    expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Discard changes and refresh' })).toBeDisabled();
     await screen.findByText('Viewing revision 1 — read-only');
-    expect(screen.getByRole('button', { name: 'Discard local changes and refresh' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Discard changes and refresh' })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Return to active revision' }));
     expect(screen.getByRole('alert')).toHaveTextContent(message);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Discard local changes and refresh' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes and refresh' }));
     expect(await screen.findByText('Active revision 3')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -806,7 +806,7 @@ describe('FullGameListPage', () => {
     expect(screen.getByLabelText('Remove Player 1 from round 1 onward')).toBeChecked();
     expect(screen.getByText('Active revision 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Rebuild future rounds' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Discard local changes and refresh' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Discard changes and refresh' })).not.toBeInTheDocument();
   });
 
   it('explains when a removed future slot has no eligible replacement', async () => {
@@ -862,7 +862,7 @@ describe('FullGameListPage', () => {
     const row = (name: string) => within(table).getByRole('row', { name: new RegExp(name) });
     const values = (name: string) => within(row(name)).getAllByRole('cell').map((cell) => cell.textContent);
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
-    expect(screen.getByText('Scroll horizontally to view all columns.')).toBeInTheDocument();
+    expect(screen.getByText('Scroll sideways to see all columns.')).toBeInTheDocument();
     expect(values('Player One')).toEqual(['1', '2', '2', '0', '0', '0', '2', '0', '2']);
     expect(values('Player Two')).toEqual(['2', '2', '1', '1', '0', '0', '2', '0', '2']);
     expect(values('Position Mismatch').slice(0, 6)).toEqual(['3', '2', '0', '0', '0', '2']);
@@ -946,7 +946,7 @@ describe('FullGameListPage', () => {
     await waitFor(() => expect(print).toHaveBeenCalledOnce());
     expect(client.recordExport).toHaveBeenCalledWith('event-1', 'player_reference_print');
     expect(within(table).getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
-    expect(screen.getByText('Scroll horizontally to view all rounds.')).toBeInTheDocument();
+    expect(screen.getByText('Scroll sideways to see all rounds.')).toBeInTheDocument();
     const cells = (name: string) => within(within(table).getByRole('row', { name: new RegExp(name) })).getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells('Player One')).toEqual(['1', 'Court 1, GS, Team A — White', 'Court 1, GS, Team A — White']);
     expect(cells('Player Two')).toEqual(['2', 'Court 1, GA, Team A — White', 'Court 1, GS, Team B — Black']);
@@ -964,7 +964,7 @@ describe('FullGameListPage', () => {
     for (const label of ['Full Game List', 'Player Statistics', 'Player Reference']) {
       expect(within(planning).getByRole('link', { name: label })).toBeVisible();
     }
-    expect(screen.getByLabelText('Team view round')).toBeVisible();
+    expect(screen.getByLabelText('Show round')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Edit round 1' })).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Position View' })).not.toBeInTheDocument();
   });
