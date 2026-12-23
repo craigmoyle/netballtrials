@@ -1,13 +1,15 @@
+import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { ParentRegistrationDTO, Position } from '@netball-trials/types';
+import { melbourneDateKey, type ParentRegistrationDTO, type Position } from '@netball-trials/types';
 import type { AppDeps } from '../app';
 import { normalizeEmail } from '../auth/service';
 import { positionsAreDistinct } from '../registrations/schemas';
 import { createRegistrationCheckout, recoverRegistrationCheckout } from '../registrations/checkout';
-import { normalizePlayerName } from '../registrations/eligibility';
+import { ageAtDecember31, isAgeInRange, normalizePlayerName } from '../registrations/eligibility';
 import { lockMailEvent } from '../mail/lifecycle';
 import { isPastRetentionCutoff } from '../retention/service';
 import { isUniqueViolation } from '../errors';
+import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { isTicketExpired } from '../public/service';
 import { ParentAccessError } from './shared';
 
@@ -85,6 +87,8 @@ export async function listParentRegistrations(
 export type ParentRegistrationUpdate = {
   playerFirstName?: string;
   playerLastName?: string;
+  dateOfBirth?: string;
+  memberAssociation?: string;
   parentName?: string;
   parentMobile?: string;
   rank1Position?: Position;
@@ -93,13 +97,33 @@ export type ParentRegistrationUpdate = {
   optInExtraPositions?: boolean;
 };
 
+const DATE_OF_BIRTH_CHANGES_PER_DAY = 3;
+
+// The duplicate reply would otherwise let a parent find another child's date of birth by trying dates,
+// so every attempted change counts, per address and per network. Counted outside the edit transaction.
+async function limitDateOfBirthChanges(prisma: PrismaClient, email: string, registrationId: string, dateOfBirth: string, now: Date, ip?: string): Promise<void> {
+  const own = await prisma.registration.findFirst({
+    where: { id: registrationId, parentEmail: email, parentEmailVerifiedAt: { not: null }, anonymizedAt: null },
+    select: { dateOfBirth: true },
+  });
+  if (!own || own.dateOfBirth.toISOString().slice(0, 10) === dateOfBirth) return;
+  for (const who of [`email\0${email}`, `ip\0${rateLimitClientKey(ip)}`]) {
+    const key = createHash('sha256').update(`parent-dob-change\0${who}`).digest('hex');
+    if (!await consumeRateLimit(prisma, key, now, DATE_OF_BIRTH_CHANGES_PER_DAY, 24 * 60 * 60_000)) {
+      throw new ParentAccessError('too_many_date_changes');
+    }
+  }
+}
+
 export async function updateParentRegistration(
   prisma: PrismaClient,
   email: string,
   registrationId: string,
   patch: ParentRegistrationUpdate,
   now = new Date(),
+  ip?: string,
 ): Promise<ParentRegistrationDTO> {
+  if (patch.dateOfBirth !== undefined) await limitDateOfBirthChanges(prisma, normalizeEmail(email), registrationId, patch.dateOfBirth, now, ip);
   try {
     return await prisma.$transaction(async (tx) => {
       const target = await tx.registration.findFirst({
@@ -123,7 +147,7 @@ export async function updateParentRegistration(
           parentEmailVerifiedAt: { not: null },
           anonymizedAt: null,
         },
-        include: { event: true },
+        include: { event: true, policySnapshot: true },
       });
       if (!registration) throw new ParentAccessError('not_found');
       const currentDto = parentRegistrationDto(registration, now);
@@ -142,12 +166,30 @@ export async function updateParentRegistration(
       }) || (rank3Position !== null && rank3Position !== undefined && !rank2Position)) {
         throw new ParentAccessError('invalid_positions');
       }
-      if (playerNameNormalized !== registration.playerNameNormalized) {
+      // Same rules as an Admin correction. Unchanged values are never re-checked, so they can't block other edits.
+      const currentDateOfBirth = registration.dateOfBirth.toISOString().slice(0, 10);
+      const dateOfBirthChanged = patch.dateOfBirth !== undefined && patch.dateOfBirth !== currentDateOfBirth;
+      const dateOfBirth = dateOfBirthChanged ? new Date(`${patch.dateOfBirth}T00:00:00.000Z`) : registration.dateOfBirth;
+      const associationChanged = patch.memberAssociation !== undefined && patch.memberAssociation !== registration.memberAssociation;
+      if (dateOfBirthChanged) {
+        // Only the club clears an age flag.
+        if (registration.ageFlagged) throw new ParentAccessError('age_review');
+        if (patch.dateOfBirth! > melbourneDateKey(now)) throw new ParentAccessError('invalid_date_of_birth');
+        const policy = registration.policySnapshot ?? registration.event;
+        if (!isAgeInRange(ageAtDecember31(dateOfBirth, policy.competitionYear), policy.minAge, policy.maxAge)) {
+          throw new ParentAccessError('ineligible');
+        }
+      }
+      if (associationChanged) {
+        const active = await tx.memberAssociation.findFirst({ where: { name: patch.memberAssociation, active: true }, select: { id: true } });
+        if (!active) throw new ParentAccessError('invalid_association');
+      }
+      if (dateOfBirthChanged || playerNameNormalized !== registration.playerNameNormalized) {
         const duplicate = await tx.registration.findFirst({
           where: {
             eventId: registration.eventId,
             playerNameNormalized,
-            dateOfBirth: registration.dateOfBirth,
+            dateOfBirth,
             status: { in: ['PENDING', 'PAID'] },
             anonymizedAt: null,
             id: { not: registration.id },
@@ -157,10 +199,9 @@ export async function updateParentRegistration(
         if (duplicate) throw new ParentAccessError('duplicate_player');
       }
 
-      const values = { ...patch, playerNameNormalized };
-      const changedFields = Object.keys(patch).filter((field) =>
-        registration[field as keyof typeof registration] !== patch[field as keyof ParentRegistrationUpdate],
-      );
+      const values = { ...patch, dateOfBirth, playerNameNormalized };
+      const before = (field: string) => field === 'dateOfBirth' ? currentDateOfBirth : registration[field as keyof typeof registration];
+      const changedFields = Object.keys(patch).filter((field) => before(field) !== patch[field as keyof ParentRegistrationUpdate]);
       if (changedFields.length === 0) return currentDto;
 
       const updatedCount = await tx.registration.updateMany({
@@ -182,12 +223,20 @@ export async function updateParentRegistration(
       if (updatedCount.count !== 1) throw new ParentAccessError('registration_locked');
       const updated = await tx.registration.findUniqueOrThrow({ where: { id: registration.id }, include: { event: true } });
       const changeData = Object.fromEntries(changedFields.map((field) => [field, {
-        from: registration[field as keyof typeof registration],
+        from: before(field),
         to: patch[field as keyof ParentRegistrationUpdate],
       }]));
       await tx.registrationChangeLog.create({
         data: { registrationId: registration.id, actorType: 'PARENT', changedFields, changeData: changeData as Prisma.InputJsonObject },
       });
+      if (dateOfBirthChanged || associationChanged) await tx.auditEvent.create({ data: {
+        eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT',
+        action: 'REGISTRATION_CORRECTED', entityType: 'Registration', entityId: registration.id,
+        reason: 'Parent corrected details in Manage registrations',
+        beforeState: { dateOfBirth: currentDateOfBirth, memberAssociation: registration.memberAssociation },
+        afterState: { dateOfBirth: updated.dateOfBirth.toISOString().slice(0, 10), memberAssociation: updated.memberAssociation },
+        createdAt: now,
+      } });
       return parentRegistrationDto(updated, now);
     });
   } catch (error) {

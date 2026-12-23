@@ -2,6 +2,7 @@
 Description=Netball Trials data retention job
 After=docker.service
 Requires=docker.service
+OnFailure=netball-trials-retention-alert.service
 
 [Service]
 Type=oneshot

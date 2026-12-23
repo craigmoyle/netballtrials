@@ -7,6 +7,22 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'You’re told if data retention fails',
+    changes: [
+      'If the daily job that removes or anonymises old registrations fails or skips an event, the club mailbox now gets an email. Pass it to whoever runs the server.',
+    ],
+  },
+  {
+    date: '2026-12-23',
+    title: 'Privacy summary on the home page',
+    changes: [
+      'The home page now summarises how children’s details are protected, and links to the Privacy notice and the club email.',
+      'Manage registrations now shows families their registration details, even after editing closes.',
+      'While registration is open, parents can correct the date of birth and member association themselves. The age rules still apply, changes are in the audit log, and a registration flagged for age is still yours to correct.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Confirming registrations, and privacy improvements',
     changes: [
       'Families now confirm a registration with the emailed link and the player’s date of birth, within one hour. After that the registration is deleted and they can register again. This includes Day-of registration.',

@@ -9,11 +9,14 @@ import { consumeParentAccessToken, expireParentAccessSession, requestParentAcces
 import { continueParentCheckout, listParentRegistrations, updateParentRegistration, withdrawParentRegistration } from './registrations';
 import { confirmParentEmailChange, requestParentEmailChange } from './email-change';
 import { listIncompleteRegistrations, listRegistrationChanges, requestIncompleteEmailCorrection, sendIncompleteRegistrationReminder } from './followup';
+import { isCalendarDate } from '../validation/date';
 
 const emailSchema = z.string().trim().pipe(z.email().max(320));
 const tokenSchema = z.object({ token: z.string().min(10).max(200), dateOfBirth: z.string().max(10).optional() });
 const positionSchema = z.enum(POSITIONS);
 const parentUpdateSchema = z.object({
+  dateOfBirth: z.string().refine(isCalendarDate, 'must be a real YYYY-MM-DD date').optional(),
+  memberAssociation: z.string().trim().min(1).max(80).optional(),
   playerFirstName: z.string().trim().min(1).max(80).optional(),
   playerLastName: z.string().trim().min(1).max(80).optional(),
   parentName: z.string().trim().min(1).max(120).optional(),
@@ -30,6 +33,11 @@ function parentError(reply: FastifyReply, error: unknown) {
   if (!(error instanceof ParentAccessError)) throw error;
   if (error.code === 'not_found') return reply.code(404).send({ error: 'not_found' });
   if (error.code === 'duplicate_player') return reply.code(409).send({ error: 'already_registered' });
+  if (error.code === 'ineligible') return reply.code(422).send({ error: 'ineligible' });
+  if (error.code === 'too_many_date_changes') return reply.code(429).send({ error: 'too_many_attempts' });
+  if (error.code === 'age_review') return reply.code(409).send({ error: 'age_review' });
+  if (error.code === 'invalid_date_of_birth') return reply.code(400).send({ error: 'validation_failed', fields: ['dateOfBirth'] });
+  if (error.code === 'invalid_association') return reply.code(400).send({ error: 'validation_failed', fields: ['memberAssociation'] });
   if (error.code === 'invalid_positions') return reply.code(400).send({ error: 'validation_failed', fields: ['rank2Position', 'rank3Position'] });
   if (error.code === 'email_change_conflict') return reply.code(409).send({ error: 'email_change_unavailable' });
   if (error.code === 'email_change_busy') return reply.code(409).send({ error: 'email_change_busy' });
@@ -82,7 +90,7 @@ export function registerParentAccessRoutes(app: FastifyInstance, deps: AppDeps):
     if (!parsed.success) return reply.code(400).send({ error: 'validation_failed', fields: parsed.error.issues.map((issue) => String(issue.path[0])) });
     const { id } = request.params as { id: string };
     try {
-      const registration = await updateParentRegistration(deps.prisma, request.parentEmail!, id, parsed.data, new Date());
+      const registration = await updateParentRegistration(deps.prisma, request.parentEmail!, id, parsed.data, new Date(), request.ip);
       return reply.send(registration);
     } catch (error) {
       return parentError(reply, error);

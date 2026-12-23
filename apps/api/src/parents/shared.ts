@@ -10,7 +10,7 @@ export const INCOMPLETE_REGISTRATION_RETENTION_DAYS = 30;
 export const PARENT_EMAIL_LIMIT = 3;
 export const PARENT_EMAIL_WINDOW_MS = LOGIN_TOKEN_TTL_MINUTES * 60_000;
 export class ParentAccessError extends Error {
-  constructor(readonly code: 'not_found' | 'registration_locked' | 'duplicate_player' | 'email_change_conflict' | 'checkout_unavailable' | 'checkout_in_progress' | 'invalid_positions' | 'email_change_busy' | 'email_rate_limited') {
+  constructor(readonly code: 'not_found' | 'registration_locked' | 'duplicate_player' | 'email_change_conflict' | 'checkout_unavailable' | 'checkout_in_progress' | 'invalid_positions' | 'email_change_busy' | 'email_rate_limited' | 'ineligible' | 'age_review' | 'invalid_date_of_birth' | 'invalid_association' | 'too_many_date_changes') {
     super(code);
     this.name = 'ParentAccessError';
   }

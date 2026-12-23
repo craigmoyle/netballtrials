@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO } from '@netball-trials/types';
+import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO, type PublicAssociationDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { CLUB_EMAIL } from '../SiteNavigation';
 import { formatFee } from '../formatFee';
@@ -15,6 +15,8 @@ function draftFrom(registration: ParentRegistrationDTO): RegistrationDraft {
   return {
     playerFirstName: registration.playerFirstName,
     playerLastName: registration.playerLastName,
+    dateOfBirth: registration.dateOfBirth,
+    memberAssociation: registration.memberAssociation,
     parentName: registration.parentName,
     parentMobile: registration.parentMobile,
     rank1Position: registration.rank1Position,
@@ -38,10 +40,38 @@ function registrationStatus(registration: ParentRegistrationDTO): string {
   return 'Email confirmed. Payment is still pending, so registration isn’t complete.';
 }
 
+// Everything held on the registration that a family gave us or is told about.
+function RegistrationDetails({ registration }: { registration: ParentRegistrationDTO }) {
+  const positions = [registration.rank1Position, registration.rank2Position, registration.rank3Position]
+    .flatMap((position) => position ? [POSITION_LABELS[position]] : []);
+  const rows: [string, string][] = [
+    ['Player', registration.playerName],
+    ['Date of birth', formatTrialDate(registration.dateOfBirth)],
+    ['Member association', registration.memberAssociation],
+    ['Parent or guardian', registration.parentName],
+    ['Email', registration.parentEmail],
+    ['Mobile', registration.parentMobile],
+    ['Positions, in order', positions.join(', ')],
+    ['Extra games', registration.optInExtraPositions ? 'Yes' : 'No'],
+    ['Player number', registration.number === null ? 'Not assigned' : String(registration.number)],
+    ['Checked in', registration.checkedInAt ? new Date(registration.checkedInAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' }) : 'No'],
+    ['Fee', formatFee(registration.amountCents, registration.currency)],
+    ['Registered', formatTrialDate(registration.createdAt)],
+  ];
+  return (
+    <details className="parent-registration-details">
+      <summary>Registration details</summary>
+      <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </details>
+  );
+}
+
 function saveValidationMessage(fields: string[]): string {
   const problems = [
     fields.includes('parentMobile') ? 'Enter a mobile number using only digits, spaces, +, ( ) or -.' : '',
     fields.some((field) => field.startsWith('rank')) ? 'Choose a different position for each rank. A third choice also needs a second choice.' : '',
+    fields.includes('dateOfBirth') ? 'Enter a real date of birth that isn’t in the future.' : '',
+    fields.includes('memberAssociation') ? 'Choose a current member association.' : '',
     fields.some((field) => field.endsWith('Name')) ? 'Check the names. None can be blank or longer than the box allows.' : '',
   ].filter(Boolean);
   return `${problems.join(' ') || 'Check the details you entered.'} Your entries are still here.`;
@@ -66,6 +96,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
   const [mode, setMode] = useState<Mode>(token ? 'confirm' : 'checking');
   const [registrations, setRegistrations] = useState<ParentRegistrationDTO[]>([]);
   const [drafts, setDrafts] = useState<Record<string, RegistrationDraft>>({});
+  const [associations, setAssociations] = useState<PublicAssociationDTO[]>([]);
   const [email, setEmail] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -116,6 +147,14 @@ export function ParentAccessPage({ client }: { client: Client }) {
       });
     return () => { active = false; };
   }, [client, location.hash, location.pathname, navigate, pendingLink]);
+
+  useEffect(() => {
+    if (mode !== 'portal') return;
+    let active = true;
+    // Without the list, the current association stays selected and everything else still saves.
+    client.listPublicAssociations().then((loaded) => { if (active) setAssociations(loaded); }).catch(() => {});
+    return () => { active = false; };
+  }, [client, mode]);
 
   async function requestLink(event: FormEvent) {
     event.preventDefault();
@@ -183,14 +222,27 @@ export function ParentAccessPage({ client }: { client: Client }) {
     clearMessages();
     const report = (failed: boolean, text: string, fields?: string[]) => setFeedback({ id: registrationId, slot: 'actions', failed, text, fields });
     try {
-      const updated = await client.updateParentRegistration(registrationId, drafts[registrationId]);
+      // Sent only when changed, so a page left open can't undo a correction the club made meanwhile.
+      const { dateOfBirth: newDateOfBirth, memberAssociation, ...patch } = drafts[registrationId];
+      const loaded = registrations.find((registration) => registration.id === registrationId)!;
+      const updated = await client.updateParentRegistration(registrationId, {
+        ...patch,
+        ...(newDateOfBirth !== loaded.dateOfBirth ? { dateOfBirth: newDateOfBirth } : {}),
+        ...(memberAssociation !== loaded.memberAssociation ? { memberAssociation } : {}),
+      });
       setRegistrations((current) => current.map((registration) => registration.id === registrationId ? updated : registration));
       setDrafts((current) => ({ ...current, [registrationId]: draftFrom(updated) }));
       report(false, 'Registration details saved.');
     } catch (reason) {
       if (sessionEnded(reason)) return;
       const { status, message: code, fields = [] } = reason as { status?: number; message?: string; fields?: string[] };
-      report(true, status === 409 && code === 'already_registered'
+      report(true, status === 429 && code === 'too_many_attempts'
+        ? 'Too many date of birth changes today, so nothing was saved. Try again tomorrow, or contact the club.'
+        : status === 422 && code === 'ineligible'
+        ? 'That date of birth is outside the ages for this trial, so nothing was saved. Contact the club if the date is correct.'
+        : status === 409 && code === 'age_review'
+        ? 'The club is checking this player’s age, so only the club can change the date of birth.'
+        : status === 409 && code === 'already_registered'
         ? 'These player details match another registration in this event. Contact the club if they need correcting.'
         : status === 400 && code === 'validation_failed'
           ? saveValidationMessage(fields)
@@ -355,7 +407,8 @@ export function ParentAccessPage({ client }: { client: Client }) {
       {registrations.map((registration) => {
         const draft = drafts[registration.id] ?? draftFrom(registration);
         const checkoutNeedsRestart = checkoutClosed(registration);
-        const editingClosed = registration.event.status !== 'OPEN' || registration.checkedInAt !== null || registration.number !== null;
+        const editingClosed = registration.status === 'PENDING' || registration.status === 'PAID' ||
+          registration.event.status !== 'OPEN' || registration.checkedInAt !== null || registration.number !== null;
         const message = (slot: Feedback['slot']) => feedback?.id === registration.id && feedback.slot === slot
           ? <p ref={feedbackRef} role={feedback.failed ? 'alert' : 'status'}>{feedback.text}</p>
           : null;
@@ -366,6 +419,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
             {registration.status === 'PENDING' ? <RegistrationProgress current="pay" /> : null}
             <p>{formatTrialDate(registration.event.eventDate)} · {registration.event.venue} · Number {registration.number ?? 'Not assigned'}</p>
             <p role="status">{registrationStatus(registration)}</p>
+            <RegistrationDetails registration={registration} />
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}
             {registration.canContinueCheckout ? <p><button type="button" disabled={busyRegistration === registration.id} onClick={() => void continueCheckout(registration)}>Continue to Checkout</button></p> : null}
             {message('checkout')}
@@ -378,6 +432,16 @@ export function ParentAccessPage({ client }: { client: Client }) {
                   <legend>Update registration</legend>
                   <p><label htmlFor={`first-name-${registration.id}`}>Player first name</label><input id={`first-name-${registration.id}`} aria-invalid={invalid('playerFirstName')} required maxLength={80} value={draft.playerFirstName} onChange={(event) => updateDraft(registration.id, 'playerFirstName', event.target.value)} /></p>
                   <p><label htmlFor={`last-name-${registration.id}`}>Player last name</label><input id={`last-name-${registration.id}`} aria-invalid={invalid('playerLastName')} required maxLength={80} value={draft.playerLastName} onChange={(event) => updateDraft(registration.id, 'playerLastName', event.target.value)} /></p>
+                  {registration.ageFlagged
+                    ? <p>The club is checking this player’s age, so contact them to change the date of birth.</p>
+                    : <p><label htmlFor={`date-of-birth-${registration.id}`}>Player date of birth</label><input id={`date-of-birth-${registration.id}`} type="date" autoComplete="off" aria-invalid={invalid('dateOfBirth')} required value={draft.dateOfBirth} onChange={(event) => updateDraft(registration.id, 'dateOfBirth', event.target.value)} /></p>}
+                  <p>
+                    <label htmlFor={`association-${registration.id}`}>Member association</label>
+                    <select id={`association-${registration.id}`} aria-invalid={invalid('memberAssociation')} required value={draft.memberAssociation} onChange={(event) => updateDraft(registration.id, 'memberAssociation', event.target.value)}>
+                      {associations.some((association) => association.name === draft.memberAssociation) ? null : <option value={draft.memberAssociation}>{draft.memberAssociation}</option>}
+                      {associations.map((association) => <option key={association.id} value={association.name}>{association.name}</option>)}
+                    </select>
+                  </p>
                   <p><label htmlFor={`parent-name-${registration.id}`}>Parent or guardian name</label><input id={`parent-name-${registration.id}`} aria-invalid={invalid('parentName')} required maxLength={120} value={draft.parentName} onChange={(event) => updateDraft(registration.id, 'parentName', event.target.value)} /></p>
                   <p><label htmlFor={`parent-mobile-${registration.id}`}>Parent or guardian mobile</label><input id={`parent-mobile-${registration.id}`} aria-invalid={invalid('parentMobile')} type="tel" required maxLength={20} value={draft.parentMobile} onChange={(event) => updateDraft(registration.id, 'parentMobile', event.target.value)} /></p>
                   {([['First', 'rank1Position'], ['Second', 'rank2Position'], ['Third', 'rank3Position']] as const).map(([label, field]) => (
@@ -399,7 +463,6 @@ export function ParentAccessPage({ client }: { client: Client }) {
                 : <p>This registration is inactive. Contact the club if it should still be active.</p>}
             {registration.canWithdraw ? <button type="button" className="button-secondary" disabled={busyRegistration === registration.id} onClick={() => void withdraw(registration)}>Withdraw registration</button> : null}
             {message('actions')}
-            <p>Fee: {formatFee(registration.amountCents, registration.currency)} · Association: {registration.memberAssociation}</p>
           </section>
         );
       })}

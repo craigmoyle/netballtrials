@@ -223,6 +223,54 @@ describe('parent registration access', () => {
     expect(locked.statusCode).toBe(409);
   });
 
+  it('lets a parent correct date of birth and association under the same rules as an Admin', async () => {
+    await prisma.memberAssociation.create({ data: { name: 'Waverley', active: true } });
+    await prisma.memberAssociation.create({ data: { name: 'Closed', active: false } });
+    const ada = await addRegistration('Ada', 'Lovelace', 'parent@example.test', { dateOfBirth: new Date('2012-04-02') });
+    await addRegistration('Ada', 'Lovelace', 'other@example.test', { dateOfBirth: new Date('2013-01-01') });
+    const flagged = await addRegistration('Grace', 'Hopper', 'parent@example.test', { dateOfBirth: new Date('2012-04-02'), ageFlagged: true, memberAssociation: 'Closed' });
+    const cookies = { nt_parent: await parentSession('parent@example.test') };
+    // The daily limit has its own test.
+    const patch = async (id: string, payload: object) => {
+      await prisma.requestRateLimitBucket.deleteMany();
+      return app.inject({ method: 'PATCH', url: `/api/parent/registrations/${id}`, cookies, payload });
+    };
+
+    expect((await patch(ada.id, { dateOfBirth: '2005-01-01' })).json()).toEqual({ error: 'ineligible' });
+    expect((await patch(ada.id, { dateOfBirth: '2999-01-01' })).json()).toMatchObject({ fields: ['dateOfBirth'] });
+    expect((await patch(ada.id, { dateOfBirth: '2013-01-01' })).json()).toEqual({ error: 'already_registered' });
+    expect((await patch(ada.id, { memberAssociation: 'Closed' })).json()).toMatchObject({ fields: ['memberAssociation'] });
+    expect(await prisma.registrationChangeLog.count()).toBe(0);
+
+    const saved = await patch(ada.id, { dateOfBirth: '2012-05-04', memberAssociation: 'Waverley' });
+    expect(saved.json()).toMatchObject({ dateOfBirth: '2012-05-04', memberAssociation: 'Waverley' });
+    const change = await prisma.registrationChangeLog.findFirstOrThrow({ where: { registrationId: ada.id } });
+    expect(change).toMatchObject({ actorType: 'PARENT', changeData: {
+      dateOfBirth: { from: '2012-04-02', to: '2012-05-04' }, memberAssociation: { from: 'MENA', to: 'Waverley' },
+    } });
+    expect(await prisma.auditEvent.findFirstOrThrow({ where: { registrationId: ada.id } }))
+      .toMatchObject({ actorType: 'PARENT', action: 'REGISTRATION_CORRECTED' });
+
+    // Only the club clears an age flag; resending unchanged values must not block other edits.
+    expect((await patch(flagged.id, { dateOfBirth: '2012-06-01' })).json()).toEqual({ error: 'age_review' });
+    expect((await patch(flagged.id, { dateOfBirth: '2012-04-02', memberAssociation: 'Closed', parentName: 'Anne B' })).statusCode).toBe(200);
+  });
+
+  it('limits date of birth changes, so they cannot be used to guess another child’s', async () => {
+    const own = await addRegistration('Ada', 'Lovelace', 'parent@example.test', { dateOfBirth: new Date('2012-04-02') });
+    await addRegistration('Ada', 'Lovelace', 'other@example.test', { dateOfBirth: new Date('2013-07-09') });
+    const cookies = { nt_parent: await parentSession('parent@example.test') };
+    const patch = (payload: object) => app.inject({ method: 'PATCH', url: `/api/parent/registrations/${own.id}`, cookies, payload });
+
+    for (const dateOfBirth of ['2013-07-07', '2013-07-08']) expect((await patch({ dateOfBirth })).statusCode).toBe(200);
+    expect((await patch({ dateOfBirth: '2013-07-09' })).statusCode).toBe(409);
+    const limited = await patch({ dateOfBirth: '2013-07-10' });
+    expect(limited.statusCode).toBe(429);
+    expect(limited.json()).toEqual({ error: 'too_many_attempts' });
+    // Unchanged dates and other details are not counted.
+    expect((await patch({ dateOfBirth: '2013-07-08', parentName: 'Anne B' })).statusCode).toBe(200);
+  });
+
   it('serializes overlapping position edits so they cannot create duplicate ranks', async () => {
     const ada = await addRegistration('Ada', 'Lovelace', 'parent@example.test', { rank1Position: 'GS', rank2Position: 'WA' });
     const cookie = await parentSession('parent@example.test');
