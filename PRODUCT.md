@@ -118,8 +118,8 @@ Use one explicit registration lifecycle. The principal states and transitions ar
 Confirmation and the one-hour limit:
 
 - Confirming needs both the emailed link and the player's date of birth, so a mistyped address does not give a stranger a child's details. Five wrong dates of birth for an address stop further tries for an hour; right answers do not count.
-- A registration not confirmed within one hour of submission is deleted with its links and history, so the family can register again. This includes day-of additions. An Admin's email correction keeps the registration until the new link expires.
-- The link is refused from the sixtieth minute; the API removes what is left within about five minutes.
+- Families have one hour from submission to confirm, including for day-of additions. Resending the original confirmation does not extend the deadline. If an Admin corrects the email address, the new link gives the family one hour from the correction.
+- Confirmation stops at the deadline. Every five minutes the API deletes expired, unconfirmed registrations and their links.
 - A failed verification email stays in Needs attention after the registration is deleted, because it can mean the mail provider is down.
 
 Duplicate matching uses the event plus exact player name and DOB. A duplicate is not merged into a permanent identity. The retained record remains authoritative for operations, and the duplicate record is marked with an event-local reference and reason. A registration or payment is never resurrected automatically from a late Stripe event; any exceptional reinstatement is an explicit, audited Admin action.
@@ -131,7 +131,8 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 - Confirmation links are single-use and last 60 minutes.
 - A verified email may manage all confirmed registrations linked to it, including siblings. An unconfirmed registration is not shown, and signing in or changing email never confirms it.
 - Parent email addresses are trimmed and lowercased when stored and matched exactly. No character in an address acts as a wildcard, so one family can never reach another family's registrations. Typing capitals when signing in still works.
-- Parents may update permitted contact/player details, position choices and pending Checkout before closure/roster lock, and may withdraw with a clear no-refund warning.
+- Parents can edit or withdraw only confirmed `PENDING` or `PAID` registrations while registration is open. Both actions stop as soon as the player checks in, receives a number, or check-in closes.
+- Parents can edit permitted contact and player details and position choices. Before withdrawal, explain that the record stays on file and any fee is not automatically refunded.
 - While editing is open, parents may also correct date of birth and member association. The API applies the Admin correction rules (age inside the event's range, no duplicate, active association) and records change history and an audit entry. Date of birth changes are limited to three a day per email and per network, so the duplicate reply can't be used to guess another child's date of birth. A registration flagged for age is corrected only by an Admin. After editing closes, corrections go through the club.
 - Manage registrations shows the registration details, including after editing closes.
 - Payment status is never parent-editable.
@@ -157,12 +158,12 @@ Late additions are Admin-only and do not reopen public registration. The Admin t
 
 1. Validate complete identity details and strict age eligibility.
 2. Confirm submitter/guardian authority.
-3. Send the confirmation link and await the family's date of birth within one hour; allow resend under the normal rate limit. A missed hour deletes the addition and the Admin enters it again.
+3. Send the confirmation link and await the family's date of birth within one hour; allow resend under the normal rate limit. If the confirmation window expires, the Admin must enter the addition again.
 4. Automatically create/reuse Stripe Checkout and send the secure link.
 5. Receive confirmed Stripe payment.
 6. Admin checks the player in, assigns the next Number and makes them planner-eligible.
 
-A pending day-of addition stays in an Admin queue that shows whether confirmation or payment is missing, for up to an hour while unconfirmed. It cannot be checked in or added to a plan. After the email is sent and the address is verified, the Admin may show a secure same-origin Checkout QR or link on screen. They must never display card data or bypass verification.
+A pending day-of addition stays in an Admin queue that shows whether confirmation or payment is missing, until the confirmation window expires or the family pays. It cannot be checked in or added to a plan. After the email is sent and the address is verified, the Admin may show a secure same-origin Checkout QR or link on screen. They must never display card data or bypass verification.
 
 A paid late arrival may be checked in through the Admin workflow even after normal check-in is closed. Public registration and volunteer PIN access remain closed.
 
@@ -276,7 +277,7 @@ One family's personal data is never shown to another family. Association contact
 
 ### Retention and paper records
 
-- Delete unconfirmed registrations after one hour.
+- Delete unconfirmed registrations on the five-minute cleanup cycle after the confirmation window expires, including any extension for an Admin email correction.
 - Anonymise confirmed but unpaid registrations after 30 days.
 - Delete or anonymise completed event registration, communication, plan and audit personal data four calendar years after the event.
 - Association contacts remain until an Admin changes or clears them.
@@ -296,6 +297,8 @@ No additional approval gate is required for production release. The following ar
 - The planner benchmark must remain bounded; current acceptance target is under 15 seconds for the representative 100-player/6-court case.
 - Normal local API requests should complete within about two seconds outside deliberate provider calls or long-running generation jobs.
 - QR or manual check-in feedback should normally complete within five seconds on the expected network and device.
+- On hosted TEST, web, API and job containers drop all Linux capabilities, prevent privilege escalation and limit each container to 256 processes. After deployment, verify web and API health with those limits in place.
+- Jobs and recovery instructions for the API runtime image must work without npm or npx. Run scripts with `node --import tsx` from `/app/apps/api`.
 - Reminder and retention jobs complete or report an explicit failure; silent success is not acceptable.
 - A failed or partly skipped retention run emails the sender mailbox, without personal data.
 - Tests, build and dependency audit pass before a deploy.

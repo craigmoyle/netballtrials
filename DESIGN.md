@@ -157,4 +157,5 @@ Do:
 - Do pair each team-colour swatch with its written name.
 - Do retain visible keyboard focus and text labels for statuses.
 - Do keep the public form calm and the Admin tables dense but readable.
+- Do keep each deadline and its exceptions together in the home page’s Privacy & security panel and the full Privacy notice.
 Full: .impeccable/design-full.md (read a section when you need its detail)
