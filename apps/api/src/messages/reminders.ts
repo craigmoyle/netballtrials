@@ -14,7 +14,6 @@ import { safeErrorMessage } from '../errors';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
-const EVENT_DETAILS_LEAD_HOURS = 24;
 type ReminderDeps = {
   prisma: PrismaClient;
   mailer: EmailProvider;
@@ -49,9 +48,13 @@ function registrationName(registration: { playerFirstName: string; playerLastNam
   return `${registration.playerFirstName} ${registration.playerLastName}`.trim();
 }
 
-function paymentStageDue(delta: number, stage: '24h' | '1h'): boolean {
-  const lead = (stage === '24h' ? 24 : 1) * HOUR_MS;
-  return delta > 0 && delta <= lead && (stage === '1h' || delta > HOUR_MS);
+type ReminderLeads = { first: number; final: number };
+
+// The first stage stops where the final stage starts, so each household gets each stage once.
+function paymentStageDue(delta: number, stage: '24h' | '1h', leads: ReminderLeads): boolean {
+  const lead = stage === '24h' ? leads.first : leads.final;
+  const floor = stage === '24h' ? leads.final : 0;
+  return delta > floor * HOUR_MS && delta <= lead * HOUR_MS;
 }
 
 function paymentStageKey(stage: '24h' | '1h', eventId: string, email: string, registrationIds: string[]): string {
@@ -194,10 +197,11 @@ async function markDryRunPaymentEvents(
   events: PaymentReminderEvent[],
   now: Date,
   dueEventIds: Set<string>,
+  leads: ReminderLeads,
 ): Promise<void> {
   for (const event of events) {
     const delta = eventStartInstant(event.eventDate, event.startTime).getTime() - now.getTime();
-    const due = paymentStageDue(delta, '24h') || paymentStageDue(delta, '1h');
+    const due = paymentStageDue(delta, '24h', leads) || paymentStageDue(delta, '1h', leads);
     if (!due) continue;
     const pending = await deps.prisma.registration.count({
       where: {
@@ -218,12 +222,13 @@ async function sendDuePaymentReminders(
   now: Date,
   result: ReminderRunResult,
   dueEventIds: Set<string>,
+  leads: ReminderLeads,
 ): Promise<void> {
   for (const event of events) {
     try {
       const delta = eventStartInstant(event.eventDate, event.startTime).getTime() - now.getTime();
       for (const stage of ['24h', '1h'] as const) {
-        if (!paymentStageDue(delta, stage)) continue;
+        if (!paymentStageDue(delta, stage, leads)) continue;
         await sendPaymentStage(deps, event, now, stage, result, dueEventIds);
       }
     } catch (error) {
@@ -239,9 +244,10 @@ export async function sendDueReminders(
   options: { dryRun?: boolean } = {},
 ): Promise<ReminderRunResult> {
   const settings = await getAutomaticEmailSettings(deps.prisma);
-  const leadWindowMs = EVENT_DETAILS_LEAD_HOURS * HOUR_MS;
+  const leads = { first: settings.reminderLeadHours, final: settings.finalReminderLeadHours };
+  const leadWindowMs = leads.first * HOUR_MS;
   const events = await deps.prisma.event.findMany({
-    where: { eventDate: eventDateBounds(now, EVENT_DETAILS_LEAD_HOURS) },
+    where: { eventDate: eventDateBounds(now, leads.first) },
     select: { id: true, name: true, eventDate: true, venue: true, startTime: true, endTime: true, gameStartTime: true, createdAt: true },
     orderBy: [{ eventDate: 'asc' }, { id: 'asc' }],
   });
@@ -288,14 +294,14 @@ export async function sendDueReminders(
   if (!options.dryRun) {
     try {
       await retryPaymentReminderRows(deps, now, paymentResult);
-      await sendDuePaymentReminders(deps, events, now, paymentResult, dueEventIds);
+      await sendDuePaymentReminders(deps, events, now, paymentResult, dueEventIds, leads);
     } catch (error) {
       paymentResult.failed += 1;
       paymentResult.errors.push({ eventId: 'unknown', message: safeErrorMessage(error, 'payment_reminder_failed') });
     }
   } else {
     try {
-      await markDryRunPaymentEvents(deps, events, now, dueEventIds);
+      await markDryRunPaymentEvents(deps, events, now, dueEventIds, leads);
     } catch (error) {
       paymentResult.failed += 1;
       paymentResult.errors.push({ eventId: 'unknown', message: safeErrorMessage(error, 'payment_reminder_failed') });

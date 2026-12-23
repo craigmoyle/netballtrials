@@ -11,6 +11,7 @@ const automaticEmail = {
   reminderSubject: 'Reminder: {{eventName}}',
   reminderBody: '{{eventName}} is at {{venue}} on {{eventDate}} at {{startTime}}. See you there.',
   reminderLeadHours: 24,
+  finalReminderLeadHours: 1,
   updatedAt: null,
 };
 
@@ -71,7 +72,8 @@ describe('SettingsPage', () => {
     renderSettings(client);
 
     fireEvent.change(await screen.findByLabelText('Confirmation subject'), { target: { value: 'Welcome {{playerName}} — {{eventName}}' } });
-    expect(screen.getByLabelText('Send reminder (hours before arrival time)')).toHaveValue(24);
+    expect(screen.getByLabelText('Send first reminder (hours before arrival time)')).toHaveValue(24);
+    expect(screen.getByLabelText('Send final payment reminder (hours before arrival time)')).toHaveValue(1);
     fireEvent.click(screen.getAllByText('Preview with sample details')[0]!.closest('summary')!);
     expect(screen.getByText(/Sample Player is registered for Sample Trials/i)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Save automatic email settings' }));
@@ -82,6 +84,7 @@ describe('SettingsPage', () => {
       reminderSubject: automaticEmail.reminderSubject,
       reminderBody: automaticEmail.reminderBody,
       reminderLeadHours: 24,
+      finalReminderLeadHours: 1,
     }));
     expect(await screen.findByRole('status')).toHaveTextContent(/Automatic email settings saved/i);
   });

@@ -47,8 +47,13 @@ describe('automatic email settings', () => {
     expect(missingRequired.statusCode).toBe(400);
     expect(missingRequired.json().fields).toContain('reminderBody');
 
-    const invalidHours = await app.inject({ method: 'PUT', url: '/api/admin/settings/automatic-email', cookies: { nt_session: cookie }, payload: { ...DEFAULT_AUTOMATIC_EMAIL_SETTINGS, reminderLeadHours: 48 } });
+    const invalidHours = await app.inject({ method: 'PUT', url: '/api/admin/settings/automatic-email', cookies: { nt_session: cookie }, payload: { ...DEFAULT_AUTOMATIC_EMAIL_SETTINGS, reminderLeadHours: 169 } });
     expect(invalidHours.statusCode).toBe(400);
+    expect(invalidHours.json()).toMatchObject({ error: 'validation_failed' });
+
+    const finalNotBeforeFirst = await app.inject({ method: 'PUT', url: '/api/admin/settings/automatic-email', cookies: { nt_session: cookie }, payload: { ...DEFAULT_AUTOMATIC_EMAIL_SETTINGS, reminderLeadHours: 24, finalReminderLeadHours: 24 } });
+    expect(finalNotBeforeFirst.statusCode).toBe(400);
+    expect(finalNotBeforeFirst.json().fields).toEqual(['finalReminderLeadHours']);
     expect(await prisma.automaticEmailSettings.findUnique({ where: { id: 'automatic' } })).toBeNull();
   });
 });

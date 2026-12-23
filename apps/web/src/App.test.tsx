@@ -80,7 +80,7 @@ beforeEach(() => {
   apiMocks.getRegistrationOverview.mockResolvedValue([]);
   apiMocks.listAssociations.mockResolvedValue([]);
   apiMocks.getIntegrationSettings.mockResolvedValue({ mode: 'fake', infisical: { configured: false, connected: false, apiUrl: null, projectId: null, environment: null, secretPath: null, updatedAt: null }, stripe: { configured: false, updatedAt: null }, gmail: { configured: false, updatedAt: null } });
-  apiMocks.getAutomaticEmailSettings.mockResolvedValue({ confirmationSubject: 'Trial registration confirmed: {{playerName}} ({{eventName}})', confirmationBody: '{{playerName}} is registered for {{eventName}}.\nWhen: {{eventDate}} at {{gameStartTime}}\nWhere: {{venue}}', reminderSubject: 'Reminder: {{eventName}}', reminderBody: '{{eventName}} is at {{venue}} on {{eventDate}} at {{startTime}}. See you there.', reminderLeadHours: 24, updatedAt: null });
+  apiMocks.getAutomaticEmailSettings.mockResolvedValue({ confirmationSubject: 'Trial registration confirmed: {{playerName}} ({{eventName}})', confirmationBody: '{{playerName}} is registered for {{eventName}}.\nWhen: {{eventDate}} at {{gameStartTime}}\nWhere: {{venue}}', reminderSubject: 'Reminder: {{eventName}}', reminderBody: '{{eventName}} is at {{venue}} on {{eventDate}} at {{startTime}}. See you there.', reminderLeadHours: 24, finalReminderLeadHours: 1, updatedAt: null });
   apiMocks.listStaff.mockResolvedValue({ admins: [], maxAdmins: null });
   apiMocks.inviteStaff.mockResolvedValue({ status: 'sent' });
   apiMocks.removeStaff.mockResolvedValue(null);

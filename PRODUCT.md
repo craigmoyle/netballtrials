@@ -127,6 +127,7 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 ### Parent and guardian portal
 
 - Passwordless sign-in links are single-use, expire after 15 minutes and require an explicit Continue step.
+- Sign-in link requests are limited to 3 per address and 30 per network in 15 minutes. Registration verification emails are limited to 10 per address per hour. Limits apply to Admin and parent sign-in alike.
 - A parent sign-in lasts up to 12 hours.
 - Confirmation links are single-use and last 60 minutes.
 - A verified email may manage all confirmed registrations linked to it, including siblings. An unconfirmed registration is not shown, and signing in or changing email never confirms it.
@@ -218,11 +219,11 @@ Automatic reminders use this schedule in relation to `startTime`:
 
 | Reminder | Audience | Trigger | Conditions and failure behaviour |
 | --- | --- | --- | --- |
-| Event details | Paid registrations | Approximately 24 hours before | Send once per event/household. Recheck payment before send. Paid status is enough; check-in is not required. |
-| Payment completion 1 | Verified, unpaid, non-withdrawn registrations with a valid/recoverable Checkout | Approximately 24 hours before | System-controlled copy says registration is incomplete until payment. Group siblings by verified email. |
-| Payment completion 2 | Same audience, if still unpaid | Approximately one hour before | Suppressed if paid. If valid Checkout cannot be created, send a parent warning and an Admin warning to the configured Admin mailbox (`chisholmnetball@gmail.com` in production) with no dead link. |
+| Event details | Paid registrations | Lead time 1 before arrival (default 24 hours) | Send once per event/household. Recheck payment before send. Paid status is enough; check-in is not required. |
+| Payment completion 1 | Verified, unpaid, non-withdrawn registrations with a valid/recoverable Checkout | Lead time 1 before arrival (default 24 hours) | System-controlled copy says registration is incomplete until payment. Group siblings by verified email. |
+| Payment completion 2 | Same audience, if still unpaid | Lead time 2 before arrival (default 1 hour) | Suppressed if paid. If valid Checkout cannot be created, send a parent warning and an Admin warning to the configured Admin mailbox (`chisholmnetball@gmail.com` in production) with no dead link. |
 
-Reminder timing counts back from the event’s arrival time. Scheduler timing is window-based because the job runs about every 15 minutes. Each stage has its own idempotency key and sends only once. One Admin manual payment reminder is permitted per registration/state; a changed Checkout or unrelated edit does not reset it.
+Reminder timing counts back from the event’s arrival time. Admins can set lead time 1 and lead time 2 in Settings, each from 1 to 168 hours. The defaults are 24 hours and 1 hour. Lead time 2 must be less than lead time 1. Changes apply to reminders not yet sent, and each household still receives each stage once. Scheduler timing is window-based because the job runs about every 15 minutes. Each stage has its own idempotency key and sends only once. One Admin manual payment reminder is permitted per registration/state; a changed Checkout or unrelated edit does not reset it.
 
 Reminder copy keeps system-controlled statements such as “registration is incomplete until payment is received”. Event details, dates and venue may be templated. A guardian warning tells them no payment has been received and to contact the club. The Admin warning contains the event, player, registration ID and safe error category, but not Stripe credentials or card data.
 
@@ -273,6 +274,7 @@ One family's personal data is never shown to another family. Association contact
 - A public Privacy notice (`/privacy`) is linked from every public page, the registration form and the confirmation emails. Change it in the same release as any change to what is collected, who sees it, which providers hold it or when it is removed.
 - No advertising, analytics or third-party tracking. No medical information is collected, and Admin note fields say not to record it. Registering for an All Abilities event (matched by division name) can reveal a disability, so it needs its own consent, checked by the API.
 - Admin Help holds the data breach response plan. It names roles, never people, because the site's code is public. Server containment steps are in `deploy/vps/README.md`.
+- Operational alerts, such as a failed or skipped retention run and a payment warning copied to the Admin mailbox, go to the club mailbox and to any Chisholm committee members the committee nominates. The nominated list is kept by the committee, not in the code.
 - Player names and dates of birth are not put in web addresses. Logs and job output must not contain personal data.
 
 ### Retention and paper records

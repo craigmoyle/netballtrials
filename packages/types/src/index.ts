@@ -597,6 +597,7 @@ export interface AutomaticEmailSettingsDTO {
   reminderSubject: string;
   reminderBody: string;
   reminderLeadHours: number;
+  finalReminderLeadHours: number;
   updatedAt: string | null;
 }
 
