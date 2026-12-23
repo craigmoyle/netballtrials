@@ -7,9 +7,10 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
-    title: 'Registration deadlines',
+    title: 'Clearer registration deadlines for families',
     changes: [
-      'The home page and Privacy notice now explain when we delete unconfirmed registrations and when families can edit or withdraw a registration.',
+      'The home page and Privacy notice now explain that families have one hour to confirm. If an Admin corrects the email address, the hour starts again. We check every five minutes for expired registrations that were never confirmed and delete them.',
+      'Families can see when they can edit or withdraw a pending or paid registration. This ends when registration closes, the player checks in or gets a number, or check-in closes.',
     ],
   },
   {
