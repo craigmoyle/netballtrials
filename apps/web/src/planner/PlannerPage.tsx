@@ -83,6 +83,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
 
   async function onPublish() {
     if (!plan || plan.status !== 'DRAFT' || busy) return;
+    if (publishedPlan && !window.confirm(`Publish revision ${plan.revision}? It replaces the live schedule, revision ${publishedPlan.revision}.`)) return;
     setBusy(true);
     setActionError(null);
     setGaps([]);

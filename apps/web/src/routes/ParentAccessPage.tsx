@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { CLUB_EMAIL } from '../SiteNavigation';
 import { formatFee } from '../formatFee';
+import { POSITION_LABELS } from '../positionLabels';
 import { formatTrialDate } from '../formatTrialDate';
 import { RegistrationProgress } from './RegistrationProgress';
 
@@ -37,6 +38,18 @@ function registrationStatus(registration: ParentRegistrationDTO): string {
   return 'Email confirmed. Payment is still pending, so registration isn’t complete.';
 }
 
+function saveValidationMessage(fields: string[]): string {
+  const problems = [
+    fields.includes('parentMobile') ? 'Enter a mobile number using only digits, spaces, +, ( ) or -.' : '',
+    fields.some((field) => field.startsWith('rank')) ? 'Choose a different position for each rank. A third choice also needs a second choice.' : '',
+    fields.some((field) => field.endsWith('Name')) ? 'Check the names. None can be blank or longer than the box allows.' : '',
+  ].filter(Boolean);
+  return `${problems.join(' ') || 'Check the details you entered.'} Your entries are still here.`;
+}
+
+// Shown next to the control that caused it, so it is not left off screen.
+type Feedback = { id: string; slot: 'checkout' | 'actions'; failed: boolean; text: string; fields?: string[] };
+
 export function ParentAccessPage({ client }: { client: Client }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,6 +73,18 @@ export function ParentAccessPage({ client }: { client: Client }) {
   const [simulation, setSimulation] = useState<{ registrationId: string; token: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    feedbackRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [feedback]);
+
+  function clearMessages() {
+    setError(null);
+    setNotice(null);
+    setFeedback(null);
+  }
 
   async function loadRegistrations(): Promise<void> {
     const loaded = await client.listParentRegistrations();
@@ -130,6 +155,15 @@ export function ParentAccessPage({ client }: { client: Client }) {
     }
   }
 
+  function sessionEnded(reason: unknown): boolean {
+    if ((reason as { status?: number }).status !== 401) return false;
+    clearMessages();
+    setRegistrations([]);
+    setMode('request');
+    setError('Your sign-in has ended, so that change wasn’t saved. Request a new link to continue.');
+    return true;
+  }
+
   function updateDraft<K extends keyof RegistrationDraft>(registrationId: string, key: K, value: RegistrationDraft[K]) {
     setDrafts((current) => ({ ...current, [registrationId]: { ...current[registrationId], [key]: value } }));
   }
@@ -137,23 +171,23 @@ export function ParentAccessPage({ client }: { client: Client }) {
   async function saveRegistration(registrationId: string, event: FormEvent) {
     event.preventDefault();
     setBusyRegistration(registrationId);
-    setError(null);
-    setNotice(null);
+    clearMessages();
+    const report = (failed: boolean, text: string, fields?: string[]) => setFeedback({ id: registrationId, slot: 'actions', failed, text, fields });
     try {
       const updated = await client.updateParentRegistration(registrationId, drafts[registrationId]);
       setRegistrations((current) => current.map((registration) => registration.id === registrationId ? updated : registration));
       setDrafts((current) => ({ ...current, [registrationId]: draftFrom(updated) }));
-      setNotice('Registration details saved.');
+      report(false, 'Registration details saved.');
     } catch (reason) {
-      const status = (reason as { status?: number }).status;
-      const code = (reason as { message?: string }).message;
-      setError(status === 409 && code === 'already_registered'
+      if (sessionEnded(reason)) return;
+      const { status, message: code, fields = [] } = reason as { status?: number; message?: string; fields?: string[] };
+      report(true, status === 409 && code === 'already_registered'
         ? 'These player details match another registration in this event. Contact the club if they need correcting.'
         : status === 400 && code === 'validation_failed'
-          ? 'Choose a different position for each rank. A third choice also needs a second choice. Your entries are still here.'
+          ? saveValidationMessage(fields)
           : status === 409
             ? 'Registration editing has closed. Contact the club if you need to make a correction.'
-            : 'We couldn’t save these changes. Your entries are still here. Try again.');
+            : 'We couldn’t save these changes. Your entries are still here. Try again.', fields);
     } finally {
       setBusyRegistration(null);
     }
@@ -162,15 +196,16 @@ export function ParentAccessPage({ client }: { client: Client }) {
   async function withdraw(registration: ParentRegistrationDTO) {
     if (!window.confirm(`Withdraw ${registration.playerName} from ${registration.event.name}? No automatic refund will be issued. Contact the club about the payment.`)) return;
     setBusyRegistration(registration.id);
-    setError(null);
-    setNotice(null);
+    clearMessages();
+    const report = (failed: boolean, text: string) => setFeedback({ id: registration.id, slot: 'actions', failed, text });
     try {
       const updated = await client.withdrawParentRegistration(registration.id);
       setRegistrations((current) => current.map((item) => item.id === registration.id ? updated : item));
-      setNotice('Registration withdrawn. No automatic refund was issued. Contact the club about the payment.');
+      report(false, 'Registration withdrawn. No automatic refund was issued. Contact the club about the payment.');
     } catch (reason) {
+      if (sessionEnded(reason)) return;
       const code = (reason as { message?: string }).message;
-      setError(code === 'checkout_in_progress'
+      report(true, code === 'checkout_in_progress'
         ? 'Checkout is open or being processed. Finish it or wait for it to expire before withdrawing.'
         : 'We couldn’t withdraw this registration. It may have been closed. Try again or contact the club.');
     } finally {
@@ -180,13 +215,14 @@ export function ParentAccessPage({ client }: { client: Client }) {
 
   async function continueCheckout(registration: ParentRegistrationDTO) {
     setBusyRegistration(registration.id);
-    setError(null);
+    clearMessages();
     try {
       const result = await client.continueParentCheckout(registration.id);
       if ('simulationToken' in result) setSimulation({ registrationId: registration.id, token: result.simulationToken });
       else window.location.assign(result.checkoutUrl);
-    } catch {
-      setError('We couldn’t start Checkout. Your registration isn’t complete. Try again or contact the club.');
+    } catch (reason) {
+      if (sessionEnded(reason)) return;
+      setFeedback({ id: registration.id, slot: 'checkout', failed: true, text: 'We couldn’t start Checkout. Your registration isn’t complete. Try again or contact the club.' });
     } finally {
       setBusyRegistration(null);
     }
@@ -195,15 +231,16 @@ export function ParentAccessPage({ client }: { client: Client }) {
   async function simulatePayment() {
     if (!simulation) return;
     setBusy(true);
-    setError(null);
+    clearMessages();
+    const report = (failed: boolean, text: string) => setFeedback({ id: simulation.registrationId, slot: 'checkout', failed, text });
     try {
       const result = await client.completeFakePayment(simulation.token);
       if (result.status !== 'paid') throw new Error('not_paid');
       setSimulation(null);
-      setNotice('Payment confirmed. Registration complete.');
+      report(false, 'Payment confirmed. Registration complete.');
       await loadRegistrations();
     } catch {
-      setError('The test payment couldn’t be completed. No payment was taken. Try again or contact the club.');
+      report(true, 'The test payment couldn’t be completed. No payment was taken. Try again or contact the club.');
     } finally {
       setBusy(false);
     }
@@ -211,21 +248,21 @@ export function ParentAccessPage({ client }: { client: Client }) {
 
   async function changeEmail(event: FormEvent) {
     event.preventDefault();
+    const report = (failed: boolean, text: string) => setFeedback({ id: 'email-change', slot: 'actions', failed, text });
+    clearMessages();
     if (newEmail.trim().toLowerCase() === registrations[0]?.parentEmail.toLowerCase()) {
-      setError('Enter an email address different from the current one.');
-      setNotice(null);
+      report(true, 'Enter an email address different from the current one.');
       return;
     }
     setBusy(true);
-    setError(null);
-    setNotice(null);
     try {
       await client.requestParentEmailChange(newEmail.trim());
-      setNotice('Check the new email address to confirm the change. Your current email remains active until you confirm.');
+      report(false, 'Check the new email address to confirm the change. Your current email remains active until you confirm.');
       setNewEmail('');
     } catch (reason) {
+      if (sessionEnded(reason)) return;
       const status = (reason as { status?: number }).status;
-      setError(status === 429
+      report(true, status === 429
         ? 'Too many email-change requests. Wait a little while, then try again.'
         : 'We couldn’t send the confirmation link. Your current email is unchanged. Try again later.');
     } finally {
@@ -258,7 +295,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
             : registrationEmailChange
               ? 'The club updated an unconfirmed address. Confirm the new address to continue managing the registration.'
               : 'Confirm that you control this email address to manage the registrations linked to it.'}</p>
-        {error ? <p role="alert">{error} <Link to="/manage-registration">Request a fresh link</Link></p> : null}
+        {error ? <p role="alert">{error} <Link to="/manage-registration" onClick={() => { setError(null); setMode('checking'); setPendingLink(null); }}>Request a fresh link</Link></p> : null}
         <button type="button" disabled={busy} onClick={() => void confirmLink()}>{busy ? 'Confirming…' : emailChange ? 'Confirm email change' : signInLink ? 'Sign in and continue' : 'Confirm email and continue'}</button>
       </section>
     );
@@ -299,19 +336,15 @@ export function ParentAccessPage({ client }: { client: Client }) {
       </header>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
-      <section aria-labelledby="parent-email-change-heading">
-        <h2 id="parent-email-change-heading">Parent or guardian email</h2>
-        <p>Changing this address updates every registration linked to the current one after you confirm the new address.</p>
-        <form onSubmit={(event) => void changeEmail(event)}>
-          <p><label htmlFor="parent-new-email">New email address</label><input id="parent-new-email" type="email" autoComplete="email" required maxLength={320} value={newEmail} onChange={(event) => setNewEmail(event.target.value)} /></p>
-          <button type="submit" className="button-secondary" disabled={busy || !newEmail.trim()}>Send confirmation link</button>
-        </form>
-      </section>
       <h2>Player registrations</h2>
       {registrations.map((registration) => {
         const draft = drafts[registration.id] ?? draftFrom(registration);
         const checkoutNeedsRestart = checkoutClosed(registration);
         const editingClosed = registration.event.status !== 'OPEN' || registration.checkedInAt !== null || registration.number !== null;
+        const message = (slot: Feedback['slot']) => feedback?.id === registration.id && feedback.slot === slot
+          ? <p ref={feedbackRef} role={feedback.failed ? 'alert' : 'status'}>{feedback.text}</p>
+          : null;
+        const invalid = (field: string) => (feedback?.id === registration.id && feedback.fields?.includes(field)) || undefined;
         return (
           <section className="parent-registration" key={registration.id} aria-labelledby={`parent-registration-${registration.id}`}>
             <h3 id={`parent-registration-${registration.id}`}>{registration.playerName} · {registration.event.name}</h3>
@@ -320,6 +353,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
             <p role="status">{registrationStatus(registration)}</p>
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}
             {registration.canContinueCheckout ? <p><button type="button" disabled={busyRegistration === registration.id} onClick={() => void continueCheckout(registration)}>Continue to Checkout</button></p> : null}
+            {message('checkout')}
             {checkoutNeedsRestart && registration.event.status === 'OPEN' && !registration.canContinueCheckout
               ? <p>Contact the club to recover Checkout for this registration.</p>
               : null}
@@ -327,16 +361,16 @@ export function ParentAccessPage({ client }: { client: Client }) {
               <form onSubmit={(event) => void saveRegistration(registration.id, event)}>
                 <fieldset className="form-group" disabled={busyRegistration === registration.id}>
                   <legend>Update registration</legend>
-                  <p><label htmlFor={`first-name-${registration.id}`}>Player first name</label><input id={`first-name-${registration.id}`} required maxLength={80} value={draft.playerFirstName} onChange={(event) => updateDraft(registration.id, 'playerFirstName', event.target.value)} /></p>
-                  <p><label htmlFor={`last-name-${registration.id}`}>Player last name</label><input id={`last-name-${registration.id}`} required maxLength={80} value={draft.playerLastName} onChange={(event) => updateDraft(registration.id, 'playerLastName', event.target.value)} /></p>
-                  <p><label htmlFor={`parent-name-${registration.id}`}>Parent or guardian name</label><input id={`parent-name-${registration.id}`} required maxLength={120} value={draft.parentName} onChange={(event) => updateDraft(registration.id, 'parentName', event.target.value)} /></p>
-                  <p><label htmlFor={`parent-mobile-${registration.id}`}>Parent or guardian mobile</label><input id={`parent-mobile-${registration.id}`} type="tel" required maxLength={20} value={draft.parentMobile} onChange={(event) => updateDraft(registration.id, 'parentMobile', event.target.value)} /></p>
+                  <p><label htmlFor={`first-name-${registration.id}`}>Player first name</label><input id={`first-name-${registration.id}`} aria-invalid={invalid('playerFirstName')} required maxLength={80} value={draft.playerFirstName} onChange={(event) => updateDraft(registration.id, 'playerFirstName', event.target.value)} /></p>
+                  <p><label htmlFor={`last-name-${registration.id}`}>Player last name</label><input id={`last-name-${registration.id}`} aria-invalid={invalid('playerLastName')} required maxLength={80} value={draft.playerLastName} onChange={(event) => updateDraft(registration.id, 'playerLastName', event.target.value)} /></p>
+                  <p><label htmlFor={`parent-name-${registration.id}`}>Parent or guardian name</label><input id={`parent-name-${registration.id}`} aria-invalid={invalid('parentName')} required maxLength={120} value={draft.parentName} onChange={(event) => updateDraft(registration.id, 'parentName', event.target.value)} /></p>
+                  <p><label htmlFor={`parent-mobile-${registration.id}`}>Parent or guardian mobile</label><input id={`parent-mobile-${registration.id}`} aria-invalid={invalid('parentMobile')} type="tel" required maxLength={20} value={draft.parentMobile} onChange={(event) => updateDraft(registration.id, 'parentMobile', event.target.value)} /></p>
                   {([['First', 'rank1Position'], ['Second', 'rank2Position'], ['Third', 'rank3Position']] as const).map(([label, field]) => (
                     <p key={field}>
                       <label htmlFor={`${field}-${registration.id}`}>{label} position{field === 'rank1Position' ? ' (required)' : ' (optional)'}</label>
-                      <select id={`${field}-${registration.id}`} required={field === 'rank1Position'} value={draft[field] ?? ''} onChange={(event) => updateDraft(registration.id, field, (event.target.value || null) as RegistrationDraft[typeof field])}>
+                      <select id={`${field}-${registration.id}`} aria-invalid={invalid(field)} required={field === 'rank1Position'} value={draft[field] ?? ''} onChange={(event) => updateDraft(registration.id, field, (event.target.value || null) as RegistrationDraft[typeof field])}>
                         {field !== 'rank1Position' ? <option value="">No preference</option> : <option value="">Choose a first position</option>}
-                        {POSITIONS.map((position) => <option key={position} value={position}>{position}</option>)}
+                        {POSITIONS.map((position) => <option key={position} value={position}>{POSITION_LABELS[position]}</option>)}
                       </select>
                     </p>
                   ))}
@@ -349,10 +383,20 @@ export function ParentAccessPage({ client }: { client: Client }) {
               : registration.status === 'WITHDRAWN' ? null
                 : <p>This registration is inactive. Contact the club if it should still be active.</p>}
             {registration.canWithdraw ? <button type="button" className="button-secondary" disabled={busyRegistration === registration.id} onClick={() => void withdraw(registration)}>Withdraw registration</button> : null}
+            {message('actions')}
             <p>Fee: {formatFee(registration.amountCents, registration.currency)} · Association: {registration.memberAssociation}</p>
           </section>
         );
       })}
+      <section aria-labelledby="parent-email-change-heading">
+        <h2 id="parent-email-change-heading">Parent or guardian email</h2>
+        <p>Changing this address updates every registration linked to the current one after you confirm the new address.</p>
+        <form onSubmit={(event) => void changeEmail(event)}>
+          <p><label htmlFor="parent-new-email">New email address</label><input id="parent-new-email" type="email" autoComplete="email" required maxLength={320} value={newEmail} onChange={(event) => setNewEmail(event.target.value)} /></p>
+          <button type="submit" className="button-secondary" disabled={busy || !newEmail.trim()}>Send confirmation link</button>
+        </form>
+        {feedback?.id === 'email-change' ? <p ref={feedbackRef} role={feedback.failed ? 'alert' : 'status'}>{feedback.text}</p> : null}
+      </section>
       {simulation ? (
         <section className="message-confirmation" aria-labelledby="test-payment-heading">
           <h2 id="test-payment-heading">Test payment simulation</h2>

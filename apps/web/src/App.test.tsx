@@ -105,7 +105,8 @@ describe('Deployment environment banner', () => {
     apiMocks.getRuntimeEnvironment.mockRejectedValue(new Error('offline'));
     renderApp('/');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t verify the application environment/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/check your connection/i);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.queryByText(/production/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Upcoming trials' })).not.toBeInTheDocument();
   });

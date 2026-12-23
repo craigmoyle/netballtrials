@@ -16,7 +16,7 @@ const REASONS: Record<string, string> = {
 };
 
 export function ReviewPage({ client, eventId }: { client: Client; eventId: string }) {
-  const [items, setItems] = useState<ReviewItemDTO[]>([]);
+  const [items, setItems] = useState<ReviewItemDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -81,9 +81,10 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
       <p>Registration, delivery, payment and planning exceptions stay here until an Admin records what was checked and acknowledges or resolves them.</p>
       {error ? <p role="alert">{error} {error === 'Could not load Needs attention.' ? <button type="button" onClick={() => void refresh()}>Retry</button> : null}</p> : null}
       <p><label><input type="checkbox" checked={includeResolved} onChange={(event) => setIncludeResolved(event.target.checked)} /> Include resolved history</label></p>
-      {items.length === 0 ? <p>{includeResolved ? 'No attention items found.' : 'Nothing needs attention.'}</p> : null}
+      {items === null && !error ? <p role="status">Loading Needs attention…</p> : null}
+      {items?.length === 0 && !error ? <p>{includeResolved ? 'No attention items found.' : 'Nothing needs attention.'}</p> : null}
       <ul>
-        {items.map((item) => (
+        {items?.map((item) => (
           <li key={item.id}>
             <strong>{item.registration?.playerName ?? REASONS[item.reason] ?? item.reason}</strong>
             {item.registration ? <> — {REASONS[item.reason] ?? item.reason}</> : null}

@@ -114,6 +114,7 @@ describe('EventFormPage', () => {
       fileName: 'Selection policy.pdf', pdfBase64: btoa('%PDF-1.4 policy'),
     }));
     expect(await screen.findByRole('link', { name: 'Selection policy.pdf (new tab)' })).toBeInTheDocument();
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
     fireEvent.click(screen.getByRole('button', { name: 'Remove policy PDF' }));
     await waitFor(() => expect(deletePolicyDocument).toHaveBeenCalledWith('e1'));
     expect(await screen.findByText('No policy PDF attached.')).toBeInTheDocument();

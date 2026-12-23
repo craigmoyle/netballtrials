@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import type { PublicTrialDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { formatTrialDate } from '../formatTrialDate';
@@ -18,6 +18,7 @@ export function CheckInPage({ client }: { client: Client }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isGenericEntry = !eventIdFromQuery;
+  const sessionEnded = Boolean((useLocation().state as { sessionEnded?: boolean } | null)?.sessionEnded);
 
   useEffect(() => setEventIdInput(eventIdFromQuery), [eventIdFromQuery]);
 
@@ -84,6 +85,7 @@ export function CheckInPage({ client }: { client: Client }) {
   return (
     <section>
       <h1>Check-in</h1>
+      {sessionEnded ? <p role="alert">Your check-in session ended. Start check-in again. If you had just scanned or tapped a player, search their name to confirm they’re checked in.</p> : null}
       <p>{isGenericEntry ? 'Choose the trial, then enter the Event PIN.' : 'Enter the Event ID and PIN for your trial. Ask your event coordinator if you don’t have them.'}</p>
       {isGenericEntry && publicEventsState === 'loading' ? <p role="status">Loading upcoming trials…</p> : null}
       {isGenericEntry && publicEventsState === 'error' ? (

@@ -7,3 +7,6 @@ export function checkInSessionEnded(error: unknown, summaryRequest = false): boo
   if (summaryRequest) return error.status === 404 || error.status === 409;
   return error.status === 409 && error.message === 'check_in_closed';
 }
+
+/** Router state that lets the PIN form explain why the volunteer is back on it. */
+export const SESSION_ENDED = { replace: true, state: { sessionEnded: true } };

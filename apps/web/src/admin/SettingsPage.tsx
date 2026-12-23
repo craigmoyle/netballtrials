@@ -5,6 +5,7 @@ import { HelpTip } from './HelpTip';
 import { emailPreview } from './automatic-email-preview';
 import { TestEmailOutboxPanel } from './TestEmailOutboxPanel';
 import { StaffAccessPage } from './StaffAccessPage';
+import { useUnsavedWarning } from '../useUnsavedSignOut';
 
 export function SettingsPage({ client }: { client: Client }) {
   const [settings, setSettings] = useState<IntegrationStatusDTO | null>(null);
@@ -17,7 +18,13 @@ export function SettingsPage({ client }: { client: Client }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [result, setResult] = useState<{ form: 'infisical' | 'email'; failed: boolean; text: string } | null>(null);
+  const [emailEdited, setEmailEdited] = useState(false);
+  const [infisicalEdited, setInfisicalEdited] = useState(false);
+  useUnsavedWarning(emailEdited || infisicalEdited, 'You have unsaved settings. Leave without saving?');
+  const outcome = (form: 'infisical' | 'email') => result?.form === form
+    ? <p role={result.failed ? 'alert' : 'status'}>{result.text}</p>
+    : null;
 
   async function load() {
     setLoading(true);
@@ -46,8 +53,7 @@ export function SettingsPage({ client }: { client: Client }) {
     event.preventDefault();
     if (!infisicalProjectId.trim() || !infisicalEnvironment.trim() || !infisicalSecretPath.trim() || busy) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
+    setResult(null);
     try {
       const updated = await client.updateInfisicalConnection({
         apiUrl: infisicalApiUrl,
@@ -56,9 +62,10 @@ export function SettingsPage({ client }: { client: Client }) {
         secretPath: infisicalSecretPath.trim(),
       });
       setSettings(updated);
-      setNotice('Infisical connection verified and saved. Universal Auth credentials remain deployment-managed.');
+      setInfisicalEdited(false);
+      setResult({ form: 'infisical', failed: false, text: 'Infisical connection verified and saved. Universal Auth credentials remain deployment-managed.' });
     } catch {
-      setError('Could not verify or save Infisical settings. Check the machine identity scope and ensure both STRIPE_INTEGRATION and GMAIL_INTEGRATION exist at the selected path.');
+      setResult({ form: 'infisical', failed: true, text: 'Could not verify or save Infisical settings. Check the machine identity scope and ensure both STRIPE_INTEGRATION and GMAIL_INTEGRATION exist at the selected path.' });
     } finally {
       setBusy(false);
     }
@@ -68,16 +75,17 @@ export function SettingsPage({ client }: { client: Client }) {
     event.preventDefault();
     if (!automaticEmail || busy) return;
     setBusy(true);
-    setError(null);
-    setNotice(null);
+    setResult(null);
     try {
       const { updatedAt: _updatedAt, ...input } = automaticEmail;
       setAutomaticEmail(await client.updateAutomaticEmailSettings(input));
-      setNotice('Automatic email settings saved. Existing deliveries keep their original content.');
+      setEmailEdited(false);
+      setResult({ form: 'email', failed: false, text: 'Automatic email settings saved. Existing deliveries keep their original content.' });
     } catch (reason) {
-      if (reason instanceof ApiError && reason.message === 'invalid_email_template') {
-        setError(`Check placeholders in ${reason.fields?.join(', ') || 'the email templates'}. Required event details must stay in the message.`);
-      } else setError('Could not save automatic email settings. Check the message fields and try again.');
+      const text = reason instanceof ApiError && reason.message === 'invalid_email_template'
+        ? `Check placeholders in ${reason.fields?.join(', ') || 'the email templates'}. Required event details must stay in the message.`
+        : 'Could not save automatic email settings. Check the message fields and try again.';
+      setResult({ form: 'email', failed: true, text });
     } finally {
       setBusy(false);
     }
@@ -91,7 +99,6 @@ export function SettingsPage({ client }: { client: Client }) {
       <p>Manage committee access and site integrations. Keep event dates, fees and eligibility with each event.</p>
       <StaffAccessPage client={client} />
       {error ? <p role="alert">{error}</p> : null}
-      {notice ? <p role="status">{notice}</p> : null}
       {settings?.mode === 'fake' ? (
         <p className="message-confirmation">This test environment uses fake payment and email providers. Real credentials and Infisical settings are disabled here. Configure them on the production API deployment.</p>
       ) : null}
@@ -113,7 +120,7 @@ export function SettingsPage({ client }: { client: Client }) {
             ['Stripe', settings.stripe.updatedAt], ['Gmail', settings.gmail.updatedAt],
           ].filter(([, at]) => at).map(([name, at]) => `${name} ${new Date(at!).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}`).join('; ')}. A changed credential takes effect after the next deploy or restart.</p> : null}
           {settings.infisical.updatedAt ? <p>Infisical connection or integration settings last updated {new Date(settings.infisical.updatedAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}.</p> : null}
-          <form onSubmit={(event) => void saveInfisical(event)}>
+          <form onSubmit={(event) => void saveInfisical(event)} onChange={() => setInfisicalEdited(true)}>
             <label htmlFor="infisical-api-url">Infisical Cloud region</label>
             <select id="infisical-api-url" value={infisicalApiUrl} disabled={busy} onChange={(event) => setInfisicalApiUrl(event.target.value)}>
               <option value="https://us.infisical.com">United States</option>
@@ -126,6 +133,7 @@ export function SettingsPage({ client }: { client: Client }) {
             <label htmlFor="infisical-secret-path">Secret path</label>
             <input id="infisical-secret-path" value={infisicalSecretPath} maxLength={500} disabled={busy} onChange={(event) => setInfisicalSecretPath(event.target.value)} />
             <button type="submit" disabled={busy || !infisicalProjectId.trim() || !infisicalEnvironment.trim() || !infisicalSecretPath.trim()}>{busy ? 'Testing connection…' : 'Test connection and save'}</button>
+            {outcome('infisical')}
           </form>
         </section>
       ) : null}
@@ -138,7 +146,7 @@ export function SettingsPage({ client }: { client: Client }) {
         <div className="admin-page-title-row"><h2 id="automatic-email-heading">Automatic email messages</h2><HelpTip label="Confirmation and reminder emails">The app sends these after payment and before a trial. Ticket links, the QR image and calendar attachment stay in place.</HelpTip></div>
         <p>Edit confirmation and reminder subjects and messages. Use the listed fields to add event and player details.</p>
         {automaticEmail ? (
-          <form onSubmit={(event) => void saveAutomaticEmail(event)}>
+          <form onSubmit={(event) => void saveAutomaticEmail(event)} onChange={() => setEmailEdited(true)}>
             <fieldset disabled={busy}>
               <legend>Successful registration</legend>
               <p className="template-field-help">Required in the message: <code>{'{{playerName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{gameStartTime}}'}</code> and <code>{'{{venue}}'}</code>. The ticket, manage-registration and policy links, QR code and calendar file are added automatically.</p>
@@ -169,6 +177,7 @@ export function SettingsPage({ client }: { client: Client }) {
               <input id="reminder-lead-hours" type="number" min={24} max={24} step={1} value={24} readOnly />
             </fieldset>
             <button type="submit" disabled={busy || !automaticEmail.confirmationSubject.trim() || !automaticEmail.confirmationBody.trim() || !automaticEmail.reminderSubject.trim() || !automaticEmail.reminderBody.trim() || automaticEmail.reminderLeadHours < 1 || automaticEmail.reminderLeadHours > 168}>{busy ? 'Saving…' : 'Save automatic email settings'}</button>
+            {outcome('email')}
           </form>
         ) : <p role="status">Automatic email settings are unavailable. Reload the page to try again.</p>}
         {automaticEmail?.updatedAt ? <p>Last updated {new Date(automaticEmail.updatedAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}.</p> : null}

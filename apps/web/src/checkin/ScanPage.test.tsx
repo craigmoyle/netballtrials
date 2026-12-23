@@ -221,4 +221,15 @@ describe('ScanPage', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(scanner.decode).not.toHaveBeenCalled();
   });
+
+  it('does not leave the previous player on screen when the next scan fails', async () => {
+    const client = { scan: vi.fn().mockResolvedValueOnce(result()).mockRejectedValueOnce(new Error('network')) };
+    render(<MemoryRouter><ScanPage client={client as any} /></MemoryRouter>);
+    await waitForDecoder();
+    await act(async () => { decoded!({ getText: () => 'first-token' }); });
+    await act(async () => { decoded!({ getText: () => 'second-token' }); });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t complete the scan/i);
+    expect(screen.queryByText('Ada Lovelace, Number 7 — Refer to committee')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo check-in for Ada Lovelace' })).toBeInTheDocument();
+  });
 });

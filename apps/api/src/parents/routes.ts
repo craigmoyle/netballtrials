@@ -77,7 +77,7 @@ export function registerParentAccessRoutes(app: FastifyInstance, deps: AppDeps):
 
   app.patch('/api/parent/registrations/:id', { preHandler: requireParent(deps) }, async (request, reply) => {
     const parsed = parentUpdateSchema.safeParse(request.body ?? {});
-    if (!parsed.success) return reply.code(400).send({ error: 'validation_failed' });
+    if (!parsed.success) return reply.code(400).send({ error: 'validation_failed', fields: parsed.error.issues.map((issue) => String(issue.path[0])) });
     const { id } = request.params as { id: string };
     try {
       const registration = await updateParentRegistration(deps.prisma, request.parentEmail!, id, parsed.data, new Date());

@@ -7,6 +7,18 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'Clearer messages on phones, safer sending and fewer dead ends',
+    changes: [
+      'Check-in no longer leaves the previous player on screen after a failed scan or a new search. Undo stays available and names the player.',
+      'Save and payment messages in Manage registrations and on the registration form now appear where you can see them, and say which detail needs fixing.',
+      '“Request a fresh link” now works on an expired link, and a ticket that cannot load offers Try again.',
+      'You can’t send a scheduled message now while editing it. Publishing over a live schedule, deleting templates, cancelling scheduled messages and removing the policy PDF ask first.',
+      'Unsent messages and unsaved settings are kept from being lost by accident, and an ended sign-in or check-in session says so.',
+      'Phones have shorter headers, and bib colour buttons are no longer cut off.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Registration emails and payment checks',
     changes: [
       'Registration and parent sign-in now ignore spaces around an email address. Email changes include siblings whose registration was already being saved.',

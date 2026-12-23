@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, usePar
 import { apiClient, type ApiClient as Client } from './api/client';
 import { AdminLayout } from './AdminLayout';
 import { EventWorkflowNav } from './admin/EventWorkflowNav';
-import { PublicSiteFooter, PublicSiteHeader } from './SiteNavigation';
+import { PublicSiteFooter, PublicSiteHeader, CLUB_EMAIL } from './SiteNavigation';
 import { GAME_VIEWS, gameViewFromSearch } from './planner/game-views';
 
 const EventOperationsPage = lazy(() => import('./admin/EventOperationsPage').then((module) => ({ default: module.EventOperationsPage })));
@@ -259,7 +259,14 @@ export function App() {
   }, [location.pathname, location.search]);
 
   if (!runtimeLoaded) return <p role="status">Checking site environment…</p>;
-  if (runtimeLoadFailed) return <p role="alert">We couldn’t verify the application environment. Refresh the page or contact an operator before continuing.</p>;
+  if (runtimeLoadFailed) return (
+    <main className="public-page">
+      <h1>We couldn’t load the site</h1>
+      <p role="alert">Check your connection, then try again.</p>
+      <p>If it keeps happening, <a href={`mailto:${CLUB_EMAIL}`}>email the club</a>.</p>
+      <button type="button" onClick={() => window.location.reload()}>Try again</button>
+    </main>
+  );
   if (testAccessRequired && !['/admin/login', '/admin/verify'].includes(location.pathname)) {
     if (testAdminAccess === null) return <p role="status">Checking test access…</p>;
     if (!testAdminAccess) return <Navigate to="/admin/login" replace />;

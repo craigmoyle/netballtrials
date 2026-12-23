@@ -4,7 +4,7 @@ import type { CheckInSummary } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { CHECK_IN_UPDATED_EVENT } from './refresh';
 import { ClubLogoLink, SkipToMainLink } from '../SiteNavigation';
-import { checkInSessionEnded } from './session';
+import { checkInSessionEnded, SESSION_ENDED } from './session';
 
 export function CheckInLayout({ client }: { client: Client }) {
   const navigate = useNavigate();
@@ -26,7 +26,7 @@ export function CheckInLayout({ client }: { client: Client }) {
         .checkInSummary()
         .then((loaded) => {
           if (!current()) return;
-          if (loaded.closed) navigate('/check-in', { replace: true });
+          if (loaded.closed) navigate('/check-in', SESSION_ENDED);
           else {
             setSummary(loaded);
             setLastUpdated(new Date());
@@ -35,7 +35,7 @@ export function CheckInLayout({ client }: { client: Client }) {
         })
         .catch((error) => {
           if (!current()) return;
-          if (checkInSessionEnded(error, true)) navigate('/check-in', { replace: true });
+          if (checkInSessionEnded(error, true)) navigate('/check-in', SESSION_ENDED);
           else setRefreshError(true);
         })
         .finally(() => { if (current()) setRefreshing(false); });

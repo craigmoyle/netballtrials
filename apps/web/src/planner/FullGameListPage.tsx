@@ -529,6 +529,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       if (error instanceof ApiError && error.status === 409 && error.message === 'stale_plan') {
         setStalePlan(true);
         setActionError('Another Admin published a newer revision. Your local changes are not saved.');
+      } else if (error instanceof ApiError && error.status === 401) {
+        setActionError('Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your local changes are still here.');
       } else {
         setActionError("This round couldn't be saved. Your local changes are still here. Try again or cancel.");
       }
@@ -564,6 +566,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
       if (error instanceof ApiError && error.status === 409 && error.message === 'stale_plan') {
         setStalePlan(true);
         setActionError('Another Admin published a newer revision. Your local changes are not saved.');
+      } else if (error instanceof ApiError && error.status === 401) {
+        setActionError('Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your local changes are still here.');
       } else {
         setActionError("The future rounds couldn't be saved. Your local changes are still here. Try again or cancel.");
       }

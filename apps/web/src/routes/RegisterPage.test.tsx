@@ -551,4 +551,12 @@ describe('RegisterPage', () => {
     expect(register).toHaveBeenCalledTimes(2);
   });
 
+
+  it('moves focus to a submit error so it is not left off screen', async () => {
+    render(<RegisterPage client={client(vi.fn().mockRejectedValue({ status: 500 }))} eventId="e1" />);
+    await fillRegistrationForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to email verification' }));
+    const alert = await screen.findByRole('alert');
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+  });
 });

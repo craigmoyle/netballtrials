@@ -4,7 +4,6 @@ import { defaultAgeRange } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { formatTrialDate } from '../formatTrialDate';
 import { useUnsavedSignOut } from '../useUnsavedSignOut';
-import { HelpTip } from '../admin/HelpTip';
 import { defaultRegistrationDeadline, melbourneDateTimeInput } from '../eventDeadline';
 
 type FormState = Record<string, string>;
@@ -219,6 +218,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
 
   async function removePolicyDocument() {
     if (!id || !policyDocumentName) return;
+    if (!window.confirm(`Remove “${policyDocumentName}” from this event?`)) return;
     setPolicyDocumentBusy(true);
     setPolicyDocumentError(null);
     try {
@@ -270,7 +270,9 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
       if (!mounted.current) return;
       if (err instanceof ApiError) {
         setFieldErrors(err.fields ?? []);
-        setError(err.status === 400 ? 'Please fix the highlighted fields.' : 'Could not save the event. Your changes are still here. Try again.');
+        setError(err.status === 400 ? 'Please fix the highlighted fields.'
+          : err.status === 401 ? 'Your sign-in has ended. Open Admin sign-in in a new tab, sign in, then save again. Your changes are still here.'
+            : 'Could not save the event. Your changes are still here. Try again.');
       } else {
         setError('Could not save the event. Your changes are still here. Try again.');
       }
@@ -341,9 +343,9 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
         {FIELD_GROUPS.map((group) => (
           <fieldset className="form-group" key={group.legend} disabled={busy}>
             <legend>{group.legend}</legend>
-            {group.legend === 'Event details' ? <div className="field-group-help"><HelpTip label="Event times">Arrival time is when players should arrive. Start time is when games begin. Finish time sets the end of the planning window.</HelpTip></div> : null}
-            {group.legend === 'Trial format' ? <div className="field-group-help"><HelpTip label="Courts and game length">Each court holds two seven-player teams. These durations determine how many rounds fit before the finish time.</HelpTip></div> : null}
-            {group.legend === 'Selection settings' ? <div className="field-group-help"><HelpTip label="Selection minimums">Each number is the minimum games a player should receive at that ranked position. The planner reports when the checked-in roster cannot meet every minimum.</HelpTip></div> : null}
+            {group.legend === 'Event details' ? <p className="field-group-help">Arrival time is when players should arrive. Start time is when games begin. Finish time sets the end of the planning window.</p> : null}
+            {group.legend === 'Trial format' ? <p className="field-group-help">Each court holds two seven-player teams. These durations determine how many rounds fit before the finish time.</p> : null}
+            {group.legend === 'Selection settings' ? <p className="field-group-help">Each number is the minimum games a player should receive at that ranked position. The planner reports when the checked-in roster cannot meet every minimum.</p> : null}
             {group.fields.map((field) => {
               const invalid = fieldErrors.includes(field.name);
               return (

@@ -160,7 +160,8 @@ describe('EventOperationsPage', () => {
     renderOperations(client);
 
     const closeEvent = await screen.findByRole('button', { name: 'Close registration' });
-    const closeCheckIn = screen.getByRole('button', { name: 'Close check-in' });
+    // Check-in actions appear once their settings have loaded.
+    const closeCheckIn = await screen.findByRole('button', { name: 'Close check-in' });
     expect(screen.getByRole('heading', { level: 3, name: 'Registration' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Volunteer check-in' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 3, name: 'Team colours' })).toBeInTheDocument();
@@ -221,7 +222,7 @@ describe('EventOperationsPage', () => {
     fireEvent.click(closeCheckIn);
 
     expect(await within(checkInAction).findByRole('alert')).toHaveTextContent(/could not close check-in/i);
-    expect(within(checkInAction).getByRole('button', { name: 'Close check-in' })).toBeInTheDocument();
+    expect(await within(checkInAction).findByRole('button', { name: 'Close check-in' })).toBeInTheDocument();
   });
 
   it('keeps day-of actions available when check-in is open', async () => {
