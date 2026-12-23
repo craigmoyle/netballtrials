@@ -23,9 +23,51 @@ describe('anonymizeExpiredRegistrations', () => {
     const now = new Date('2031-01-01T00:00:00Z');
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM (SELECT pg_advisory_xact_lock(0, hashtext(${registration.parentEmail}))) AS held`;
-      expect(await anonymizeExpiredRegistrations(prisma, now)).toBe(0);
+      const reports: unknown[] = [];
+      expect(await anonymizeExpiredRegistrations(prisma, now, (report) => reports.push(report))).toBe(0);
+      expect(reports).toEqual([{ eventId: event.id, deliveries: [], reason: 'parent_busy' }]);
     });
     expect(await anonymizeExpiredRegistrations(prisma, now)).toBe(1);
+  });
+
+  it('anonymises registrations removed for any reason, in both jobs', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    // The database requires a note whenever the reason is Other, so clearing it outright fails.
+    const removed = { status: 'WITHDRAWN' as const, removedAt: new Date('2026-08-02T00:00:00Z'), removalReason: 'Other', removalNote: 'Family moved away' };
+    const create = (name: string, data: Record<string, unknown>) => prisma.registration.create({
+      data: regFixture(event.id, { playerFirstName: name, playerNameNormalized: name.toLowerCase(), createdAt: new Date('2026-08-01T00:00:00Z'), ...data }),
+    });
+    await create('Unpaid', removed);
+    const paid = await create('Paid', { ...removed, paidAt: new Date('2026-08-01T00:00:00Z') });
+    await create('Copy', { status: 'DUPLICATE', duplicateOfRegistrationId: paid.id, removedAt: removed.removedAt, removalReason: 'Duplicate', removalNote: 'Family moved away' });
+
+    expect(await anonymizeIncompleteRegistrations(prisma, new Date('2026-10-01T00:00:00Z'))).toBe(1);
+    expect(await anonymizeExpiredRegistrations(prisma, new Date('2031-01-01T00:00:00Z'))).toBe(2);
+    const rows = await prisma.registration.findMany();
+    expect(rows.every((row) => row.anonymizedAt && !row.removalNote?.includes('Family'))).toBe(true);
+    expect(rows.map((row) => row.removalReason).sort()).toEqual(['Duplicate', 'Other', 'Other']);
+  });
+
+  it.each([
+    ['incomplete', anonymizeIncompleteRegistrations],
+    ['expired', anonymizeExpiredRegistrations],
+  ])('reports a failed event and still anonymises the others in the %s job', async (_job, anonymize) => {
+    const make = async () => {
+      const event = await prisma.event.create({ data: eventFixture() });
+      const registration = await prisma.registration.create({ data: regFixture(event.id, { createdAt: new Date('2026-08-01T00:00:00Z') }) });
+      return { event, registration };
+    };
+    const bad = await make();
+    const good = await make();
+    const failing = prisma.$extends({ query: { registration: { async updateMany({ args, query }) {
+      if (args.where?.id === bad.registration.id) throw new Error('write rejected');
+      return query(args);
+    } } } });
+    const reports: unknown[] = [];
+
+    expect(await anonymize(failing as typeof prisma, new Date('2031-01-01T00:00:00Z'), (report) => reports.push(report))).toBe(1);
+    expect(reports).toEqual([{ eventId: bad.event.id, deliveries: [], reason: 'failed', error: expect.any(Error) }]);
+    expect((await prisma.registration.findUniqueOrThrow({ where: { id: good.registration.id } })).anonymizedAt).not.toBeNull();
   });
 
   it('clears personal data across registration, email, review, check-in, and plan snapshots exactly once', async () => {

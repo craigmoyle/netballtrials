@@ -7,6 +7,14 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'Data retention keeps running',
+    changes: [
+      'Removing a registration with the reason Other no longer stops the daily job that anonymises old registrations.',
+      'If retention has to skip an event, or one event fails, it now says so and still processes the others.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Clearer messages on phones, safer sending and fewer dead ends',
     changes: [
       'Check-in no longer leaves the previous player on screen after a failed scan or a new search. Undo stays available and names the player.',

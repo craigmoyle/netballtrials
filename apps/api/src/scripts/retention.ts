@@ -1,19 +1,39 @@
 import 'dotenv/config';
 import { prisma } from '../db';
-import { anonymizeExpiredRegistrations, anonymizeIncompleteRegistrations, INCOMPLETE_REGISTRATION_RETENTION_DAYS, pruneEventlessAuditEvents, pruneParentAccessArtifacts, pruneRateLimitBuckets, pruneStaffAuthArtifacts } from '../retention/service';
+import { anonymizeExpiredRegistrations, anonymizeIncompleteRegistrations, INCOMPLETE_REGISTRATION_RETENTION_DAYS, pruneEventlessAuditEvents, pruneParentAccessArtifacts, pruneRateLimitBuckets, pruneStaffAuthArtifacts, type RetentionDeferral } from '../retention/service';
+
+// Database errors can echo row values, so report only the kind of failure and any constraint name.
+function describeFailure(error: unknown): string {
+  const { name, code, message } = (error ?? {}) as { name?: string; code?: string; message?: string };
+  const constraint = /constraint "([^"]+)"/.exec(message ?? '')?.[1];
+  return [name ?? 'Error', code, constraint].filter(Boolean).join(' ');
+}
+
+/** Reports a deferral that is not about deliveries. Returns false for the delivery kind. */
+function reportedOtherDeferral(job: string, { eventId, reason, error }: RetentionDeferral): boolean {
+  if (!reason) return false;
+  console.error(reason === 'parent_busy'
+    ? `retention: deferred ${job} for event ${eventId} because a parent was updating a registration; rerun retention`
+    : `retention: ${job} failed for event ${eventId} (${describeFailure(error)}); other events were still processed`);
+  return true;
+}
 
 async function main(): Promise<void> {
   const now = new Date();
-  const count = await anonymizeExpiredRegistrations(prisma, now, ({ eventId, deliveries }) => {
+  const count = await anonymizeExpiredRegistrations(prisma, now, (deferral) => {
     process.exitCode = 1;
+    if (reportedOtherDeferral('four-year anonymisation', deferral)) return;
+    const { eventId, deliveries } = deferral;
     for (const delivery of deliveries) {
       console.error(`retention: deferred event ${eventId}, delivery ${delivery.id} (${delivery.status}, attempt ${delivery.attempts})`);
       console.error(`retention: wait for worker completion, or verify the original worker is stopped before using npm run mail:reconcile -w @netball-trials/api -- --delivery-id ${delivery.id} --expected-attempt ${delivery.attempts} --outcome unknown --acknowledge-worker-stopped; see README production operations, then rerun retention`);
     }
   });
   console.log(`retention: anonymised ${count} registrations past the 4-calendar-year cutoff`);
-  const incomplete = await anonymizeIncompleteRegistrations(prisma, now, ({ eventId, deliveries }) => {
+  const incomplete = await anonymizeIncompleteRegistrations(prisma, now, (deferral) => {
     process.exitCode = 1;
+    if (reportedOtherDeferral('incomplete registration cleanup', deferral)) return;
+    const { eventId, deliveries } = deferral;
     for (const delivery of deliveries) {
       console.error(`retention: deferred incomplete registration cleanup for event ${eventId}, delivery ${delivery.id} (${delivery.status}, attempt ${delivery.attempts})`);
     }
