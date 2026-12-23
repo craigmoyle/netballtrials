@@ -1,0 +1,31 @@
+# Each entry is an accepted risk with an end date. When it expires the weekly scan fails until someone looks again.
+# These are fixed in Go and its modules, but Caddy 2.11.9 (the latest release) was built without the fixes.
+vulnerabilities:
+  - id: CVE-2026-116591
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01
+  - id: CVE-2026-78661
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01
+  - id: CVE-2026-97044
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01
+  - id: CVE-2026-97048
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01
+  - id: CVE-2026-97049
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01
+  - id: CVE-2026-97050
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01
+  - id: CVE-2026-97053
+    paths:
+      - usr/bin/caddy
+    expired_at: 2027-02-01

@@ -1,0 +1,44 @@
+name: Scheduled image scan
+
+# Builds what the next deploy would ship and fails on HIGH or CRITICAL CVEs that have a fix.
+# It does not scan the running server, so a fix only reaches the host when it is deployed.
+on:
+  schedule:
+    - cron: '0 0 * * 1' # Monday morning in Melbourne
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/image-scan.yml
+      - .trivyignore.yaml
+      - Dockerfile
+      - deploy/vps/Dockerfile.web
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            build: -f Dockerfile --target api-runtime
+          - name: web
+            build: -f deploy/vps/Dockerfile.web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build ${{ matrix.build }} -t scan-target .
+      # Downloaded and checksum-verified rather than installed through a third-party action.
+      - name: Install Trivy
+        run: |
+          curl -fsSLO https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy_0.77.0_Linux-64bit.tar.gz' | sha256sum -c -
+          sudo tar xzf trivy_0.77.0_Linux-64bit.tar.gz -C /usr/local/bin trivy
+      - name: Fail on fixable HIGH or CRITICAL CVEs
+        run: trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --ignorefile .trivyignore.yaml ${{ matrix.skip }} scan-target
