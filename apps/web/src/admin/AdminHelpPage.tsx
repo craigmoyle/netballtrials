@@ -44,7 +44,7 @@ export function AdminHelpPage() {
 
       <section id="settings-and-access" aria-labelledby="settings-help-heading">
         <h2 id="settings-help-heading">Settings and Admin access</h2>
-        <p><Link to="/admin/settings">Open Settings</Link> to manage Admin access, edit the automatic confirmation and reminder emails, check the fixed 24-hour reminder timing, and manage the Infisical connection (Infisical stores the app’s keys).</p>
+        <p><Link to="/admin/settings">Open Settings</Link> to manage Admin access, edit the automatic confirmation and reminder emails, set when reminders go out, and manage the Infisical connection (Infisical stores the app’s keys).</p>
         <p>Stripe and Gmail credentials are managed in Infisical and can’t be edited here. The Universal Auth ID and secret stay in the server’s secret settings. Reminder timing counts back from the event’s arrival time, not a set clock time; keep the reminder job running at least every 15 minutes.</p>
         <p>Invite a committee member once. After their first sign-in, they can request their own links. Sign-in links work once and expire, so each Admin needs their email to sign in.</p>
       </section>
