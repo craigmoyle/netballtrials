@@ -11,6 +11,7 @@ export const releaseNotes: ReleaseNote[] = [
     changes: [
       'Admins can set when the first reminder and the final payment reminder go out in Settings. Defaults stay at 24 hours and 1 hour before arrival.',
       'The final payment reminder must be sooner than the first, so each reminder goes out once.',
+      'Settings shows the send times for the hours you choose, using an example arrival time.',
     ],
   },
   {

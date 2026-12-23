@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AutomaticEmailSettingsDTO, IntegrationStatusDTO } from '@netball-trials/types';
+import { reminderTimingPreview } from './reminderTiming';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { HelpTip } from './HelpTip';
 import { emailPreview } from './automatic-email-preview';
@@ -181,6 +182,7 @@ export function SettingsPage({ client }: { client: Client }) {
               <div className="automatic-email-label-row"><label htmlFor="final-reminder-lead-hours">Send final payment reminder (hours before arrival time)</label><HelpTip label="Final payment reminder">Sent to unpaid families once arrival time is this many hours away. It must be less than the first reminder time.</HelpTip></div>
               <input id="final-reminder-lead-hours" type="number" min={1} max={167} step={1} value={automaticEmail.finalReminderLeadHours} onChange={(event) => setAutomaticEmail({ ...automaticEmail, finalReminderLeadHours: Number(event.target.value) })} />
             </fieldset>
+            <p className="template-field-help" aria-live="polite">{reminderTimingPreview(automaticEmail.reminderLeadHours, automaticEmail.finalReminderLeadHours) ?? 'Set the first reminder from 1 to 168 hours, and the final reminder to less than the first.'}</p>
             <button type="submit" disabled={busy || !automaticEmail.confirmationSubject.trim() || !automaticEmail.confirmationBody.trim() || !automaticEmail.reminderSubject.trim() || !automaticEmail.reminderBody.trim() || automaticEmail.reminderLeadHours < 1 || automaticEmail.reminderLeadHours > 168 || automaticEmail.finalReminderLeadHours < 1 || automaticEmail.finalReminderLeadHours >= automaticEmail.reminderLeadHours}>{busy ? 'Saving…' : 'Save automatic email settings'}</button>
             {outcome('email')}
           </form>
