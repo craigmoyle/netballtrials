@@ -142,8 +142,8 @@ export function SettingsPage({ client }: { client: Client }) {
       ) : null}
       <section className="site-settings-section" aria-labelledby="payment-reminder-heading">
         <h2 id="payment-reminder-heading">Automatic payment reminders</h2>
-        <p>Unpaid registrations with a verified email get reminders 24 hours and 1 hour before arrival time. Siblings with the same parent email are grouped, so each household gets one reminder each time.</p>
-        <p>Paid registrations don’t get them. If the payment page can’t be created for the 1-hour reminder, the parent is warned without a broken link and the club mailbox gets safe error details.</p>
+        <p>Unpaid registrations with a verified email get reminders {automaticEmail ? (automaticEmail.reminderLeadHours === 1 ? '1 hour' : `${automaticEmail.reminderLeadHours} hours`) : '24 hours'} and {automaticEmail ? (automaticEmail.finalReminderLeadHours === 1 ? '1 hour' : `${automaticEmail.finalReminderLeadHours} hours`) : '1 hour'} before arrival time. Siblings with the same parent email are grouped, so each household gets one reminder each time.</p>
+        <p>Paid registrations don’t get them. If the payment page can’t be created for the final payment reminder, the parent is warned without a broken link and the club mailbox gets safe error details.</p>
       </section>
       <section className="site-settings-section automatic-email-settings" aria-labelledby="automatic-email-heading">
         <div className="admin-page-title-row"><h2 id="automatic-email-heading">Automatic email messages</h2><HelpTip label="Confirmation and reminder emails">Sent after payment and before a trial. Ticket links, the QR code and calendar file are always kept.</HelpTip></div>
@@ -176,10 +176,12 @@ export function SettingsPage({ client }: { client: Client }) {
                 <p><strong>{emailPreview(automaticEmail, 'reminder').subject}</strong></p>
                 <pre>{emailPreview(automaticEmail, 'reminder').body}</pre>
               </details>
-              <div className="automatic-email-label-row"><label htmlFor="reminder-lead-hours">Send reminder (hours before arrival time)</label><HelpTip label="Reminder timing">Reminders send once arrival time is this many hours away. Keep the reminder job running at least every 15 minutes. An email can go up to 15 minutes after that point.</HelpTip></div>
-              <input id="reminder-lead-hours" type="number" min={24} max={24} step={1} value={24} readOnly />
+              <div className="automatic-email-label-row"><label htmlFor="reminder-lead-hours">Send first reminder (hours before arrival time)</label><HelpTip label="Reminder timing">Event details go to paid families, and the first payment reminder goes to unpaid families, once arrival time is this many hours away. Keep the reminder job running at least every 15 minutes. An email can go up to 15 minutes after that point.</HelpTip></div>
+              <input id="reminder-lead-hours" type="number" min={1} max={168} step={1} value={automaticEmail.reminderLeadHours} onChange={(event) => setAutomaticEmail({ ...automaticEmail, reminderLeadHours: Number(event.target.value) })} />
+              <div className="automatic-email-label-row"><label htmlFor="final-reminder-lead-hours">Send final payment reminder (hours before arrival time)</label><HelpTip label="Final payment reminder">Sent to unpaid families once arrival time is this many hours away. It must be less than the first reminder time.</HelpTip></div>
+              <input id="final-reminder-lead-hours" type="number" min={1} max={167} step={1} value={automaticEmail.finalReminderLeadHours} onChange={(event) => setAutomaticEmail({ ...automaticEmail, finalReminderLeadHours: Number(event.target.value) })} />
             </fieldset>
-            <button type="submit" disabled={busy || !automaticEmail.confirmationSubject.trim() || !automaticEmail.confirmationBody.trim() || !automaticEmail.reminderSubject.trim() || !automaticEmail.reminderBody.trim() || automaticEmail.reminderLeadHours < 1 || automaticEmail.reminderLeadHours > 168}>{busy ? 'Saving…' : 'Save automatic email settings'}</button>
+            <button type="submit" disabled={busy || !automaticEmail.confirmationSubject.trim() || !automaticEmail.confirmationBody.trim() || !automaticEmail.reminderSubject.trim() || !automaticEmail.reminderBody.trim() || automaticEmail.reminderLeadHours < 1 || automaticEmail.reminderLeadHours > 168 || automaticEmail.finalReminderLeadHours < 1 || automaticEmail.finalReminderLeadHours >= automaticEmail.reminderLeadHours}>{busy ? 'Saving…' : 'Save automatic email settings'}</button>
             {outcome('email')}
           </form>
         ) : <p role="status">Automatic email settings are unavailable. Reload the page to try again.</p>}

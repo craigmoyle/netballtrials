@@ -7,6 +7,14 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-23',
+    title: 'Reminder times you can set',
+    changes: [
+      'Admins can set when the first reminder and the final payment reminder go out in Settings. Defaults stay at 24 hours and 1 hour before arrival.',
+      'The final payment reminder must be sooner than the first, so each reminder goes out once.',
+    ],
+  },
+  {
+    date: '2026-12-23',
     title: 'Clearer registration deadlines for families',
     changes: [
       'The home page and Privacy notice now explain that families have one hour to confirm. If an Admin corrects the email address, the hour starts again. We check every five minutes for expired registrations that were never confirmed and delete them.',
