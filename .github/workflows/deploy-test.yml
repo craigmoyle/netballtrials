@@ -79,7 +79,13 @@ jobs:
           # Keep the request line-oriented and free of dotenv interpolation or extra records.
           while IFS= read -r line; do
             value=${line#*=}
-            [[ ${#line} -le 4096 && "$value" != *[!a-zA-Z0-9_./:@%+=,-]* ]] || { echo 'Invalid deployment environment value.' >&2; exit 1; }
+            if [[ ${#line} -gt 4096 || "$value" == *[!a-zA-Z0-9_./:@%+=,-]* ]]; then
+              # Name the setting, never its value. A stray line from a multi-line value is not a name.
+              name=${line%%=*}
+              [[ "$line" == *=* && "$name" =~ ^(TRIALS|INFISICAL|PAYMENT|ENABLE)_[A-Z_]+$ ]] || name='a multi-line value'
+              echo "Invalid deployment environment value: $name. Store it unquoted, using only letters, digits and _./:@%+=,-" >&2
+              exit 1
+            fi
           done < "$request/trials.env"
           [[ $(wc -l < "$request/trials.env") -eq 11 ]] || exit 1
           bash -n deploy/vps/deploy.sh deploy/vps/github-deploy-receiver.sh

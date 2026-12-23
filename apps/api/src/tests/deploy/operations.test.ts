@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -67,6 +68,22 @@ describe('Trials VPS operations', () => {
     expect(readme).toContain('sudo install -o root -g root -m 0755');
     expect(deployWorkflow).toContain('DEPLOY_MODE: ${{ inputs.mode }}');
     expect(deployWorkflow).not.toContain("'${{ inputs.mode }}'");
+  });
+
+  it.each([
+    ['PAYMENT_PROVIDER="s3cret"', 'PAYMENT_PROVIDER'],
+    ['s3cret fragment=of a multi-line value', 'a multi-line value'],
+  ])('names a rejected setting without printing its value (%s)', (line, name) => {
+    const check = deployWorkflow.match(/^ +while IFS= read -r line; do\n[\s\S]*?\n +done < .*$/m)![0].replace(/done < .*$/, 'done');
+    const result = spawnSync('bash', ['-c', `set -euo pipefail\n${check}`], { input: `TRIALS_DOMAIN=ok.example\n${line}\n`, encoding: 'utf8' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`value: ${name}.`);
+    expect(result.stderr).not.toContain('s3cret');
+  });
+
+  it('keeps authorized_keys readable by the account sshd reads it as', () => {
+    const readme = readFileSync(new URL('../../../../../deploy/vps/README.md', import.meta.url), 'utf8');
+    expect(readme).toContain('chmod 0644 /var/lib/netball-trials-deploy/.ssh/authorized_keys');
   });
 
   it('serializes migration and timer jobs with one lock', () => {

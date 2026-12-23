@@ -19,7 +19,7 @@ Use the protected GitHub `test` environment for the supported recovery-safe depl
 
 The request contains only a protocol version, mode, expected SHA and allowlisted env values, followed by `end` and EOF. It contains no archive or executable files. The installed receiver starts with a fixed, clean environment, reads bounded lines as data (never shell-sources them), serialises requests, and fetches `refs/heads/main` over HTTPS directly from **`craigmoyle/netballtrials`** into a fresh root-only directory. It compares the independently resolved commit with the requested SHA before extracting or executing anything. A claimed SHA alone is not authority. If `main` advances after dispatch, the request fails closed: rerun on current `main`. `check` creates and removes temporary root-only files but changes no installed source, secrets or services.
 
-Each request line is limited to 4096 characters. Env keys are allowlisted and unique; values must be unquoted ASCII letters/digits or `_./:@%+=,-` (empty optional values are allowed). Whitespace, quotes, dollar expansion, backticks, backslashes, unknown keys and trailing records are rejected, not interpreted.
+Each request line is limited to 4096 characters. Store GitHub `test` variables and secrets without surrounding quotes; the workflow names any setting it rejects. Env keys are allowlisted and unique; values must be unquoted ASCII letters/digits or `_./:@%+=,-` (empty optional values are allowed). Whitespace, quotes, dollar expansion, backticks, backslashes, unknown keys and trailing records are rejected, not interpreted.
 
 `main` is the code approval boundary. Configure GitHub rules to require reviewed changes and successful CI before merge, block force pushes/deletion and restrict bypasses; restrict the `test` environment to `main` and approved operators. A compromised deployment key may request deployment of current approved `main` and submit TEST configuration; it must not grant arbitrary root code execution. A compromised maintainer able to change approved `main` remains a privileged-code threat.
 
@@ -78,7 +78,8 @@ restrict,command="/usr/bin/sudo -n -- /usr/local/libexec/netball-trials/github-d
 
 ```sh
 sudo chown root:root /var/lib/netball-trials-deploy/.ssh/authorized_keys
-sudo chmod 0600 /var/lib/netball-trials-deploy/.ssh/authorized_keys
+# 0644, not 0600: sshd reads this file as the deploy user. It holds only a public key.
+sudo chmod 0644 /var/lib/netball-trials-deploy/.ssh/authorized_keys
 sudo visudo -f /etc/sudoers.d/netball-trials-deploy
 ```
 
