@@ -57,7 +57,7 @@ describe('PlayerHistoryPage', () => {
     fireEvent.change(screen.getByLabelText('Player full name'), { target: { value: 'Ada Lovelace' } });
     fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '2011-04-02' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search history' }));
-    expect(await screen.findByText(/showing the newest 50 retained matches/i)).toBeInTheDocument();
+    expect(await screen.findByText(/showing the newest 50 matches/i)).toBeInTheDocument();
   });
 
   it('does not imply permanent profile linkage when there are no matches', async () => {

@@ -45,8 +45,8 @@ describe('IncompleteRegistrationsPage', () => {
     const failedRow = within(table).getByRole('row', { name: /Dorothy Vaughan/ });
     expect(paymentRow).toHaveTextContent('Payment pending');
     expect(unverifiedRow).toHaveTextContent('Email not confirmed');
-    expect(unverifiedRow).toHaveTextContent(/no reminder sent to unverified address/i);
-    expect(expiredRow).toHaveTextContent('Checkout expired');
+    expect(unverifiedRow).toHaveTextContent(/no reminders until email is verified/i);
+    expect(expiredRow).toHaveTextContent('Payment page expired');
     expect(failedRow).toHaveTextContent('Payment failed');
     expect(within(table).getAllByRole('button', { name: 'Send payment reminder' })).toHaveLength(3);
     expect(within(expiredRow).getByRole('button', { name: 'Send payment reminder' })).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe('IncompleteRegistrationsPage', () => {
     const client = { listIncompleteRegistrations, sendIncompleteRegistrationReminder: vi.fn() } as unknown as Client;
     render(<IncompleteRegistrationsPage client={client} eventId="event-1" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No incomplete registrations from the last 30 days.')).toBeInTheDocument();
     expect(listIncompleteRegistrations).toHaveBeenCalledTimes(2);
   });

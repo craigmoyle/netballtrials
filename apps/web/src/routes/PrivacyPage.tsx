@@ -32,9 +32,9 @@ export function PrivacyPage() {
 
       <h2>How long we keep it</h2>
       <ul>
-        <li>A registration whose email and date of birth aren’t confirmed within one hour is deleted.</li>
-        <li>A confirmed registration that isn’t completed with payment is anonymised after 30 days.</li>
-        <li>Other registration details are removed or anonymised four calendar years after the event date.</li>
+        <li>You have one hour to confirm the email address and the player’s date of birth. If an Admin corrects your email address, the hour starts again. We check every five minutes and delete unconfirmed registrations once that time is up.</li>
+        <li>A confirmed registration that isn’t paid for has its personal details removed after 30 days.</li>
+        <li>We remove personal details from other registrations four calendar years after the event date.</li>
         <li>Payment and tax records may be kept separately for longer.</li>
         <li>Emails in the club’s Gmail Sent folder are outside this schedule.</li>
         <li>Your ticket page stops showing the player’s details a week after the trial.</li>
@@ -45,7 +45,7 @@ export function PrivacyPage() {
       <p>We use cookies only to keep people signed in. While you fill in the registration form, a draft is saved in that browser tab for up to an hour. We don’t use advertising, analytics or tracking tools.</p>
 
       <h2>Seeing and correcting your information</h2>
-      <p>Parents and players can sign in to <a href="/manage-registration">Manage registrations</a> with the email used to register, to see their registration details and change them while registration is open.</p>
+      <p>Parents and players can sign in to <a href="/manage-registration">Manage registrations</a> with the email used to register, to see their registration details. You can edit or withdraw a pending or paid registration while registration is open. This stops once the player checks in or gets a bib number, or when check-in closes.</p>
       <p>For anything else we hold, such as the emails we have sent, or to correct something after registration closes, email {email}.</p>
 
       <h2>Complaints</h2>

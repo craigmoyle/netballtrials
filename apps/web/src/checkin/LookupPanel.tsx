@@ -43,7 +43,7 @@ export function LookupPanel({ client }: { client: Client }) {
         .catch((error) => {
           if (!active) return;
           if (checkInSessionEnded(error)) { navigate('/check-in', SESSION_ENDED); return; }
-          setError('We couldn’t search registrations. Try the lookup again.');
+          setError('We couldn’t search registrations. Try again.');
           setSearching(false);
         });
     }, 250);
@@ -101,15 +101,15 @@ export function LookupPanel({ client }: { client: Client }) {
 
   return (
     <section>
-      <h1>Manual lookup</h1>
+      <h1>Find a player</h1>
       <p><label htmlFor="lookup">Player name</label><input id="lookup" value={query} onChange={(event) => { setQuery(event.target.value); setResults([]); setError(null); setResult(null); }} /></p>
       {error ? <p role="alert">{error}</p> : null}
-      {error && query.trim().length >= 2 ? <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry lookup</button> : null}
-      {searching ? <p role="status">Searching registrations…</p> : null}
+      {error && query.trim().length >= 2 ? <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry search</button> : null}
+      {searching ? <p role="status">Searching…</p> : null}
       {!searching && !error && query.trim().length >= 2 && results.length === 0 ? <p role="status">No players match that name. Check the spelling or try another name.</p> : null}
       {label ? <p role="status" className="scan-result" data-tone={label.tone}>{label.text}</p> : null}
       {undoable ? <button type="button" disabled={busy} onClick={undo}>{result ? 'Undo last check-in' : `Undo check-in for ${undoable.name}`}</button> : null}
-      <ul className="lookup-results" aria-label="Lookup results" aria-live="polite">
+      <ul className="lookup-results" aria-label="Search results" aria-live="polite">
         {results.map((row) => (
           <li className="lookup-result" key={row.id}>
             <div className="lookup-result-details">

@@ -127,7 +127,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   await page.getByRole('button', { name: 'Confirm email and continue' }).click();
   await expect(page.getByRole('heading', { name: 'Manage registrations' })).toBeVisible();
   const checkoutResponse = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && /\/api\/parent\/registrations\/[^/]+\/checkout$/.test(new URL(candidate.url()).pathname));
-  await page.getByRole('button', { name: 'Continue to Checkout' }).click();
+  await page.getByRole('button', { name: 'Continue to payment' }).click();
   const sessionId = (await (await checkoutResponse).json()).simulationToken as string;
   expect(sessionId).toBeTruthy();
   const pendingRoster = await h.adminGet(page, request, `${eventUrl}/roster`).then((response) => response.json());

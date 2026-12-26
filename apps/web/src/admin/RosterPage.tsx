@@ -4,6 +4,7 @@ import { POSITIONS, melbourneDateKey, type EventDTO, type MemberAssociationDTO, 
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { formatFee } from '../formatFee';
 import { formatTrialDate } from '../formatTrialDate';
+import { label } from '../labels';
 
 function PositionCounts({ title, counts }: { title: string; counts: Partial<Record<Position, number>> }) {
   return (
@@ -27,11 +28,11 @@ function needsAttention(registration: RosterRegistrationDTO) {
 
 function attentionLabels(registration: RosterRegistrationDTO) {
   const labels: string[] = [];
-  if (registration.ageFlagged) labels.push('Eligibility review');
+  if (registration.ageFlagged) labels.push('Check eligibility');
   if (registration.status === 'PENDING') labels.push('Payment pending');
   if (registration.status === 'EXPIRED') labels.push('Payment expired');
   if (registration.status === 'FAILED') labels.push('Payment failed');
-  if (registration.status === 'PAID' && !registration.checkedInAt) labels.push('Late arrival available');
+  if (registration.status === 'PAID' && !registration.checkedInAt) labels.push('Can check in late');
   return labels;
 }
 
@@ -78,7 +79,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
     setError(null);
     client.getRoster(eventId)
       .then((result) => { if (active) setRoster(result); })
-      .catch(() => { if (active) setError('Could not load the roster. Check your connection and retry.'); })
+      .catch(() => { if (active) setError('Could not load the roster. Check your connection and try again.'); })
       .finally(() => { if (active) setLoading(false); });
     if (typeof client.getEvent === 'function') {
       client.getEvent(eventId)
@@ -99,7 +100,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
     try {
       setAssociations((await client.listAssociations()).filter((association) => association.active));
     } catch {
-      setAssociationError('Could not load active member associations. Retry to continue.');
+      setAssociationError('Couldn’t load the member associations. Try again.');
     } finally {
       setLoadingAssociations(false);
     }
@@ -149,7 +150,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       if (err instanceof ApiError && err.status === 409) {
         setCorrectionError('There is already an active registration for this exact player name and date of birth in this event.');
       } else if (err instanceof ApiError && err.status === 422) {
-        setCorrectionError('That date of birth is outside the age range recorded in this registration’s policy snapshot.');
+        setCorrectionError('That date of birth is outside the age range that applied when this player registered.');
       } else if (err instanceof ApiError && err.status === 400) {
         if (err.fields?.includes('dateOfBirth')) setCorrectionError('Enter a valid date of birth.');
         else if (err.fields?.includes('memberAssociation')) setCorrectionError('Choose an active member association.');
@@ -206,7 +207,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       showPlanning(registration.id, result.planning, `${registration.playerName} is checked in. Attendance was saved.`);
       focusManageButton(registration.id);
     } catch {
-      setActionError('Could not complete this late arrival. Confirm payment and email verification, then try again.');
+      setActionError('Couldn’t check in this late arrival. Make sure they’ve paid and verified their email, then try again.');
     } finally {
       setSavingAction(false);
     }
@@ -224,7 +225,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       return;
     }
     if (actionMode === 'duplicate' && !retainedId) {
-      setActionError('Choose the retained registration.');
+      setActionError('Choose the registration to keep.');
       return;
     }
     setSavingAction(true);
@@ -250,10 +251,10 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       setActionId(null);
       setActionMode(null);
       revealChangedRow();
-      showPlanning(registration.id, result.planning, `${registration.playerName} was removed from future planning. Registration and payment history were preserved.`);
+      showPlanning(registration.id, result.planning, `${registration.playerName} was removed from future planning. Registration and payment history are kept.`);
       focusManageButton(registration.id);
     } catch {
-      setActionError('Could not save this roster change. Confirm the reason and retained registration, then try again.');
+      setActionError('Couldn’t save this change. Check the reason and the registration to keep, then try again.');
     } finally {
       setSavingAction(false);
     }
@@ -281,7 +282,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       window.print();
     } catch (err) {
       if (err instanceof ApiError && err.status === 410) {
-        setExportError('The roster print period has ended under the data-retention policy.');
+        setExportError('This roster can no longer be printed under the data retention policy.');
       } else {
         setExportError('Could not prepare the roster for printing. Try again.');
       }
@@ -296,7 +297,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       <section>
         <h1>Event roster</h1>
         <p role="alert">{error}</p>
-        <button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button>
+        <button type="button" onClick={() => setRetry((count) => count + 1)}>Try again</button>
       </section>
     );
   }
@@ -330,7 +331,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
       <header className="roster-print-heading no-screen" aria-hidden="true">
         <p className="roster-print-title">Event roster</p>
         <p>{event ? `${event.name} · ${event.division} ${event.section} · ${formatTrialDate(event.eventDate)}` : `Event ${eventId}`}</p>
-        <p>Admin working copy. Guardian contacts, dates of birth, payment details and history are excluded. Store or dispose securely.</p>
+        <p>Admin working copy. Guardian contacts, dates of birth, payment details and history are left out. Store or dispose of it securely.</p>
       </header>
 
       <section className="roster-position-summary no-print" aria-labelledby="position-counts-heading">
@@ -339,18 +340,18 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
           <PositionCounts title="First choice" counts={roster.positionCounts.rank1} />
           <PositionCounts title="Second choice" counts={roster.positionCounts.rank2} />
           <PositionCounts title="Third choice" counts={roster.positionCounts.rank3} />
-          <p>Extra-position opt-in <strong>{roster.positionCounts.extraOptIn}</strong></p>
+          <p>Open to extra games <strong>{roster.positionCounts.extraOptIn}</strong></p>
         </div>
       </section>
 
-      <p className="roster-print-note no-print">Admin-only roster. Printed copies omit guardian contacts, dates of birth, payment details and history. Store or dispose of copies securely.</p>
+      <p className="roster-print-note no-print">For Admins only. Printed copies leave out guardian contacts, dates of birth, payment details and history. Store or dispose of them securely.</p>
       {exportError ? <p className="roster-message no-print" role="alert">{exportError}</p> : null}
       {planningGaps.length > 0 ? <div className="roster-planning-warning no-print" role="alert"><h2>Future plan needs attention</h2><ul>{planningGaps.map((gap, index) => <li key={`${gap.code}-${index}`}>{gap.message}</li>)}</ul><p>Completed rounds and saved attendance were not changed.</p></div> : null}
 
       {roster.registrations.length === 0 ? (
         <div className="roster-empty-state">
           <h2>No registrations yet</h2>
-          <p>No registrations for this event. Check that registration is open, or add a player from the event day-of-registration flow.</p>
+          <p>No registrations for this event. Check that registration is open, or add a player with day-of registration.</p>
           <Link to={`/admin/events/${eventId}/day-of-registration`}>Add a day-of registration</Link>
         </div>
       ) : (
@@ -400,8 +401,8 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                         <td className="roster-number-column">{registration.bibNumber ?? 'Not assigned'}</td>
                         <td className="roster-detail-column roster-screen-only">{registration.parentName}<br /><a href={`mailto:${registration.parentEmail}`}>{registration.parentEmail}</a><br />{registration.parentMobile}</td>
                         <td className="roster-detail-column">{registration.memberAssociation}</td>
-                        <td className="roster-detail-column">{positions}{registration.optInExtraPositions ? ' · extra positions opted in' : ''}</td>
-                        <td className="roster-detail-column roster-screen-only">{registration.status}<br />{amount}</td>
+                        <td className="roster-detail-column">{positions}{registration.optInExtraPositions ? ' · open to extra games' : ''}</td>
+                        <td className="roster-detail-column roster-screen-only">{label(registration.status)}<br />{amount}</td>
                         <td><span className={`roster-attendance ${registration.checkedInAt ? 'is-checked-in' : ''}`}>{attendance}</span></td>
                         <td className="roster-screen-only">
                           <details id={`roster-manage-${registration.id}`} className="roster-player-menu">
@@ -414,7 +415,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                 <span>{registration.parentMobile}</span>
                                 <span>{registration.memberAssociation}</span>
                                 <span>{positions || 'No positions selected'}</span>
-                                <span>{registration.status} · {amount}</span>
+                                <span>{label(registration.status)} · {amount}</span>
                               </div>
                               <button type="button" aria-label={`Correct details for ${registration.playerName}`} onClick={() => startCorrection(registration)}>Correct DOB / association</button>
                               {registration.status === 'PAID' && !registration.checkedInAt ? <button type="button" disabled={savingAction} aria-label={`Complete late arrival for ${registration.playerName}`} onClick={() => beginAction(registration, 'arrival')}>Complete late arrival</button> : null}
@@ -433,7 +434,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                           <td colSpan={9}>
                             <form className="roster-correction-form" onSubmit={(event) => void saveRosterAction(event, registration)}>
                               <h3 id={`roster-action-${registration.id}`} tabIndex={-1}>{actionMode === 'arrival' ? `Confirm late arrival for ${registration.playerName}` : actionMode === 'remove' ? `Remove ${registration.playerName}` : `Mark ${registration.playerName} as a duplicate`}</h3>
-                              {actionMode === 'arrival' ? <><p>Confirm that this is {registration.playerName}, and that the paid registration should now be checked in.</p><p>{registration.bibNumber === null ? 'A Number will be assigned when attendance is saved.' : `Number ${registration.bibNumber} will remain assigned.`}</p></> : <p><strong>No automatic refund.</strong> Removing a paid player does not issue a refund. Handle any refund separately through the club.</p>}
+                              {actionMode === 'arrival' ? <><p>Confirm this is {registration.playerName} and that their paid registration should be checked in now.</p><p>{registration.bibNumber === null ? 'They’ll get a Number when you confirm.' : `They keep Number ${registration.bibNumber}.`}</p></> : <p><strong>No automatic refund.</strong> Removing a paid player does not issue a refund. Handle any refund separately through the club.</p>}
                               {actionError ? <p role="alert">{actionError}</p> : null}
                               {actionMode === 'remove' ? <>
                                 <p><label htmlFor={`removal-reason-${registration.id}`}>Removal reason</label><select id={`removal-reason-${registration.id}`} required autoFocus value={removalReason} onChange={(event) => setRemovalReason(event.target.value)}>
@@ -442,8 +443,8 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                                 </select></p>
                                 <p><label htmlFor={`removal-note-${registration.id}`}>Reason note</label><textarea id={`removal-note-${registration.id}`} aria-describedby={`removal-note-hint-${registration.id}`} maxLength={2000} aria-required={removalReason === 'Other'} value={removalNote} onChange={(event) => setRemovalNote(event.target.value)} /><span id={`removal-note-hint-${registration.id}`} className="field-hint">Don’t record medical or other sensitive details.</span></p>
                               </> : actionMode === 'duplicate' ? <>
-                                <p><label htmlFor={`retained-${registration.id}`}>Retained registration</label><select id={`retained-${registration.id}`} required autoFocus value={retainedId} onChange={(event) => setRetainedId(event.target.value)}>
-                                  <option value="">Choose the registration to retain</option>
+                                <p><label htmlFor={`retained-${registration.id}`}>Registration to keep</label><select id={`retained-${registration.id}`} required autoFocus value={retainedId} onChange={(event) => setRetainedId(event.target.value)}>
+                                  <option value="">Choose the registration to keep</option>
                                   {roster.registrations.filter((candidate) => candidate.id !== registration.id &&
                                     (candidate.status === 'PENDING' || candidate.status === 'PAID') && !candidate.ageFlagged && !candidate.removedAt &&
                                     candidate.playerName.toLocaleLowerCase() === registration.playerName.toLocaleLowerCase() && candidate.dateOfBirth === registration.dateOfBirth
@@ -462,7 +463,7 @@ export function RosterPage({ client, eventId }: { client: Client; eventId: strin
                             <form className="roster-correction-form" onSubmit={(event) => saveCorrection(event, registration)}>
                               <h3 id={`roster-editor-${registration.id}`} tabIndex={-1}>Correct registration details for {registration.playerName}</h3>
                               <p>Correct only the date of birth or member association. Payment, Number and check-in stay unchanged.</p>
-                              {associationError ? <p role="alert">{associationError} <button type="button" onClick={() => void loadAssociations()}>Retry</button></p> : null}
+                              {associationError ? <p role="alert">{associationError} <button type="button" onClick={() => void loadAssociations()}>Try again</button></p> : null}
                               {correctionError ? <p role="alert">{correctionError}{correctionError.includes('no longer exists') ? <> <button type="button" onClick={() => { setRetry((count) => count + 1); cancelCorrection(registration.id); }}>Reload roster</button></> : null}</p> : null}
                               <div className="roster-correction-fields">
                                 <p>

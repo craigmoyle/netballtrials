@@ -1,6 +1,6 @@
 name: netball-trials
 
-# API and job containers: no Linux capabilities, no privilege escalation, bounded process count.
+# All containers: no Linux capabilities, no privilege escalation, bounded process count.
 x-hardened: &hardened
   cap_drop: [ALL]
   security_opt: [no-new-privileges:true]
@@ -56,12 +56,11 @@ services:
       trials_egress:
 
   trials-web:
+    <<: *hardened
     image: netball-trials-web:vps
     read_only: true
     # Caddy's only write: its storage-cleanup lock. Certificates live on the platform edge.
     tmpfs: ['/data:uid=1000,gid=1000,mode=700']
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
     build:
       context: ../..
       dockerfile: deploy/vps/Dockerfile.web

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { EmailTemplateDTO, EventDTO, MemberAssociationDTO, SiteAssociationCampaignDTO, SiteAssociationCommunicationPreviewDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { useUnsavedWarning } from '../useUnsavedSignOut';
+import { label } from '../labels';
 
 type Audience = 'participants' | 'associations';
 type Tab = 'associations' | 'templates';
@@ -17,7 +18,7 @@ function melbourneLocalInput(value: string): string {
 
 function templateErrorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.message === 'unsupported_template_fields'
-    ? `Unsupported template field(s): ${error.fields?.join(', ') || 'check the available fields below'}.`
+    ? `Unknown template field(s): ${error.fields?.join(', ') || 'check the available fields below'}.`
     : fallback;
 }
 
@@ -121,7 +122,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
       setUnsent(false);
       const sent = result.deliveries.filter((delivery) => delivery.status === 'SENT' && !delivery.simulated).length;
       const simulated = result.deliveries.filter((delivery) => delivery.simulated).length;
-      setNotice(result.status === 'COMPLETED' ? `Message completed: ${sent} sent, ${simulated} simulated.` : `Message status: ${result.status.toLowerCase()}. Review delivery history below.`);
+      setNotice(result.status === 'COMPLETED' ? `Message completed: ${sent} sent, ${simulated} simulated.` : `Message status: ${result.status.toLowerCase()}. Check the delivery history below.`);
       invalidatePreview();
       setSelectedAssociationIds([]);
       await load();
@@ -184,7 +185,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
       setTemplateBody('');
       setNotice('Email template saved.');
     } catch (error) {
-      setError(templateErrorMessage(error, 'Could not save this template. Check that its name is unique and its placeholders are supported.'));
+      setError(templateErrorMessage(error, 'Could not save this template. Check the name isn’t already used and you’ve only used the listed fields.'));
     } finally {
       setBusy(false);
     }
@@ -220,7 +221,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
     setScheduleAt(campaign.scheduledAt ? melbourneLocalInput(campaign.scheduledAt) : '');
     setEditingCampaign({ id: campaign.id, updatedAt: campaign.updatedAt });
     invalidatePreview();
-    setNotice('Editing scheduled campaign. Preview it before saving changes.');
+    setNotice('Editing scheduled message. Preview it before saving changes.');
   }
 
   async function cancelCampaign(campaignId: string) {
@@ -243,15 +244,15 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
       .filter((delivery) => delivery.status === 'FAILED' || (includeAmbiguous && delivery.status === 'AMBIGUOUS'))
       .map((delivery) => delivery.id);
     if (!retryable.length || busy) return;
-    if (includeAmbiguous && !window.confirm('The provider may already have accepted these emails. Retrying can send duplicate messages. Continue?')) return;
+    if (includeAmbiguous && !window.confirm('The email service may already have accepted these emails. Retrying can send duplicate messages. Continue?')) return;
     setBusy(true);
     setError(null);
     try {
       await client.retrySiteAssociationCommunication(campaign.id, retryable, includeAmbiguous);
-      setNotice(includeAmbiguous ? 'Outcome-unknown deliveries retried.' : 'Failed deliveries retried.');
+      setNotice(includeAmbiguous ? 'Retried emails that may already have been sent.' : 'Failed emails retried.');
       await load();
     } catch {
-      setError('Could not retry these deliveries. Refresh the delivery history and try again.');
+      setError('Could not retry these emails. Refresh the delivery history and try again.');
     } finally {
       setBusy(false);
     }
@@ -271,7 +272,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
 
       {tab === 'associations' ? (
         <>
-          <p>Send selected association contacts one message covering one or more events. Schedules use Melbourne time.</p>
+          <p>Send one message about one or more events to the association contacts you choose. Schedules use Melbourne time.</p>
           <section aria-labelledby="site-events-heading">
             <h2 id="site-events-heading">Events to include</h2>
             {events.length ? <ul className="site-selection-list">{events.map((event) => (
@@ -289,7 +290,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
             ))}</ul> : <p>No active association contacts have an email address.</p>}
           </section>
           <section aria-labelledby="site-compose-heading">
-            <h2 id="site-compose-heading">Compose message</h2>
+            <h2 id="site-compose-heading">Write message</h2>
             <p><label htmlFor="site-template-select">Use an association template</label><select id="site-template-select" value="" onChange={(change) => selectTemplate(change.target.value)}>
               <option value="">Choose a template</option>{availableTemplates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
             </select></p>
@@ -301,7 +302,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
           {preview ? (
             <section className="message-confirmation" aria-labelledby="site-preview-heading">
               <h2 id="site-preview-heading">Review association message</h2>
-              <p>This will send to {preview.count} distinct association contact{preview.count === 1 ? '' : 's'}.</p>
+              <p>This will send to {preview.count} association contact{preview.count === 1 ? '' : 's'}.</p>
               <p><strong>{preview.subject}</strong></p><pre>{preview.text}</pre>
               <ul>{preview.recipients.map((recipient) => <li key={recipient.id}>{recipient.name} — {recipient.email}</li>)}</ul>
               {editingCampaign
@@ -312,7 +313,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
                   <legend>Schedule this message</legend>
                   <p><label htmlFor="site-scheduled-local">Send at (Australia/Melbourne)</label><input id="site-scheduled-local" type="datetime-local" value={scheduleAt} onChange={(change) => setScheduleAt(change.target.value)} /></p>
                   <button type="submit" className="button-secondary" disabled={busy || !scheduleAt || preview.count === 0}>{busy ? 'Saving...' : editingCampaign ? 'Save schedule changes' : 'Schedule email'}</button>
-                  {editingCampaign ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingCampaign(null); invalidatePreview(); setNotice('Scheduled campaign edit cancelled.'); }}>Cancel schedule edit</button></> : null}
+                  {editingCampaign ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingCampaign(null); invalidatePreview(); setNotice('Scheduled message edit cancelled.'); }}>Cancel schedule edit</button></> : null}
                 </fieldset>
               </form>
             </section>
@@ -323,19 +324,19 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
               <li key={campaign.id}>
                 <strong>{campaign.subject}</strong> — {campaign.eventNames.join(', ')} — {campaign.status.toLowerCase()}
                 <p>{campaign.deliveries.length} association contact{campaign.deliveries.length === 1 ? '' : 's'} · {campaign.deliveries.filter((delivery) => delivery.status === 'SENT' && !delivery.simulated).length} sent · {campaign.deliveries.filter((delivery) => delivery.simulated).length} simulated · {campaign.deliveries.filter((delivery) => delivery.status === 'FAILED').length} failed</p>
-                {campaign.scheduledAt && campaign.status === 'SCHEDULED' ? <p>Scheduled {new Date(campaign.scheduledAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })} <button type="button" className="button-secondary" disabled={busy} onClick={() => editCampaign(campaign)}>Edit scheduled campaign</button> <button type="button" className="button-secondary" disabled={busy} onClick={() => void cancelCampaign(campaign.id)}>Cancel scheduled message</button></p> : null}
-                {campaign.deliveries.some((delivery) => delivery.status === 'FAILED') ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void retryCampaign(campaign)}>Retry failed deliveries</button> : null}
-                {campaign.deliveries.some((delivery) => delivery.status === 'AMBIGUOUS') ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void retryCampaign(campaign, true)}>Retry outcome-unknown deliveries</button> : null}
+                {campaign.scheduledAt && campaign.status === 'SCHEDULED' ? <p>Scheduled {new Date(campaign.scheduledAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })} <button type="button" className="button-secondary" disabled={busy} onClick={() => editCampaign(campaign)}>Edit scheduled message</button> <button type="button" className="button-secondary" disabled={busy} onClick={() => void cancelCampaign(campaign.id)}>Cancel scheduled message</button></p> : null}
+                {campaign.deliveries.some((delivery) => delivery.status === 'FAILED') ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void retryCampaign(campaign)}>Retry failed emails</button> : null}
+                {campaign.deliveries.some((delivery) => delivery.status === 'AMBIGUOUS') ? <button type="button" className="button-secondary" disabled={busy} onClick={() => void retryCampaign(campaign, true)}>Retry emails that may have sent</button> : null}
               </li>
-            ))}</ul> : <p>No site-level association messages yet.</p>}
+            ))}</ul> : <p>No association messages yet.</p>}
           </section>
         </>
       ) : (
         <>
-          <p>Templates are shared across event and site communications. Choose the audience to keep participant and association fields separate.</p>
+          <p>Event and Club communications share these templates. Choose who each one is for, as families and associations use different fields.</p>
           <form onSubmit={(event) => void saveTemplate(event)}>
-            <p><label htmlFor="template-audience">Audience</label><select id="template-audience" value={templateAudience} disabled={busy} onChange={(change) => setTemplateAudience(change.target.value as Audience)}>
-              <option value="associations">Member associations</option><option value="participants">Event participants</option>
+            <p><label htmlFor="template-audience">Who it’s for</label><select id="template-audience" value={templateAudience} disabled={busy} onChange={(change) => setTemplateAudience(change.target.value as Audience)}>
+              <option value="associations">Member associations</option><option value="participants">Event families</option>
             </select></p>
             <p><label htmlFor="template-name">Template name</label><input id="template-name" maxLength={100} value={templateName} onChange={(change) => setTemplateName(change.target.value)} /></p>
             <p><label htmlFor="template-subject">Subject</label><input id="template-subject" maxLength={200} value={templateSubject} onChange={(change) => setTemplateSubject(change.target.value)} /></p>
@@ -348,7 +349,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
           </form>
           {templates.length ? <ul aria-label="Saved email templates">{templates.map((template) => (
             <li key={template.id}>
-              <strong>{template.name}</strong> — {template.audience}
+              <strong>{template.name}</strong> — {label(template.audience)}
               <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingTemplateId(template.id); setTemplateAudience(template.audience); setTemplateName(template.name); setTemplateSubject(template.subject); setTemplateBody(template.body); }}>Edit</button>
               <button type="button" className="button-secondary" disabled={busy} onClick={() => void deleteTemplate(template)}>Delete</button>
             </li>

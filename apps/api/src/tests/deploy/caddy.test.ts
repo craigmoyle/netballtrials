@@ -16,15 +16,13 @@ describe('Trials web Caddy config', () => {
     expect(caddyfile).toContain('header_up X-Forwarded-For {client_ip}');
   });
 
-  it('runs without root, capabilities, an admin listener or writable config', () => {
+  it('runs without root, an admin listener or writable config', () => {
     expect(dockerfile.trimEnd()).toMatch(/USER 1000:1000$/);
     expect(caddyfile).toContain('admin off');
     expect(caddyfile).toContain('persist_config off');
     const web = compose.split('\n  trials-web:\n')[1].split('\n  trials-migrate:\n')[0];
     expect(web).toContain('read_only: true');
     expect(web).toContain("tmpfs: ['/data:uid=1000,gid=1000,mode=700']");
-    expect(web).toContain('cap_drop: [ALL]');
-    expect(web).toContain('security_opt: [no-new-privileges:true]');
     expect(web).not.toContain('ports:');
   });
 

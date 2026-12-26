@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { HelpTip } from './HelpTip';
 import { useUnsavedWarning } from '../useUnsavedSignOut';
+import { label } from '../labels';
 
 type Audience = 'participants';
 type FilterStatus = 'all' | 'PAID' | 'PENDING' | 'EXPIRED' | 'FAILED' | 'WITHDRAWN' | 'checked-in' | 'not-checked-in' | 'eligible' | 'ineligible';
@@ -19,7 +20,7 @@ function melbourneLocalInput(value: string): string {
 
 function templateErrorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.message === 'unsupported_template_fields'
-    ? `Unsupported template field(s): ${error.fields?.join(', ') || 'check the available fields below'}.`
+    ? `Unknown template field(s): ${error.fields?.join(', ') || 'check the available fields below'}.`
     : fallback;
 }
 
@@ -32,8 +33,8 @@ function recipientStatus(recipient: CommunicationRecipientDTO): string {
 
 function deliveryStatus(entry: EmailLogDTO): string {
   if (entry.simulated) return 'simulated (not sent to recipient)';
-  if (entry.status === 'FAILED') return `failed: ${entry.error ?? 'delivery rejected'}`;
-  if (entry.status === 'AMBIGUOUS') return `outcome unknown: ${entry.error ?? 'provider may have accepted the message'}`;
+  if (entry.status === 'FAILED') return `failed: ${entry.error ? label(entry.error) : 'the email service rejected it'}`;
+  if (entry.status === 'AMBIGUOUS') return `we can’t tell if it was sent: ${entry.error ? label(entry.error) : 'the email service may have accepted it'}`;
   return entry.status.toLowerCase();
 }
 
@@ -154,7 +155,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       setSendBatchId(crypto.randomUUID());
       setScheduleBatchId(crypto.randomUUID());
       if (result.count) setCommunicationStep('review');
-      if (!result.count) setError('No eligible recipients selected. Choose paid players or active association contacts.');
+      if (!result.count) setError('No one selected can be emailed. Choose paid players, or unpaid players with a confirmed email.');
     } catch (error) {
       setError(templateErrorMessage(error, 'Could not preview the selected recipients. Your message is still here; try again.'));
     } finally {
@@ -208,7 +209,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         setScheduleBatchId(batchId);
         const result = await client.scheduleCommunication(eventId, { ...input, batchId });
         setScheduled((current) => [result, ...current]);
-        setNotice('Message scheduled. Recipients and eligibility will be checked again when it sends.');
+        setNotice('Message scheduled. We’ll check again who can receive it when it sends.');
       }
       setUnsent(false);
       setSelectedIds([]);
@@ -253,7 +254,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       setEditingTemplateId(null);
       setNotice('Template saved.');
     } catch (error) {
-      setError(templateErrorMessage(error, 'Could not save this template. Check that its name is unique and its placeholders are supported.'));
+      setError(templateErrorMessage(error, 'Could not save this template. Check the name isn’t already used and you’ve only used the listed fields.'));
     } finally {
       setBusy(false);
     }
@@ -289,7 +290,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
   }
 
   async function retryDelivery(entry: EmailLogDTO, includeAmbiguous = false) {
-    if (includeAmbiguous && !window.confirm('The provider may already have accepted this email. Retrying can send a duplicate. Continue?')) return;
+    if (includeAmbiguous && !window.confirm('The email service may already have accepted this email. Retrying can send a duplicate. Continue?')) return;
     setBusy(true);
     setError(null);
     try {
@@ -301,7 +302,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       setScheduled(updatedSchedules);
       setNotice('Delivery status refreshed.');
     } catch {
-      setError('Could not retry this delivery. Check its current status before trying again.');
+      setError('Could not retry this email. Check its status before trying again.');
     } finally {
       setBusy(false);
     }
@@ -311,15 +312,15 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
 
   return (
     <section className="communications-page">
-      <header className="communications-masthead"><div><h1>Communications</h1><p>Select recipients, write the message and review the final list. Nothing sends before that review.</p></div><dl aria-label="Message selection summary"><div><dt>Selected</dt><dd>{selectedIds.length}</dd></div><div><dt>Distinct emails</dt><dd>{new Set(allRecipients.filter((recipient) => selectedIds.includes(recipient.id) && recipient.email.trim()).map((recipient) => recipient.email.trim().toLowerCase())).size}</dd></div></dl></header>
+      <header className="communications-masthead"><div><h1>Communications</h1><p>Choose people, write your message, then check the list. Nothing sends before you check it.</p></div><dl aria-label="Message selection summary"><div><dt>Selected</dt><dd>{selectedIds.length}</dd></div><div><dt>Email addresses</dt><dd>{new Set(allRecipients.filter((recipient) => selectedIds.includes(recipient.id) && recipient.email.trim()).map((recipient) => recipient.email.trim().toLowerCase())).size}</dd></div></dl></header>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
-      <nav className="communications-steps" aria-label="Communication workflow"><button type="button" aria-current={communicationStep === 'recipients' ? 'step' : undefined} onClick={() => setCommunicationStep('recipients')}><strong>1</strong> Recipients</button><button type="button" aria-current={communicationStep === 'compose' ? 'step' : undefined} disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}><strong>2</strong> Compose</button><button type="button" aria-current={communicationStep === 'review' ? 'step' : undefined} disabled={!previewRecipients?.length} onClick={() => setCommunicationStep('review')}><strong>3</strong> Review & send</button></nav>
+      <nav className="communications-steps" aria-label="Message steps"><button type="button" aria-current={communicationStep === 'recipients' ? 'step' : undefined} onClick={() => setCommunicationStep('recipients')}><strong>1</strong> Recipients</button><button type="button" aria-current={communicationStep === 'compose' ? 'step' : undefined} disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}><strong>2</strong> Write</button><button type="button" aria-current={communicationStep === 'review' ? 'step' : undefined} disabled={!previewRecipients?.length} onClick={() => setCommunicationStep('review')}><strong>3</strong> Review & send</button></nav>
       <p className="communication-audience-note" hidden={communicationStep !== 'recipients'}>Messages here go to this event's families. To message member association contacts, use <Link to="/admin/communications">Club communications</Link>.</p>
 
       <section aria-labelledby="recipient-selection-heading" hidden={communicationStep !== 'recipients'}>
         <h2 id="recipient-selection-heading">Recipients</h2>
-        <p>Select people first. You'll review the final recipient list before sending or scheduling.</p>
+        <p>Start by choosing who gets the message.</p>
         <p><label htmlFor="recipient-search">Search recipients</label><input id="recipient-search" type="search" value={search} onChange={(event) => { setSearch(event.target.value); invalidatePreview(); }} placeholder="Name, email or Number" /></p>
         {(
           <div className="communication-filters">
@@ -332,15 +333,15 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
           <p className="communication-selected-count" role="status" aria-live="polite">
             {selectedIds.length} selected · {filteredRecipients.length} shown · {eligibleVisibleRecipients.length} eligible here
           </p>
-          <button type="button" className="button-secondary" disabled={eligibleVisibleRecipients.length === 0} onClick={() => selectVisible(true)}>Select visible eligible</button>{' '}
-          <button type="button" className="button-secondary" disabled={selectedVisibleCount === 0} onClick={() => selectVisible(false)}>Clear visible selection</button>
+          <button type="button" className="button-secondary" disabled={eligibleVisibleRecipients.length === 0} onClick={() => selectVisible(true)}>Select eligible shown</button>{' '}
+          <button type="button" className="button-secondary" disabled={selectedVisibleCount === 0} onClick={() => selectVisible(false)}>Unselect all shown</button>
         </div>
         {filteredRecipients.length > 0 ? <p className="scroll-region-note">Scroll sideways to see all recipient details.</p> : null}
         {filteredRecipients.length === 0 ? <p>No recipients match these filters.</p> : (
-          <div className="table-scroll communication-recipient-list" role="region" aria-label="Selectable communication recipients" tabIndex={0}>
+          <div className="table-scroll communication-recipient-list" role="region" aria-label="Recipients you can select" tabIndex={0}>
             <table>
-              <caption>Event participant contacts</caption>
-              <thead><tr><th scope="col">Include</th><th scope="col">Player / association</th><th scope="col">Number</th><th scope="col">Email</th><th scope="col">Association</th><th scope="col">Status</th><th scope="col">Positions</th></tr></thead>
+              <caption>Player contacts</caption>
+              <thead><tr><th scope="col">Include</th><th scope="col">Player</th><th scope="col">Number</th><th scope="col">Email</th><th scope="col">Association</th><th scope="col">Status</th><th scope="col">Positions</th></tr></thead>
               <tbody>{filteredRecipients.map((recipient) => {
                 const eligible = Boolean(recipient.email.trim()) && recipient.eligible;
                 return <tr key={recipient.id}>
@@ -351,25 +352,25 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
             </table>
           </div>
         )}
-        <div className="communication-step-action"><button type="button" disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}>Continue to compose</button></div>
+        <div className="communication-step-action"><button type="button" disabled={selectedIds.length === 0} onClick={() => setCommunicationStep('compose')}>Continue to message</button></div>
       </section>
 
       <section aria-labelledby="compose-heading" hidden={communicationStep !== 'compose'}>
-        <div className="admin-page-title-row"><h2 id="compose-heading">Compose message</h2><HelpTip label="Template fields">The app fills fields for each recipient when you preview and send. Use playerNames when one household may have more than one registered player.</HelpTip></div>
+        <div className="admin-page-title-row"><h2 id="compose-heading">Write message</h2><HelpTip label="Template fields">Fields are filled in for each person when you preview and send. Use playerNames if a family may have more than one player.</HelpTip></div>
         <p><label htmlFor="template-select">Use a saved template</label><select id="template-select" value="" onChange={(event) => selectTemplate(event.target.value)}><option value="">Choose a template</option>{templates.filter((template) => template.audience === audience).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></p>
         <p><label htmlFor="subject">Subject</label><input id="subject" maxLength={200} value={subject} onChange={(event) => { setSubject(event.target.value); setUnsent(true); invalidatePreview(); }} /></p>
         <p><label htmlFor="message-body">Message</label><textarea id="message-body" maxLength={5000} value={text} onChange={(event) => { setText(event.target.value); setUnsent(true); invalidatePreview(); }} /></p>
-        <p className="template-field-help"><>Available fields: <code>{'{{playerFirstName}}'}</code>, <code>{'{{playerLastName}}'}</code>, <code>{'{{playerName}}'}</code>, <code>{'{{playerNames}}'}</code>, <code>{'{{playerNumber}}'}</code>, <code>{'{{parentName}}'}</code>, <code>{'{{associationName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, and <code>{'{{venue}}'}</code>. Use <code>{'{{playerNames}}'}</code> for households with siblings.</></p>
+        <p className="template-field-help"><>Available fields: <code>{'{{playerFirstName}}'}</code>, <code>{'{{playerLastName}}'}</code>, <code>{'{{playerName}}'}</code>, <code>{'{{playerNames}}'}</code>, <code>{'{{playerNumber}}'}</code>, <code>{'{{parentName}}'}</code>, <code>{'{{associationName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{arrivalTime}}'}</code>, <code>{'{{startTime}}'}</code>, and <code>{'{{venue}}'}</code>. Use <code>{'{{playerNames}}'}</code> for siblings.</></p>
         <p><label htmlFor="template-name">{editingTemplateId ? 'Edit template name' : 'Save current message as template'}</label><input id="template-name" maxLength={100} value={templateName} onChange={(event) => setTemplateName(event.target.value)} /></p>
         <p><button type="button" className="button-secondary" disabled={busy || !templateName.trim() || !subject.trim() || !text.trim()} onClick={() => void saveTemplate()}>{editingTemplateId ? 'Update template' : 'Save template'}</button>{editingTemplateId ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingTemplateId(null); setTemplateName(''); }}>Stop editing template</button></> : null}</p>
-        {templates.filter((template) => template.audience === audience).length ? <ul aria-label="Saved templates">{templates.filter((template) => template.audience === audience).map((template) => <li key={template.id}>{template.name} <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingTemplateId(template.id); setTemplateName(template.name); setSubject(template.subject); setText(template.body); invalidatePreview(); }}>Edit template</button> <button type="button" className="button-secondary" disabled={busy} onClick={() => void removeTemplate(template)}>Delete template</button></li>)}</ul> : <p>No saved templates for this audience.</p>}
+        {templates.filter((template) => template.audience === audience).length ? <ul aria-label="Saved templates">{templates.filter((template) => template.audience === audience).map((template) => <li key={template.id}>{template.name} <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingTemplateId(template.id); setTemplateName(template.name); setSubject(template.subject); setText(template.body); invalidatePreview(); }}>Edit template</button> <button type="button" className="button-secondary" disabled={busy} onClick={() => void removeTemplate(template)}>Delete template</button></li>)}</ul> : <p>No saved templates yet.</p>}
         <p><button type="button" disabled={busy || selectedIds.length === 0 || !subject.trim() || !text.trim()} onClick={() => void preview()}>{busy ? 'Working...' : 'Preview recipients'}</button></p>
       </section>
 
       {previewRecipients ? (
         <section className="message-confirmation" aria-labelledby="communication-preview-heading" hidden={communicationStep !== 'review'}>
           <h2 id="communication-preview-heading">Review recipients</h2>
-          <p>This will send to {previewEmailCount} distinct email address{previewEmailCount === 1 ? '' : 'es'}.</p>
+          <p>This will send to {previewEmailCount} email address{previewEmailCount === 1 ? '' : 'es'}.</p>
           <p><strong>{subject}</strong></p><p>{text}</p>
           {policyDocumentName ? <p>The event selection policy PDF, {policyDocumentName}, will be attached.</p> : null}
           <ul>{previewRecipients.map((recipient) => <li key={recipient.id}>{recipient.name} — Number {recipient.number ?? 'Not assigned'} — {recipient.email}</li>)}</ul>
@@ -378,8 +379,8 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
             : <p><button type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Sending...' : `Send now to ${previewEmailCount}`}</button></p>}
           <fieldset className="form-group">
             <legend>Schedule this message</legend>
-            <div className="communication-schedule-help"><HelpTip label="Scheduled messages">Schedules use Australia/Melbourne time. The delivery job sends due messages on its next run.</HelpTip></div>
-            <p><label htmlFor="scheduled-local">Send at (Australia/Melbourne)</label><input id="scheduled-local" type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} /></p>
+            <div className="communication-schedule-help"><HelpTip label="Scheduled messages">Times are Melbourne time. A message goes out the next time the automatic sender runs after that time.</HelpTip></div>
+            <p><label htmlFor="scheduled-local">Send at (Melbourne time)</label><input id="scheduled-local" type="datetime-local" value={scheduleAt} onChange={(event) => setScheduleAt(event.target.value)} /></p>
             <button type="button" className="button-secondary" disabled={busy || !scheduleAt} onClick={() => void schedule()}>{editingScheduled ? 'Save schedule changes' : 'Schedule email'}</button>
             {editingScheduled ? <> <button type="button" className="button-secondary" disabled={busy} onClick={() => { setEditingScheduled(null); invalidatePreview(); setCommunicationStep('compose'); setNotice('Scheduled message edit cancelled.'); }}>Cancel schedule edit</button></> : null}
           </fieldset>
@@ -391,10 +392,10 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
       <section aria-labelledby="scheduled-heading">
         <h2 id="scheduled-heading">Scheduled messages</h2>
         {scheduled.length === 0 ? <p>No messages scheduled.</p> : <ul>{scheduled.map((item) => (
-          <li key={item.id}><strong>{item.subject}</strong> — {item.audience} — {item.recipientIds.length} selected — {new Date(item.scheduledAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })} Melbourne time — {item.status.toLowerCase()}
+          <li key={item.id}><strong>{item.subject}</strong> — {label(item.audience)} — {item.recipientIds.length} selected — {new Date(item.scheduledAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })} Melbourne time — {item.status.toLowerCase()}
             {item.attachmentName ? <p>Attachment: {item.attachmentName}</p> : null}
-            {item.error ? <p>{item.error}</p> : null}
-            {item.status === 'SCHEDULED' ? <>{item.audience === 'participants' ? <><button type="button" className="button-secondary" disabled={busy} onClick={() => editScheduled(item)}>Edit scheduled email</button> </> : <p>This association message was scheduled before association messages moved to Club communications. Cancel it and schedule it there to change it.</p>}<button type="button" disabled={busy} onClick={() => void cancelScheduled(item)}>Cancel scheduled email</button></> : null}
+            {item.error ? <p>{label(item.error)}</p> : null}
+            {item.status === 'SCHEDULED' ? <>{item.audience === 'participants' ? <><button type="button" className="button-secondary" disabled={busy} onClick={() => editScheduled(item)}>Edit scheduled email</button> </> : <p>This was scheduled before association messages moved to Club communications. To change it, cancel it and schedule it there.</p>}<button type="button" disabled={busy} onClick={() => void cancelScheduled(item)}>Cancel scheduled email</button></> : null}
           </li>
         ))}</ul>}
       </section>
@@ -403,10 +404,10 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         <h2 id="delivery-history-heading">Delivery history</h2>
         {deliveries.length === 0 ? <p>No messages sent for this event yet.</p> : <ul>{deliveries.map((entry) => (
           <li key={entry.id}>
-            {entry.status === 'ANONYMIZED' ? 'Message details removed under retention policy' : entry.subject || '(no subject)'} — {entry.kind} — {deliveryStatus(entry)}
-            {entry.status !== 'ANONYMIZED' ? <details><summary>Delivery details</summary><p>Recipient: {entry.to}</p><p>Created: <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time></p>{entry.sentAt ? <p>Sent: <time dateTime={entry.sentAt}>{new Date(entry.sentAt).toLocaleString()}</time></p> : null}<pre>{entry.body}</pre></details> : null}
-            {entry.status === 'FAILED' ? <button type="button" disabled={busy} onClick={() => void retryDelivery(entry)}>Retry this delivery</button> : null}
-            {entry.status === 'AMBIGUOUS' ? <button type="button" disabled={busy} onClick={() => void retryDelivery(entry, true)}>Retry ambiguous delivery</button> : null}
+            {entry.status === 'ANONYMIZED' ? 'Details removed under data retention rules' : entry.subject || '(no subject)'} — {label(entry.kind)} — {deliveryStatus(entry)}
+            {entry.status !== 'ANONYMIZED' ? <details><summary>Message details</summary><p>Recipient: {entry.to}</p><p>Created: <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time></p>{entry.sentAt ? <p>Sent: <time dateTime={entry.sentAt}>{new Date(entry.sentAt).toLocaleString()}</time></p> : null}<pre>{entry.body}</pre></details> : null}
+            {entry.status === 'FAILED' ? <button type="button" disabled={busy} onClick={() => void retryDelivery(entry)}>Retry this email</button> : null}
+            {entry.status === 'AMBIGUOUS' ? <button type="button" disabled={busy} onClick={() => void retryDelivery(entry, true)}>Retry email that may have sent</button> : null}
           </li>
         ))}</ul>}
       </section>

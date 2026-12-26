@@ -46,13 +46,13 @@ export function BreachPlanPage() {
           <dt>Lost paper or device</dt>
           <dd>Try to recover it.</dd>
           <dt>Volunteer phone or check-in PIN</dt>
-          <dd>Close check-in, which ends volunteer sessions, and set a new PIN.</dd>
+          <dd>Close check-in, which signs volunteers out, and set a new PIN.</dd>
           <dt>Admin account</dt>
-          <dd>Secure their mailbox, then remove them in <Link to="/admin/settings">Settings</Link>, which ends their sessions.</dd>
+          <dd>Secure their mailbox, then remove them in <Link to="/admin/settings">Settings</Link>, which signs them out.</dd>
           <dt>Club mailbox</dt>
-          <dd>Change the password, sign out other sessions and check forwarding rules. The technical lead issues a new Gmail token and signs everyone out.</dd>
+          <dd>Change the password, sign out all other devices and check forwarding rules. The technical lead issues a new Gmail token (the app’s key to the mailbox) and signs everyone out.</dd>
           <dt>Stripe or another key</dt>
-          <dd>Replace it with the provider. The technical lead updates Infisical and restarts the app.</dd>
+          <dd>Replace it with the company that issued it. The technical lead updates Infisical (where the app’s keys are stored) and restarts the app.</dd>
           <dt>Server or app</dt>
           <dd>The technical lead saves the logs, then restarts or stops the app.</dd>
         </dl>

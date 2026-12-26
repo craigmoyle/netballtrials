@@ -167,7 +167,7 @@ export function registerParentAccessRoutes(app: FastifyInstance, deps: AppDeps):
       await deps.prisma.auditEvent.create({ data: {
         eventId: id, registrationId, actorType: 'ADMIN', actorUserId: request.adminUserId,
         action: 'REGISTRATION_EMAIL_CORRECTION_REQUESTED', entityType: 'Registration', entityId: registrationId,
-        reason: 'Admin corrected an unverified email after family confirmation',
+        reason: 'Admin corrected an unverified email after the family confirmed it',
         afterState: { requestedEmail: parsed.data.email },
       } });
       return reply.code(202).send({ status: 'sent' });

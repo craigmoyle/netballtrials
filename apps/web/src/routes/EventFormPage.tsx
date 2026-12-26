@@ -53,7 +53,7 @@ const FIELD_GROUPS: { legend: string; fields: { name: string; label: string; typ
       { name: 'rank3Min', label: 'Minimum games in third choice', type: 'number' },
       { name: 'minAge', label: 'Minimum age at 31 December', type: 'number' },
       { name: 'maxAge', label: 'Maximum age at 31 December', type: 'number' },
-      { name: 'policyUrl', label: 'Selection policy URL', type: 'url' },
+      { name: 'policyUrl', label: 'Selection policy link', type: 'url' },
     ],
   },
 ];
@@ -287,7 +287,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
 
   async function removeEvent() {
     if (!id || busy) return;
-    const confirmed = window.confirm(`Delete "${savedEventName}"? This permanently removes the event, its plans, court colours, policy document, check-in sessions and email history. Events with registrations or association communication history cannot be deleted.`);
+    const confirmed = window.confirm(`Delete "${savedEventName}"? This permanently removes the event, its plans, court colours, policy document, check-in sign-ins and email history. You can’t delete an event with registrations or messages sent to associations.`);
     if (!confirmed) return;
     setBusy(true);
     setError(null);
@@ -301,11 +301,11 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
     } catch (reason) {
       if (!mounted.current) return;
       if (reason instanceof ApiError && reason.status === 409 && reason.message === 'event_has_registrations') {
-        setError('This event cannot be deleted because registration records exist. No event data was changed.');
+        setError('You can’t delete this event because it has registrations. Nothing was changed.');
       } else if (reason instanceof ApiError && reason.status === 409 && reason.message === 'event_has_communications') {
-        setError('This event cannot be deleted because association communication history refers to it. No event data was changed.');
+        setError('You can’t delete this event because messages sent to associations refer to it. Nothing was changed.');
       } else {
-        setError('Could not delete this event. No event data was changed; try again.');
+        setError('Couldn’t delete this event. Nothing was changed. Try again.');
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -343,9 +343,9 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
         {FIELD_GROUPS.map((group) => (
           <fieldset className="form-group" key={group.legend} disabled={busy}>
             <legend>{group.legend}</legend>
-            {group.legend === 'Event details' ? <p className="field-group-help">Arrival time is when players should arrive. Start time is when games begin. Finish time sets the end of the planning window.</p> : null}
-            {group.legend === 'Trial format' ? <p className="field-group-help">Each court holds two seven-player teams. These durations determine how many rounds fit before the finish time.</p> : null}
-            {group.legend === 'Selection settings' ? <p className="field-group-help">Each number is the minimum games a player should receive at that ranked position. The planner reports when the checked-in roster cannot meet every minimum.</p> : null}
+            {group.legend === 'Event details' ? <p className="field-group-help">Arrival time is when players should arrive. Start time is when games begin. Rounds are planned to end by the finish time.</p> : null}
+            {group.legend === 'Trial format' ? <p className="field-group-help">Each court has two teams of seven. These times set how many rounds fit before the finish time.</p> : null}
+            {group.legend === 'Selection settings' ? <p className="field-group-help">Each number is the fewest games a player should get in that position choice. The planner tells you if it can’t meet them all with the checked-in players.</p> : null}
             {group.fields.map((field) => {
               const invalid = fieldErrors.includes(field.name);
               return (
@@ -380,7 +380,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
       {id && loadedEventId === id ? (
         <section aria-labelledby="delete-event-heading">
           <h2 id="delete-event-heading">Delete event</h2>
-          <p>Deleting an event removes its settings, plans, court colours, policy document, check-in sessions and email history. Any registration record, including withdrawn or pending, blocks deletion.</p>
+          <p>Deleting an event removes its settings, plans, court colours, policy document, check-in sign-ins and email history. You can’t delete an event with any registrations, even withdrawn or pending ones.</p>
           <button type="button" className="button-secondary" disabled={busy} onClick={() => void removeEvent()}>{busy ? 'Deleting...' : 'Delete event'}</button>
         </section>
       ) : null}

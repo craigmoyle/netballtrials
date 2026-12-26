@@ -80,7 +80,7 @@ beforeEach(() => {
   apiMocks.getRegistrationOverview.mockResolvedValue([]);
   apiMocks.listAssociations.mockResolvedValue([]);
   apiMocks.getIntegrationSettings.mockResolvedValue({ mode: 'fake', infisical: { configured: false, connected: false, apiUrl: null, projectId: null, environment: null, secretPath: null, updatedAt: null }, stripe: { configured: false, updatedAt: null }, gmail: { configured: false, updatedAt: null } });
-  apiMocks.getAutomaticEmailSettings.mockResolvedValue({ confirmationSubject: 'Trial registration confirmed: {{playerName}} ({{eventName}})', confirmationBody: '{{playerName}} is registered for {{eventName}}.\nWhen: {{eventDate}} at {{gameStartTime}}\nWhere: {{venue}}', reminderSubject: 'Reminder: {{eventName}}', reminderBody: '{{eventName}} is at {{venue}} on {{eventDate}} at {{startTime}}. See you there.', reminderLeadHours: 24, updatedAt: null });
+  apiMocks.getAutomaticEmailSettings.mockResolvedValue({ confirmationSubject: 'Trial registration confirmed: {{playerName}} ({{eventName}})', confirmationBody: '{{playerName}} is registered for {{eventName}}.\nWhen: {{eventDate}} at {{gameStartTime}}\nWhere: {{venue}}', reminderSubject: 'Reminder: {{eventName}}', reminderBody: '{{eventName}} is at {{venue}} on {{eventDate}} at {{startTime}}. See you there.', reminderLeadHours: 24, finalReminderLeadHours: 1, updatedAt: null });
   apiMocks.listStaff.mockResolvedValue({ admins: [], maxAdmins: null });
   apiMocks.inviteStaff.mockResolvedValue({ status: 'sent' });
   apiMocks.removeStaff.mockResolvedValue(null);
@@ -123,7 +123,7 @@ describe('Deployment environment banner', () => {
     apiMocks.me.mockResolvedValue({ user: { id: 'admin-1', email: 'cmoyle@gmail.com' } });
     apiMocks.listPublicEvents.mockResolvedValue([]);
     renderApp('/');
-    expect(await screen.findByRole('note')).toHaveTextContent(/HOSTED TEST — access is restricted to current Admins; provider mode is shown in Admin Settings/i);
+    expect(await screen.findByRole('note')).toHaveTextContent(/HOSTED TEST — current Admins only\. Admin Settings shows if payments and email are simulated/i);
   });
 });
 
@@ -168,7 +168,7 @@ describe('Public home page', () => {
     expect(screen.getByRole('link', { name: 'View details for 17/U State Titles Trial' })).toHaveAttribute('href', '/register/closed-trial');
     expect(screen.queryByRole('link', { name: 'Register for 17/U State Titles Trial' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
-    expect(screen.getByText(/check the parent or guardian email and follow the confirmation link.*finish secure checkout/i)).toBeInTheDocument();
+    expect(screen.getByText(/open the confirmation link we email to the parent or guardian, then pay/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Chisholm Netball website' })).toHaveAttribute('href', 'https://chisholmnetball.com/');
     expect(apiMocks.me).not.toHaveBeenCalled();
   });
@@ -428,7 +428,7 @@ describe('App route boundaries', () => {
     renderApp('/admin/settings');
 
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
-    expect(await screen.findByText(/uses fake payment and email providers/i)).toBeInTheDocument();
+    expect(await screen.findByText(/uses fake payment and email services/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/new stripe secret key/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/new gmail oauth refresh token/i)).not.toBeInTheDocument();
     expect(apiMocks.getIntegrationSettings).toHaveBeenCalledTimes(1);
@@ -609,8 +609,8 @@ describe('App route boundaries', () => {
     expect(screen.getByRole('link', { name: 'Trials home' })).toHaveAttribute('href', '/');
     const checkInNav = screen.getByRole('navigation', { name: 'Check-in' });
     expect(within(checkInNav).getByRole('link', { name: 'Scan' })).toHaveAttribute('href', '/check-in/scan');
-    expect(within(checkInNav).getByRole('link', { name: 'Lookup' })).toHaveAttribute('href', '/check-in/lookup');
-    expect(within(checkInNav).getByRole('link', { name: 'Lookup' })).toHaveAttribute('aria-current', 'page');
+    expect(within(checkInNav).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/check-in/lookup');
+    expect(within(checkInNav).getByRole('link', { name: 'Search' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('navigation', { name: 'Parent, staff and volunteer access' })).not.toBeInTheDocument();
     expect(apiMocks.me).not.toHaveBeenCalled();
   });

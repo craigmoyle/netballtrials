@@ -14,10 +14,10 @@ export function useAuditedPrint(client: ApiClient, eventId: string, exportType: 
       window.print();
     } catch (error) {
       setExportError(error instanceof ApiError && error.status === 410
-        ? 'The print period has ended under the data-retention policy.'
+        ? 'Printing has closed for this event under our data retention policy.'
         : error instanceof ApiError && (error.status === 401 || error.status === 403)
-          ? 'Your Admin access could not be confirmed. Sign in again before printing.'
-          : 'Could not record this export. Nothing was printed. Try again.');
+          ? 'We couldn’t confirm your Admin access. Sign in again before printing.'
+          : 'We couldn’t record this print, so nothing was printed. Try again.');
     } finally {
       setPrinting(false);
     }

@@ -77,7 +77,7 @@ export function ScanPage({ client }: { client: Client }) {
       } else {
         // A failed scan must not leave the previous player's green result on screen.
         setResult(null);
-        setError('We couldn’t complete the scan. Check the connection, retry this code or use manual lookup.');
+        setError('We couldn’t complete the scan. Check the connection, then retry this code or search by name.');
       }
     } finally {
       if (isActive()) {
@@ -127,7 +127,7 @@ export function ScanPage({ client }: { client: Client }) {
         controls = started;
         setCameraReady(true);
       } catch {
-        if (!stopped) setError('Camera access isn’t available. Check your browser permission or use manual lookup.');
+        if (!stopped) setError('We can’t use the camera. Check your browser’s camera permission, or search by name.');
       }
     })();
 

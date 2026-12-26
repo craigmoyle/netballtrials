@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { RegistrationChangeDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
+import { fieldLabel, label } from '../labels';
 
 function formatChangedAt(value: string): string {
   return new Intl.DateTimeFormat('en-AU', {
@@ -43,21 +44,21 @@ export function RegistrationChangeHistoryPage({ client, eventId, registrationId 
         <div className="table-scroll" role="region" aria-label="Registration change history" tabIndex={0}>
           <table>
             <caption>Recorded registration changes</caption>
-            <thead><tr><th scope="col">Changed</th><th scope="col">Actor</th><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+            <thead><tr><th scope="col">When</th><th scope="col">Changed by</th><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
             <tbody>{changes.flatMap((entry) => entry.changes.length
               ? entry.changes.map((change) => (
                 <tr key={`${entry.id}-${change.field}`}>
                   <td><time dateTime={entry.createdAt}>{formatChangedAt(entry.createdAt)}</time></td>
-                  <td>{entry.actorType}</td>
-                  <th scope="row">{change.field}</th>
-                  <td>{displayValue(change.before)}</td>
-                  <td>{displayValue(change.after)}</td>
+                  <td>{label(entry.actorType)}</td>
+                  <th scope="row">{fieldLabel(change.field)}</th>
+                  <td>{change.field === 'status' ? label(String(change.before)) : displayValue(change.before)}</td>
+                  <td>{change.field === 'status' ? label(String(change.after)) : displayValue(change.after)}</td>
                 </tr>
               ))
               : [<tr key={entry.id}>
                 <td><time dateTime={entry.createdAt}>{formatChangedAt(entry.createdAt)}</time></td>
-                <td>{entry.actorType}</td>
-                <th scope="row">{entry.changedFields.join(', ') || 'Change'}</th>
+                <td>{label(entry.actorType)}</td>
+                <th scope="row">{entry.changedFields.map(fieldLabel).join(', ') || 'Change'}</th>
                 <td colSpan={2}>Older records do not include the before and after values.</td>
               </tr>])}</tbody>
           </table>

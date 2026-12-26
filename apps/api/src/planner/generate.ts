@@ -241,7 +241,7 @@ function preflightGaps(input: PlannerInput, rounds: number): PlannerGap[] | null
   if (timeMinutes > input.windowMinutes) {
     gaps.push({
       code: 'time_window',
-      message: `${timeMinutes} minutes needed but the window is ${input.windowMinutes}`,
+      message: `${timeMinutes} minutes needed, but only ${input.windowMinutes} are available`,
       detail: { needed: timeMinutes, window: input.windowMinutes },
     });
   }
@@ -262,7 +262,7 @@ function preflightGaps(input: PlannerInput, rounds: number): PlannerGap[] | null
     if (required > capacityPerPosition) {
       gaps.push({
         code: 'unmet_position_minimum',
-        message: `only ${capacityPerPosition} places at ${position} but ${required} are required`,
+        message: `Only ${capacityPerPosition} places at ${position}, but players’ minimum games need ${required}`,
         detail: { position, required, capacity: capacityPerPosition },
       });
     }
@@ -275,7 +275,7 @@ function preflightGaps(input: PlannerInput, rounds: number): PlannerGap[] | null
     if (eligible < perRound) {
       gaps.push({
         code: 'unmet_position_minimum',
-        message: `only ${eligible} players can play ${position} but ${input.courts} courts need ${perRound} each round`,
+        message: `Only ${eligible} players can play ${position}, but ${input.courts} courts need ${perRound} each round`,
         detail: { position, eligible, needed: perRound },
       });
     }
@@ -523,7 +523,7 @@ function buildPlan(
         return {
           ok: false,
           terminal: true,
-          gaps: [{ code: 'no_solution', message: `could not fill court ${court} in round ${round} with legal positions` }],
+          gaps: [{ code: 'no_solution', message: `could not fill court ${court} in round ${round} with allowed positions` }],
         };
       }
       for (const entry of assigned) {
@@ -539,7 +539,7 @@ function buildPlan(
   const gaps = verifyPlan(input, plan);
   return gaps.length === 0
     ? { ok: true, plan }
-    : { ok: false, gaps: [...gaps, { code: 'no_solution', message: 'the generator could not satisfy every rule' }] };
+    : { ok: false, gaps: [...gaps, { code: 'no_solution', message: 'the planner couldn’t meet every rule' }] };
 }
 
 type PlanScore = [number, number, number];
@@ -583,7 +583,7 @@ export function failureFrom(candidates: PlannerResult[]): PlannerResult {
     ok: false,
     gaps: [{
       code: 'no_solution',
-      message: `The planner did not find a valid schedule in its search attempts. This is not proof that none exists. Review the roster, position options and playing window, then try again.${notes ? ` Search notes: ${notes}` : ''}`,
+      message: `The planner didn’t find a schedule that meets every rule. That doesn’t mean there isn’t one. Check the roster, position choices and playing window, then try again.${notes ? ` Search notes: ${notes}` : ''}`,
     }],
   };
 }
@@ -596,7 +596,7 @@ export function generatePlan(input: PlannerInput, seed: number, options: { searc
   }
   if (minimumRounds > maxRounds) {
     const needed = totalTimeMinutes(minimumRounds, input.playMinutes, input.changeoverMinutes);
-    return { ok: false, gaps: [{ code: 'time_window', message: `${needed} minutes needed but the window is ${input.windowMinutes}`, detail: { needed, window: input.windowMinutes } }] };
+    return { ok: false, gaps: [{ code: 'time_window', message: `${needed} minutes needed, but only ${input.windowMinutes} are available`, detail: { needed, window: input.windowMinutes } }] };
   }
 
   return searchPlans(input, seed, minimumRounds, maxRounds, [], options.searchBudgetMs);
@@ -610,13 +610,13 @@ export function generatePlanFromPrefix(
   minimumTotalRounds: number,
 ): PlannerResult {
   if (!Number.isInteger(fromRound) || fromRound < 1 || frozenSlots.some((slot) => slot.round >= fromRound)) {
-    return { ok: false, gaps: [{ code: 'no_solution', message: 'regeneration round does not match the frozen prefix' }] };
+    return { ok: false, gaps: [{ code: 'no_solution', message: 'The round to regenerate from doesn’t match the frozen rounds' }] };
   }
   const base = Math.max(computeMinimumRounds(input), minimumTotalRounds, fromRound);
   const max = maxRoundsWithinWindow(input);
   if (base > max) {
     const needed = totalTimeMinutes(base, input.playMinutes, input.changeoverMinutes);
-    return { ok: false, gaps: [{ code: 'time_window', message: `${needed} minutes needed but the window is ${input.windowMinutes}`, detail: { needed, window: input.windowMinutes } }] };
+    return { ok: false, gaps: [{ code: 'time_window', message: `${needed} minutes needed, but only ${input.windowMinutes} are available`, detail: { needed, window: input.windowMinutes } }] };
   }
   input = { ...input, frozenThroughRound: fromRound - 1 };
   return searchPlans(input, seed, base, max, frozenSlots);

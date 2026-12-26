@@ -43,7 +43,7 @@ test('Parent magic link manages every registration linked to the guardian email'
 
   await page.getByLabel('New email address').fill('family@example.test');
   await page.getByRole('button', { name: 'Send confirmation link' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Your current email remains active until you confirm' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Your current email stays active until you do' })).toBeVisible();
   const changeOutbox = await request.get(`${h.CONTROL_ORIGIN}/__test/outbox?to=family%40example.test`).then((response) => response.json());
   const changeEmail = changeOutbox.messages.find((message: { subject: string }) => message.subject.endsWith('Confirm your new Netball Trials email'));
   const changeLink = changeEmail?.text.match(/https?:\/\/[^\s]+/)?.[0];

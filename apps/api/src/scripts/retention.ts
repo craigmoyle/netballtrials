@@ -20,7 +20,7 @@ async function main(): Promise<void> {
     const { eventId, deliveries } = deferral;
     for (const delivery of deliveries) {
       console.error(`retention: deferred event ${eventId}, delivery ${delivery.id} (${delivery.status}, attempt ${delivery.attempts})`);
-      console.error(`retention: wait for worker completion, or verify the original worker is stopped before using npm run mail:reconcile -w @netball-trials/api -- --delivery-id ${delivery.id} --expected-attempt ${delivery.attempts} --outcome unknown --acknowledge-worker-stopped; see README production operations, then rerun retention`);
+      console.error(`retention: wait for worker completion, or verify the original worker is stopped before using node --import tsx src/scripts/reconcile-delivery.ts --delivery-id ${delivery.id} --expected-attempt ${delivery.attempts} --outcome unknown --acknowledge-worker-stopped; see README production operations, then rerun retention`);
     }
   });
   console.log(`retention: anonymised ${count} registrations past the 4-calendar-year cutoff`);

@@ -57,12 +57,12 @@ describe('SiteCommunicationsPage', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<SiteCommunicationsPage client={client as any} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry outcome-unknown deliveries' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry emails that may have sent' }));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('duplicate'));
     expect(client.retrySiteAssociationCommunication).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Retry outcome-unknown deliveries' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry emails that may have sent' }));
     await waitFor(() => expect(client.retrySiteAssociationCommunication).toHaveBeenCalledWith('campaign-1', ['mail-1'], true));
   });
 
@@ -71,7 +71,7 @@ describe('SiteCommunicationsPage', () => {
     client.listSiteAssociationCampaigns.mockResolvedValue([{ ...campaign, scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', deliveries: [] }]);
     render(<SiteCommunicationsPage client={client as any} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit scheduled campaign' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit scheduled message' }));
     expect(screen.getByLabelText('Subject')).toHaveValue('Trials');
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Updated' } });
     fireEvent.click(screen.getByRole('button', { name: 'Preview message' }));
@@ -109,7 +109,7 @@ describe('SiteCommunicationsPage', () => {
     const client = makeClient();
     client.listSiteAssociationCampaigns.mockResolvedValue([{ ...campaign, scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', deliveries: [] }]);
     render(<SiteCommunicationsPage client={client as any} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit scheduled campaign' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit scheduled message' }));
     fireEvent.click(screen.getByRole('button', { name: 'Preview message' }));
     await screen.findByRole('heading', { name: 'Review association message' });
     expect(screen.queryByRole('button', { name: /send now/i })).not.toBeInTheDocument();

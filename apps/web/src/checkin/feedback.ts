@@ -14,7 +14,7 @@ export function resultLabel(result: CheckInResult): { tone: 'ok' | 'warn' | 'err
   if (result.reason === 'not_paid') {
     return { tone: 'error', text: 'Payment not confirmed. Refer to the desk.' };
   }
-  return { tone: 'error', text: 'We couldn’t read this code. Look up the player by name.' };
+  return { tone: 'error', text: 'We couldn’t read this code. Search for the player by name.' };
 }
 
 export function announceResult(

@@ -54,9 +54,9 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await expect(page.getByText('Event status: open', { exact: true })).toBeVisible();
   await h.expectAccessible(page);
   page.on('dialog', (dialog) => dialog.accept());
-  await page.getByLabel('Set or rotate check-in PIN').fill('482193');
-  await page.getByRole('button', { name: /set or rotate pin/i }).click();
-  await expect(page.getByText('PIN: Configured')).toBeVisible();
+  await page.getByLabel('Set or change check-in PIN').fill('482193');
+  await page.getByRole('button', { name: /set or change pin/i }).click();
+  await expect(page.getByText('PIN: Set')).toBeVisible();
   await page.getByRole('button', { name: /close check-in/i }).click();
   await expect(page.getByText('Status: Closed')).toBeVisible();
   await expect(page.getByText('Registration: Closed', { exact: true })).toBeVisible();
@@ -151,12 +151,12 @@ test('admin logs in, controls events, exports roster, reviews and messages', asy
   await h.openEventTool(page, 'Event communications');
   await expect(page.getByText('Scroll sideways to see all recipient details.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await page.getByRole('button', { name: 'Select visible eligible' }).click();
-  await page.getByRole('button', { name: 'Continue to compose' }).click();
+  await page.getByRole('button', { name: 'Select eligible shown' }).click();
+  await page.getByRole('button', { name: 'Continue to message' }).click();
   await page.getByLabel('Subject').fill('Trial day update');
   await page.getByLabel('Message', { exact: true }).fill('Please arrive at the usual time.');
   await page.getByRole('button', { name: 'Preview recipients' }).click();
-  await expect(page.getByText(/This will send to 69 distinct email addresses/i)).toBeVisible();
+  await expect(page.getByText(/This will send to 69 email addresses/i)).toBeVisible();
   await h.expectAccessible(page);
   await page.getByRole('button', { name: 'Send now to 69' }).click();
   await expect(page.getByText('0 sent, 69 simulated, 0 failed.')).toBeVisible();

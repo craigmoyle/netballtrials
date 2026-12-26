@@ -28,9 +28,9 @@ export async function sendRetentionAlert({ env, settings, savedConnection, creat
   const mailer = env.APP_ENV === 'testing' ? createTestingMailer(gmailMailer) : gmailMailer;
   await mailer.send({
     to: env.MAIL_FROM,
-    subject: 'Action needed: data retention did not finish',
+    subject: 'Action needed: removing old records didn’t finish',
     text: [
-      `The daily job that removes or anonymises old registrations on ${env.WEB_ORIGIN} did not finish cleanly. Some personal data may be kept longer than the Privacy notice says.`,
+      `The daily job that removes personal details from old registrations on ${env.WEB_ORIGIN} didn’t finish. Some details may be kept longer than the Privacy notice says.`,
       'Please pass this to whoever runs the server. To see what happened:',
       'sudo journalctl -u netball-trials-retention.service -n 50',
       'To run it again:',

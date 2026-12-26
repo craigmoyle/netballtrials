@@ -7,7 +7,7 @@ import { safeErrorMessage } from '../errors';
 async function main(): Promise<void> {
   const email = process.argv[2];
   if (!email) {
-    throw new Error('Usage: npm run admin:bootstrap -- <admin-email>');
+    throw new Error('Usage: node --import tsx src/scripts/bootstrap-admin.ts <admin-email>');
   }
 
   const app = createApp();

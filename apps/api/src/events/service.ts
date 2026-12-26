@@ -348,7 +348,7 @@ export async function cloneAnnualEvent(
     })) });
     await tx.auditEvent.create({ data: {
       eventId: cloned.id, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: 'EVENT_CREATED',
-      entityType: 'Event', entityId: cloned.id, reason: `Cloned from event ${source.id}`,
+      entityType: 'Event', entityId: cloned.id, reason: `Copied from event ${source.id}`,
       afterState: { status: 'DRAFT', sourceEventId: source.id }, createdAt: audit.now,
     } });
     return completedClone;

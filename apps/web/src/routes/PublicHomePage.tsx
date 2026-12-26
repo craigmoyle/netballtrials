@@ -8,6 +8,40 @@ import { CLUB_EMAIL } from '../SiteNavigation';
 
 const CHISHOLM_HOME = 'https://chisholmnetball.com/';
 
+// State only what the code enforces, and keep it in step with the Privacy notice. Icons are 24px stroke paths.
+const PRIVACY_POINTS = [
+  {
+    title: 'Only what trials need',
+    icon: 'M9 4h6v3H9z M9 5H6v15h12V5h-3 M9 13l2 2 4-4',
+    text: 'We ask for player and parent details to run the trials, and no medical information. There are no ads, analytics or tracking.',
+  },
+  {
+    title: 'Encrypted, with limited access',
+    icon: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+    text: 'This site uses an encrypted (HTTPS) connection. Full registration details are for committee Admins. Check-in volunteers don’t see dates of birth or parent contacts.',
+  },
+  {
+    title: 'No password to lose',
+    icon: 'M4 6h16v12H4z M4 7l8 6 8-6',
+    text: 'We email you a sign-in link that works once and expires after 15 minutes. You stay signed in for up to 12 hours.',
+  },
+  {
+    title: 'Payments through Stripe',
+    icon: 'M3 6h18v12H3z M3 10h18 M7 15h4',
+    text: 'You enter card details on Stripe’s payment page. The club’s system never receives or stores them.',
+  },
+  {
+    title: 'Old details are cleared',
+    icon: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 8v4l3 2',
+    text: 'You have one hour to confirm. If an Admin corrects your email address, the hour starts again. Every five minutes we delete unconfirmed registrations whose time is up. Unpaid: personal details removed after 30 days. Other registrations: personal details removed four years after the event. Payment records, sent emails and backups are kept separately.',
+  },
+  {
+    title: 'You stay in control',
+    icon: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M5 20a7 7 0 0 1 14 0',
+    text: 'Parents and players can see their registration details. You can edit or withdraw a pending or paid registration while registration is open. This stops once the player checks in or gets a bib number, or when check-in closes. Withdrawing doesn’t erase the record or automatically refund the fee.',
+  },
+];
+
 export function PublicHomePage({ client }: { client: Client }) {
   const [trials, setTrials] = useState<PublicTrialDTO[] | null>(null);
   const [error, setError] = useState(false);
@@ -74,21 +108,23 @@ export function PublicHomePage({ client }: { client: Client }) {
           )}
           <section aria-labelledby="registration-next-steps-heading">
             <h2 id="registration-next-steps-heading">What happens next</h2>
-            <p>After you submit, check the parent or guardian email and follow the confirmation link. Then finish secure Checkout. Registration is complete only after payment is confirmed. Use <Link to="/manage-registration">Manage registrations</Link> to view sibling registrations or continue a pending payment.</p>
+            <p>After you submit, open the confirmation link we email to the parent or guardian, then pay. You’re registered only once payment is confirmed. Use <Link to="/manage-registration">Manage registrations</Link> to see all your children’s registrations or finish paying.</p>
           </section>
-          {/* State only what the code enforces, and keep it in step with the Privacy notice. */}
           <section className="home-privacy" aria-labelledby="home-privacy-heading">
-            <h2 id="home-privacy-heading">Privacy &amp; Child Data Protection</h2>
+            <h2 id="home-privacy-heading">Privacy &amp; security</h2>
             <ul>
-              <li><strong>You confirm it.</strong> A registration needs the emailed link and the player’s date of birth within one hour, or it’s deleted.</li>
-              <li><strong>Less on show on the day.</strong> Check-in volunteers don’t see dates of birth or parent contact details.</li>
-              <li><strong>Card details go to Stripe.</strong> We don’t store them.</li>
-              <li><strong>No ads or tracking.</strong> We don’t use advertising, analytics or tracking tools.</li>
-              <li><strong>Not kept forever.</strong> Registration details are removed or anonymised four years after the event, or after 30 days if unpaid. Sent emails and backups are handled separately.</li>
+              {PRIVACY_POINTS.map(({ title, icon, text }) => (
+                <li key={title}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icon} /></svg>
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                </li>
+              ))}
             </ul>
-            <p>Parents and players: sign in with the email used to register to see your registration details, and to change them while registration is open. We email you a link, so there’s no password.</p>
             <p><Link to="/manage-registration">Sign in to Manage registrations</Link></p>
-            <p>After registration closes, email the club to correct something.</p>
+            <p>To ask about your information, or correct something after registration closes, email the club.</p>
             <p><a href={`mailto:${CLUB_EMAIL}?subject=Privacy%20request`}>Email {CLUB_EMAIL}</a></p>
             <p><Link to="/privacy">Read the full Privacy notice</Link></p>
           </section>

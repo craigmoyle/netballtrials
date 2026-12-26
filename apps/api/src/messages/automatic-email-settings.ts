@@ -7,9 +7,10 @@ export const DEFAULT_AUTOMATIC_EMAIL_SETTINGS: Omit<AutomaticEmailSettingsDTO, '
   reminderSubject: 'Reminder: {{eventName}}',
   reminderBody: '{{eventName}} is at {{venue}} on {{eventDate}} at {{startTime}}. See you there.',
   reminderLeadHours: 24,
+  finalReminderLeadHours: 1,
 };
 
-const TOKENS: Record<keyof Omit<AutomaticEmailSettingsDTO, 'updatedAt' | 'reminderLeadHours'>, { allowed: string[]; required: string[] }> = {
+const TOKENS: Record<keyof Omit<AutomaticEmailSettingsDTO, 'updatedAt' | 'reminderLeadHours' | 'finalReminderLeadHours'>, { allowed: string[]; required: string[] }> = {
   confirmationSubject: { allowed: ['playerName', 'eventName'], required: [] },
   confirmationBody: { allowed: ['playerName', 'eventName', 'eventDate', 'gameStartTime', 'venue'], required: ['playerName', 'eventName', 'eventDate', 'gameStartTime', 'venue'] },
   reminderSubject: { allowed: ['eventName'], required: [] },
@@ -18,7 +19,7 @@ const TOKENS: Record<keyof Omit<AutomaticEmailSettingsDTO, 'updatedAt' | 'remind
 const TOKEN_PATTERN = /{{\s*([A-Za-z][A-Za-z0-9]*)\s*}}/g;
 
 type TemplateField = keyof typeof TOKENS;
-type TemplateInput = Pick<AutomaticEmailSettingsDTO, TemplateField> & { reminderLeadHours: number };
+type TemplateInput = Pick<AutomaticEmailSettingsDTO, TemplateField> & { reminderLeadHours: number; finalReminderLeadHours: number };
 
 export function validateAutomaticEmailTemplates(input: TemplateInput): string[] {
   const invalidFields: string[] = [];
@@ -31,6 +32,9 @@ export function validateAutomaticEmailTemplates(input: TemplateInput): string[] 
     if (invalidToken || missingRequired) invalidFields.push(field);
   }
   if (!Number.isInteger(input.reminderLeadHours) || input.reminderLeadHours < 1 || input.reminderLeadHours > 168) invalidFields.push('reminderLeadHours');
+  if (!Number.isInteger(input.finalReminderLeadHours) || input.finalReminderLeadHours < 1 || input.finalReminderLeadHours > 168) invalidFields.push('finalReminderLeadHours');
+  // The final reminder has to come after the first one, or the first stage would never send.
+  else if (input.finalReminderLeadHours >= input.reminderLeadHours) invalidFields.push('finalReminderLeadHours');
   return invalidFields;
 }
 

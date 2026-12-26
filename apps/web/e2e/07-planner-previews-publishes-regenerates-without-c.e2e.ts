@@ -10,7 +10,7 @@ test('planner previews, publishes, regenerates without changing the prefix, and 
   await page.getByRole('link', { name: 'E2E 15/U Ladies' }).click();
   await h.openEventTool(page, 'Plan rounds');
   await expect(page.getByText(/69 checked-in players/i)).toBeVisible();
-  await expect(page.getByText(/minimum round lower bound: \d+/i)).toBeVisible();
+  await expect(page.getByText(/minimum rounds: \d+/i)).toBeVisible();
   for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 900 }]) {
     await page.setViewportSize(viewport);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
