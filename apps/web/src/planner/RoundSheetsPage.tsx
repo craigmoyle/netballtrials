@@ -44,7 +44,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
         <p>Print one sheet per round so players can find their court, position and team.</p>
         {plan ? (
           <>
-            <div className="round-sheet-help">Each sheet shows one round. <HelpTip label="Page orientation">Landscape uses three court columns; portrait uses two. Both keep every court on the same round sheet.</HelpTip></div>
+            <div className="round-sheet-help">Each sheet shows one round. <HelpTip label="Page orientation">Landscape fits three courts across and portrait fits two. Either way, all courts for a round stay on one sheet.</HelpTip></div>
             <nav className="sheet-page-controls" aria-label="Round handout pages"><button type="button" className="button-secondary" disabled={selectedRound === 1} onClick={() => setSelectedRound((round) => Math.max(1, round - 1))}>Previous round</button><span>Round {selectedRound} of {plan.rounds}</span><button type="button" className="button-secondary" disabled={selectedRound === plan.rounds} onClick={() => setSelectedRound((round) => Math.min(plan.rounds, round + 1))}>Next round</button></nav>
             <fieldset className="round-sheet-orientation">
               <legend>Page orientation</legend>
@@ -113,7 +113,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
                 </div>
                 <section className="round-print-not-playing" aria-labelledby={`round-${round}-not-playing`}>
                   <h3 id={`round-${round}-not-playing`}>Not playing this round</h3>
-                  {notPlaying.length ? <ul>{notPlaying.map((player) => <li key={player.registrationId}>{player.playerName} <span>Number {player.bibNumber ?? '—'}</span></li>)}</ul> : <p>Everyone is scheduled this round.</p>}
+                  {notPlaying.length ? <ul>{notPlaying.map((player) => <li key={player.registrationId}>{player.playerName} <span>Number {player.bibNumber ?? '—'}</span></li>)}</ul> : <p>Everyone is playing this round.</p>}
                 </section>
               </article>
             );

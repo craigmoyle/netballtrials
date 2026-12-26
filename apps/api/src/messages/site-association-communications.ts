@@ -301,7 +301,7 @@ async function createSiteDeliveryRows(
       await tx.auditEvent.create({ data: {
         eventId: campaign.anchorEventId, actorType: 'ADMIN', actorUserId: campaign.senderUserId,
         action: 'COMMUNICATION_SENT', entityType: 'SiteAssociationCommunication', entityId: campaign.id,
-        reason: 'Manual association campaign prepared after recipient review',
+        reason: 'Association email prepared after checking recipients',
         metadata: { campaignId: campaign.id, recipientCount: rows.length },
       } });
     }

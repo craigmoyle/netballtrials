@@ -48,7 +48,7 @@ export function StaffAccessPage({ client }: { client: Client }) {
   }
 
   async function remove(admin: AdminStaffDTO) {
-    if (busy || !window.confirm(`Remove ${admin.email} as an Admin? Their sessions and sign-in links will be revoked.`)) return;
+    if (busy || !window.confirm(`Remove ${admin.email} as an Admin? They’ll be signed out and their sign-in links will stop working.`)) return;
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -66,7 +66,7 @@ export function StaffAccessPage({ client }: { client: Client }) {
   return (
     <section className="site-settings-section staff-access-section" aria-labelledby="staff-access-heading">
       <h2 id="staff-access-heading">Admin access</h2>
-      <p>Invite a committee member once. This creates their Admin account and sends a sign-in link. They can request new links from Admin sign-in when needed.</p>
+      <p>Invite a committee member once. This creates their Admin account and sends a sign-in link. They can get new links from Admin sign-in when needed.</p>
       {error ? <p role="alert">{error}</p> : null}
       {message ? <p role="status">{message}</p> : null}
       {maxAdmins !== null ? <p role="note">{admins.length} of {maxAdmins} Admin accounts in use.</p> : null}

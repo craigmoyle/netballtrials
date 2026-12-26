@@ -24,7 +24,7 @@ describe('retention failure alert', () => {
     expect(createMailer).toHaveBeenCalledWith({ ...gmail, from: 'club@example.test', replyTo: 'club@example.test' });
     expect(send).toHaveBeenCalledWith(expect.objectContaining({
       to: 'club@example.test',
-      subject: '[TEST] Action needed: data retention did not finish',
+      subject: '[TEST] Action needed: removing old records didn’t finish',
       text: expect.stringContaining('journalctl -u netball-trials-retention.service'),
     }));
   });

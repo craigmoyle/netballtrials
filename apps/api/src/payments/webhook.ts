@@ -184,7 +184,7 @@ export async function confirmPayment(
         registration.checkoutSessionId !== event.sessionId &&
         event.kind === 'checkout_completed' && isSettledPayment(event)
       ) {
-        await flagOrphanedPayment(tx, registration, event, 'a previous Checkout session completed after recovery');
+        await flagOrphanedPayment(tx, registration, event, 'an earlier payment page was paid after it had been replaced');
         outcome = 'orphaned';
       }
 
@@ -285,8 +285,8 @@ async function flagOrphanedPayment(
   event: { paymentIntentId?: string | null; sessionId: string; amountCents: number; currency: string },
   why: string,
 ): Promise<void> {
-  const note = `Stripe payment ${event.paymentIntentId ?? '(no payment intent)'} for checkout ${event.sessionId} ` +
-    `(${event.amountCents} ${event.currency.toUpperCase()}) was not applied because ${why}. Refund or reinstate manually.`;
+  const note = `Stripe payment ${event.paymentIntentId ?? '(no payment ID)'} for payment page ${event.sessionId} ` +
+    `(${(event.amountCents / 100).toFixed(2)} ${event.currency.toUpperCase()}) wasn’t applied because ${why}. Refund it or restore the registration by hand.`;
   await tx.reviewItem.createMany({
     skipDuplicates: true,
     data: [{
@@ -297,6 +297,6 @@ async function flagOrphanedPayment(
   await tx.auditEvent.create({ data: {
     eventId: registration.eventId, registrationId: registration.id, actorType: 'SYSTEM',
     action: 'PAYMENT_REVIEW_REQUIRED', entityType: 'Registration', entityId: registration.id,
-    reason: 'Stripe payment requires Admin review', afterState: { note },
+    reason: 'Stripe payment needs an Admin to check it', afterState: { note },
   } });
 }

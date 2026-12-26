@@ -28,7 +28,7 @@ describe('BibColorsPage', () => {
     expect(screen.getByText('#FFFFFF')).toBeInTheDocument();
     expect(screen.getByLabelText('White colour swatch')).toHaveStyle({ backgroundColor: '#FFFFFF' });
     fireEvent.change(screen.getByLabelText('Colour name'), { target: { value: ' Test Teal ' } });
-    fireEvent.change(screen.getByLabelText('Colour hex'), { target: { value: '#12AB34' } });
+    fireEvent.change(screen.getByLabelText('Colour code (hex)'), { target: { value: '#12AB34' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add colour' }));
 
     expect(createBibColor).toHaveBeenCalledWith({ name: ' Test Teal ', hex: '#12AB34' });
@@ -48,7 +48,7 @@ describe('BibColorsPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit White' }));
     fireEvent.change(screen.getByLabelText('Colour name for White'), { target: { value: 'Snow' } });
-    fireEvent.change(screen.getByLabelText('Colour hex for White'), { target: { value: '#FDFDFD' } });
+    fireEvent.change(screen.getByLabelText('Colour code for White'), { target: { value: '#FDFDFD' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save White' }));
     await waitFor(() => expect(updateBibColor).toHaveBeenCalledWith('white', { name: 'Snow', hex: '#FDFDFD' }));
     expect(await screen.findByText('Snow')).toBeInTheDocument();

@@ -246,6 +246,11 @@ Use one Communications workspace for event participants and member-association c
 
 Keep reusable templates, send scheduling and delivery history inside the Communications workspace. Before sending or scheduling, show the selected audience and recipient count. Scheduled sends use Australia/Melbourne time and expose their next-send time, status, edit/cancel action and delivery outcome. Failed or ambiguous delivery recovery stays with its message history; retrying an ambiguous result requires confirmation because it may duplicate email.
 
+### Privacy and security panel
+The public home page ends with one bordered Light Blue panel, capped at 44rem. It holds a single-column list, not cards: each point has a small drawn icon in its own left column, a short heading and plain sentences that wrap naturally on phones. Icons are inline SVG on a 24px grid, shown at 1.5rem with a 1.75 stroke in Deep Plum, and hidden from screen readers because the heading carries the meaning. Links to Manage registrations, the club email and the Privacy notice follow the list. The same layout serves phones and desktop. Use `PRODUCT.md` for the rules behind both the panel and the full Privacy notice.
+
+Distinguish the deadline to confirm from the time the record is deleted. Explain the extra time after an Admin corrects an email address alongside the deadline. Under “You stay in control”, separate what families can still see from what they can change. Name the eligible registration statuses and explain when check-in or number allocation ends editing and withdrawal.
+
 ### Feedback panels
 Put validation summaries in a plain white panel with a plum outline. Use red for invalid controls and scan errors, ochre text on pale yellow for warnings, and green for successful updates. Keep these treatments restrained and always include words, not colour alone.
 
@@ -260,6 +265,7 @@ Selectors and the blank game sheet are landscape paper forms. Put Team A and Tea
 - **Do** pair each team-colour swatch with its written name.
 - **Do** retain visible keyboard focus and text labels for statuses.
 - **Do** keep the public form calm and the Admin tables dense but readable.
+- **Do** keep each deadline and its exceptions together in the home page’s Privacy & security panel and the full Privacy notice.
 
 ### Don't:
 - **Don't** use colour as the only team identifier.

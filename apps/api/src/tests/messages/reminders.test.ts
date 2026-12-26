@@ -93,7 +93,7 @@ describe('Melbourne event start and reminders', () => {
     expect(await prisma.emailLog.count()).toBe(1);
   });
 
-  it('uses a fixed 24-hour lead time and the configured reminder template', async () => {
+  it('uses the configured first lead time and the configured reminder template', async () => {
     const event = await prisma.event.create({
       data: { ...eventFixture(), eventDate: new Date('2026-09-12T00:00:00Z'), startTime: '08:30', gameStartTime: '09:00' },
     });
@@ -257,7 +257,8 @@ describe('Melbourne event start and reminders', () => {
     expect(mailer.sent).toHaveLength(1);
   });
 
-  it('sends fixed 24h and 1h payment stages once per household and suppresses paid registrations', async () => {
+  it('sends default 24h and 1h payment stages once per household and suppresses paid registrations', async () => {
+
     const event = await prisma.event.create({ data: eventFixture() });
     const first = await prisma.registration.create({ data: registrationFixture(event.id, {
       playerFirstName: 'Ada', playerLastName: 'Lovelace', playerNameNormalized: 'ada lovelace',
@@ -294,6 +295,30 @@ describe('Melbourne event start and reminders', () => {
     const lateStage = await prisma.emailLog.findFirstOrThrow({ where: { eventId: event.id, kind: 'payment-1h' } });
     expect(lateStage.registrationIds).toEqual([sibling.id]);
     expect((await sendDueReminders(deps, new Date('2026-09-11T21:45:00Z'))).simulated).toBe(0);
+  });
+
+  it('sends payment reminders at the configured lead times', async () => {
+    const event = await prisma.event.create({ data: { ...eventFixture(), eventDate: new Date('2026-09-12T00:00:00Z'), startTime: '08:30' } });
+    await prisma.registration.create({ data: registrationFixture(event.id, {
+      parentEmail: 'family@example.com', parentEmailVerifiedAt: new Date('2026-09-01T00:00:00Z'), status: 'PENDING',
+      expiresAt: new Date('2026-09-12T00:00:00Z'),
+    }) });
+    await prisma.automaticEmailSettings.create({ data: {
+      id: 'automatic', confirmationSubject: DEFAULT_AUTOMATIC_EMAIL_SETTINGS.confirmationSubject,
+      confirmationBody: DEFAULT_AUTOMATIC_EMAIL_SETTINGS.confirmationBody,
+      reminderSubject: DEFAULT_AUTOMATIC_EMAIL_SETTINGS.reminderSubject, reminderBody: DEFAULT_AUTOMATIC_EMAIL_SETTINGS.reminderBody,
+      reminderLeadHours: 48, finalReminderLeadHours: 12,
+    } });
+    const deps = { prisma, mailer: createDevMailer([]), payment: createFakePaymentProvider(), env: paymentReminderEnv };
+
+    // Event starts at 2026-09-11T22:30Z. 24h before is inside the 48-hour first window.
+    expect((await sendDueReminders(deps, new Date('2026-09-10T22:30:00Z'))).simulated).toBe(1);
+    expect(await prisma.emailLog.findFirst({ where: { eventId: event.id, kind: 'payment-24h' } })).not.toBeNull();
+
+    // 12h before is the final window, so the 12-hour reminder waits for the final stage.
+    expect((await sendDueReminders(deps, new Date('2026-09-11T10:29:00Z'))).simulated).toBe(0);
+    expect((await sendDueReminders(deps, new Date('2026-09-11T10:30:00Z'))).simulated).toBe(1);
+    expect(await prisma.emailLog.findFirst({ where: { eventId: event.id, kind: 'payment-1h' } })).not.toBeNull();
   });
 
   it.each([

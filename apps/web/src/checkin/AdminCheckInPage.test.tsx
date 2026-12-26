@@ -60,7 +60,7 @@ describe('AdminCheckInPage', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('only open on the day of the event');
+    expect(await screen.findByRole('alert')).toHaveTextContent('only opens on the day of the event');
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Event operations' })).toHaveAttribute('href', '/admin/events/event-1/operations');
   });

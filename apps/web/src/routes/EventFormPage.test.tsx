@@ -94,7 +94,7 @@ describe('EventFormPage', () => {
     expect(screen.queryByLabelText(/whistle/i)).not.toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Trial format' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Selection settings' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Selection policy URL')).toHaveAttribute('aria-describedby', expect.stringContaining('policyUrl-hint'));
+    expect(screen.getByLabelText('Selection policy link')).toHaveAttribute('aria-describedby', expect.stringContaining('policyUrl-hint'));
     expect(screen.getByText('Leave blank to use the club’s default selection policy.')).toHaveClass('field-hint');
     expect(screen.queryByRole('heading', { name: 'Event controls' })).not.toBeInTheDocument();
     const venue = screen.getByLabelText('Venue');
@@ -306,7 +306,7 @@ describe('EventFormPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/15\/U Ladies.*registrations or association communication history/i));
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/15\/U Ladies.*registrations or messages sent to associations/i));
     await waitFor(() => expect(deleteEvent).toHaveBeenCalledWith('e1'));
     expect(await screen.findByRole('heading', { name: 'Events list' })).toBeInTheDocument();
     expect(confirm).toHaveBeenCalledTimes(1);
@@ -320,7 +320,7 @@ describe('EventFormPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be deleted because registration records exist/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/can’t delete this event because it has registrations/i);
     expect(screen.getByLabelText('Current path')).toHaveTextContent('/admin/events/e1');
   });
 
@@ -341,12 +341,12 @@ describe('EventFormPage', () => {
     const client = editEventClient({ getEvent: vi.fn().mockResolvedValueOnce({ ...savedEvent, policyUrl: 'https://example.com/custom' })
       .mockResolvedValue({ ...savedEvent, policyUrl: defaultUrl }), updateEvent: vi.fn().mockResolvedValue({ ...savedEvent, policyUrl: defaultUrl }) });
     const router = renderEditRoute(client);
-    fireEvent.change(await screen.findByLabelText('Selection policy URL'), { target: { value: '' } });
+    fireEvent.change(await screen.findByLabelText('Selection policy link'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save event' }));
     await screen.findByRole('heading', { name: 'Events list' });
     expect(client.updateEvent).toHaveBeenCalledWith('e1', expect.objectContaining({ policyUrl: null }));
     await act(async () => { await router.navigate('/admin/events/e1'); });
-    expect(await screen.findByLabelText('Selection policy URL')).toHaveValue(defaultUrl);
+    expect(await screen.findByLabelText('Selection policy link')).toHaveValue(defaultUrl);
     fireEvent.click(screen.getByRole('button', { name: 'Save event' }));
     await screen.findByRole('heading', { name: 'Events list' });
     expect(client.updateEvent).toHaveBeenLastCalledWith('e1', expect.objectContaining({ policyUrl: defaultUrl }));

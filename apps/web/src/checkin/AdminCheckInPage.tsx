@@ -21,9 +21,9 @@ export function AdminCheckInPage({ client, eventId }: { client: Client; eventId:
       .catch((reason: { status?: number }) => {
         if (!active) return;
         setNotRetryable(reason.status === 404 || reason.status === 409);
-        if (reason.status === 401) setError('Your Admin session has expired. Sign in again to start check-in.');
-        else if (reason.status === 409) setError('Check-in is closed for this event. Reopen it from Event operations if you need to continue.');
-        else if (reason.status === 404) setError('Check-in is only open on the day of the event (Melbourne time). Come back then, or open Event operations to review the settings.');
+        if (reason.status === 401) setError('Your Admin sign-in has expired. Sign in again to start check-in.');
+        else if (reason.status === 409) setError('Check-in is closed for this event. To continue, reopen it in Event operations.');
+        else if (reason.status === 404) setError('Check-in only opens on the day of the event (Melbourne time). Come back then, or check the settings in Event operations.');
         else setError('Could not start Admin check-in. Try again or return to Event operations.');
       });
     return () => { active = false; };

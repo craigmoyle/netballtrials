@@ -230,7 +230,7 @@ export async function updateParentRegistration(
         data: { registrationId: registration.id, actorType: 'PARENT', changedFields, changeData: changeData as Prisma.InputJsonObject },
       });
       if (dateOfBirthChanged || associationChanged) await tx.auditEvent.create({ data: {
-        eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT',
+        eventId: registration.eventId, registrationId: registration.id, actorType: 'PARENT', actorEmailSnapshot: normalizeEmail(email),
         action: 'REGISTRATION_CORRECTED', entityType: 'Registration', entityId: registration.id,
         reason: 'Parent corrected details in Manage registrations',
         beforeState: { dateOfBirth: currentDateOfBirth, memberAssociation: registration.memberAssociation },
@@ -309,7 +309,7 @@ export async function withdrawParentRegistration(
       },
     });
     await tx.auditEvent.create({ data: {
-      eventId: current.eventId, registrationId: current.id, actorType: 'PARENT',
+      eventId: current.eventId, registrationId: current.id, actorType: 'PARENT', actorEmailSnapshot: normalizedEmail,
       action: 'REGISTRATION_WITHDRAWN', entityType: 'Registration', entityId: current.id,
       reason: 'Parent withdrew registration', beforeState: { status: current.status },
       afterState: { status: 'WITHDRAWN' }, createdAt: now,

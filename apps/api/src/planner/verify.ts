@@ -23,7 +23,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
     });
   }
   if (!Number.isInteger(input.courts) || input.courts < 1 || !Number.isInteger(plan.rounds) || plan.rounds < 1) {
-    gaps.push(noSolution('court count and rounds must be positive integers'));
+    gaps.push(noSolution('Courts and rounds must be whole numbers above 0'));
   }
 
   const expectedSlots = plan.rounds * input.courts * 14;
@@ -46,7 +46,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
       !Number.isInteger(slot.court) || slot.court < 1 || slot.court > input.courts ||
       (slot.team !== 0 && slot.team !== 1) || !COURT_POSITIONS.includes(slot.position)
     ) {
-      gaps.push(noSolution('slot contains an invalid round, court, team, or position', {
+      gaps.push(noSolution('The plan has an invalid round, court, team or position', {
         registrationId: slot.registrationId,
         round: slot.round,
         court: slot.court,
@@ -58,24 +58,24 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
 
     const player = playersById.get(slot.registrationId);
     if (!player) {
-      gaps.push(noSolution(`slot references unknown registration ${slot.registrationId}`, {
+      gaps.push(noSolution(`The plan includes an unknown registration ${slot.registrationId}`, {
         registrationId: slot.registrationId,
       }));
       continue;
     }
     if (inactive.has(slot.registrationId) && slot.round > (input.frozenThroughRound ?? 0)) {
-      gaps.push(noSolution(`${slot.registrationId} is inactive but appears after the frozen prefix`, {
+      gaps.push(noSolution(`Registration ${slot.registrationId} isn’t playing but appears after the frozen rounds`, {
         registrationId: slot.registrationId,
         round: slot.round,
       }));
     }
 
     const playerRound = `${slot.registrationId}:${slot.round}`;
-    if (seenInRound.has(playerRound)) gaps.push(noSolution(`${slot.registrationId} appears twice in round ${slot.round}`));
+    if (seenInRound.has(playerRound)) gaps.push(noSolution(`Registration ${slot.registrationId} appears twice in round ${slot.round}`));
     seenInRound.add(playerRound);
 
     const place = `${slot.round}:${slot.court}:${slot.position}:${slot.team}`;
-    if (seenPlace.has(place)) gaps.push(noSolution(`place ${place} is filled more than once`));
+    if (seenPlace.has(place)) gaps.push(noSolution(`Court position ${place} is filled more than once`));
     seenPlace.add(place);
 
     appearances.set(slot.registrationId, (appearances.get(slot.registrationId) ?? 0) + 1);
@@ -96,7 +96,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
       for (const position of COURT_POSITIONS) {
         for (const team of [0, 1]) {
           if (!seenPlace.has(`${round}:${court}:${position}:${team}`)) {
-            gaps.push(noSolution(`round ${round}, court ${court}, team ${team} is missing ${position}`));
+            gaps.push(noSolution(`round ${round}, court ${court}, Team ${team === 0 ? 'A' : 'B'} is missing ${position}`));
           }
         }
       }
@@ -133,14 +133,14 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
 
   const counts = activePlayers.map((player) => appearances.get(player.registrationId) ?? 0);
   if (counts.length > 0 && Math.max(...counts) - Math.min(...counts) > 1) {
-    gaps.push(noSolution(`game counts range from ${Math.min(...counts)} to ${Math.max(...counts)}`));
+    gaps.push(noSolution(`Players get between ${Math.min(...counts)} and ${Math.max(...counts)} games`));
   }
 
   const timeMinutes = totalTimeMinutes(plan.rounds, input.playMinutes, input.changeoverMinutes);
   if (timeMinutes > input.windowMinutes) {
     gaps.push({
       code: 'time_window',
-      message: `${timeMinutes} minutes needed but the window is ${input.windowMinutes}`,
+      message: `${timeMinutes} minutes needed, but only ${input.windowMinutes} are available`,
       detail: { needed: timeMinutes, window: input.windowMinutes },
     });
   }

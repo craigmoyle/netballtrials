@@ -37,7 +37,7 @@ function renderSwatch(color: BibColorDTO | null): string {
 function renderTeam(input: SheetInput, team: 0 | 1, players: Map<string, RoundPlanPlayerDTO>): string {
   const teamName = team === 0 ? 'Team A' : 'Team B';
   const color = colorFor(input.courtColors, input.court, team);
-  const colorName = color?.name ?? 'Color not assigned';
+  const colorName = color?.name ?? 'Colour not assigned';
   const slots = new Map(input.slots.filter((slot) => slot.team === team).map((slot) => [slot.position, slot]));
   const reverse = input.selectorPositionOrder === 'REVERSED' && team === 0
     || input.selectorPositionOrder === 'MIRRORED' && team === 1;
@@ -64,7 +64,7 @@ function renderSection(input: SheetInput): string {
   return `<section class="sheet" data-round="${input.round}" data-court="${input.court}">
 <header class="selector-print__header"><img src="${escapeHtml(input.logoUrl)}" alt="Chisholm Netball" /><div><h1>${escapeHtml(input.event.name)}</h1><p>${escapeHtml(input.event.eventDate)} · ${escapeHtml(input.event.venue)} · Round ${input.round} · Court ${input.court}</p></div></header>
 <div class="selector-print__teams">${renderTeam({ ...input, slots }, 0, players)}${renderTeam({ ...input, slots }, 1, players)}</div>
-<p class="selector-print__legend">* out of the player's selected positions</p>
+<p class="selector-print__legend">* not one of the player’s chosen positions</p>
 </section>`;
 }
 

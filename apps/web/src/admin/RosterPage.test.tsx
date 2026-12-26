@@ -56,7 +56,7 @@ describe('RosterPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(/registration details corrected/i);
     expect(screen.getByText(/2013-04-02/)).toBeInTheDocument();
     expect(screen.getAllByText('Other Association').length).toBeGreaterThan(0);
-    expect(screen.getByText('Eligibility review')).toBeInTheDocument();
+    expect(screen.getByText('Check eligibility')).toBeInTheDocument();
   });
 
   it('keeps the correction form open and explains duplicate, validation and missing errors', async () => {
@@ -142,7 +142,7 @@ describe('RosterPage', () => {
     });
     renderPage({ getRoster, downloadRoster: vi.fn() });
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not load the roster/i);
-    fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText(/no registrations for this event/i)).toBeInTheDocument();
     expect(getRoster).toHaveBeenCalledTimes(2);
   });
@@ -195,7 +195,7 @@ describe('RosterPage', () => {
     renderPage({ getRoster: vi.fn().mockResolvedValue(duplicateRoster), downloadRoster: vi.fn(), markRegistrationDuplicate });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Mark duplicate for Ada Lovelace (other@example.com)' }));
-    fireEvent.change(screen.getByLabelText('Retained registration'), { target: { value: 'reg-1' } });
+    fireEvent.change(screen.getByLabelText('Registration to keep'), { target: { value: 'reg-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirm duplicate' }));
 
     await waitFor(() => expect(markRegistrationDuplicate).toHaveBeenCalledWith('event-1', 'reg-2', {
@@ -216,7 +216,7 @@ describe('RosterPage', () => {
     expect(print).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByRole('button', { name: 'Print roster' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/print period has ended/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/can no longer be printed under the data retention policy/i);
     expect(screen.queryByRole('button', { name: /download roster csv/i })).not.toBeInTheDocument();
   });
 });

@@ -203,6 +203,7 @@ model AutomaticEmailSettings {
   reminderSubject    String
   reminderBody       String
   reminderLeadHours  Int      @default(24)
+  finalReminderLeadHours Int @default(1)
   updatedAt          DateTime @updatedAt
 }
 

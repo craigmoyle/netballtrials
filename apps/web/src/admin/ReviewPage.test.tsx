@@ -59,11 +59,11 @@ describe('ReviewPage', () => {
     };
     const listNeedsAttention = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([resolved]);
     renderPage({ listNeedsAttention });
-    fireEvent.click(await screen.findByLabelText('Include resolved history'));
+    fireEvent.click(await screen.findByLabelText('Show resolved items'));
 
     expect(await screen.findByText('Checked with association')).toBeInTheDocument();
     expect(screen.getByText(/^Resolved /)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /acknowledge or resolve/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /mark as resolved/i })).not.toBeInTheDocument();
     expect(listNeedsAttention).toHaveBeenNthCalledWith(1, 'e1', false);
     expect(listNeedsAttention).toHaveBeenNthCalledWith(2, 'e1', true);
   });
@@ -74,9 +74,9 @@ describe('ReviewPage', () => {
       listNeedsAttention: vi.fn().mockResolvedValue([{ id: 'i1', reason: 'delivery_failed', registration: null, link: { path: '/messages', label: 'Messages' } }]),
       resolveNeedsAttention,
     });
-    const button = await screen.findByRole('button', { name: /acknowledge or resolve/i });
+    const button = await screen.findByRole('button', { name: /mark as resolved/i });
     expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Short resolution reason'), { target: { value: 'Provider confirmed delivery' } });
+    fireEvent.change(screen.getByLabelText('Short reason for resolving'), { target: { value: 'Provider confirmed delivery' } });
     expect(button).toBeEnabled();
   });
 
@@ -88,8 +88,8 @@ describe('ReviewPage', () => {
     };
     renderPage(client);
     expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Short resolution reason'), { target: { value: 'Checked with association' } });
-    fireEvent.click(await screen.findByRole('button', { name: /acknowledge or resolve/i }));
+    fireEvent.change(screen.getByLabelText('Short reason for resolving'), { target: { value: 'Checked with association' } });
+    fireEvent.click(await screen.findByRole('button', { name: /mark as resolved/i }));
     expect(resolveNeedsAttention).toHaveBeenCalledWith('e1', 'i1', 'Checked with association');
   });
 

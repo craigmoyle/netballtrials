@@ -127,7 +127,7 @@ describe('Trials VPS operations', () => {
     expect(serviceBlock('trials-migrate')).toContain('user: "1000:1000"');
   });
 
-  it.each(['trials-api', 'trials-migrate', 'trials-reminders', 'trials-retention', 'trials-retention-alert', 'trials-seed-test'])('drops privileges in %s', (service) => {
+  it.each(['trials-api', 'trials-web', 'trials-migrate', 'trials-reminders', 'trials-retention', 'trials-retention-alert', 'trials-seed-test'])('drops privileges in %s', (service) => {
     expect(compose).toMatch(/^x-hardened: &hardened\n  cap_drop: \[ALL\]\n  security_opt: \[no-new-privileges:true\]\n  pids_limit: 256$/m);
     expect(serviceBlock(service)).toContain('<<: *hardened');
   });

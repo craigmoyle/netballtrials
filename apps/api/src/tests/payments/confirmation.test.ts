@@ -97,6 +97,7 @@ describe('confirmPayment', () => {
     expect(result).toMatchObject({ outcome: 'orphaned' });
     expect(await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).toMatchObject({ status: 'PENDING', parentEmailVerifiedAt: null, qrToken: null });
     expect(await prisma.reviewItem.findFirstOrThrow({ where: { registrationId: registration.id } })).toMatchObject({ note: expect.stringContaining('parent email was not verified') });
+    expect(await prisma.reviewItem.findFirstOrThrow({ where: { registrationId: registration.id } })).toMatchObject({ note: expect.stringContaining('(35.00 AUD)') });
     expect(await prisma.emailLog.count({ where: { registrationId: registration.id } })).toBe(0);
   });
 

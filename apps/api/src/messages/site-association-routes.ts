@@ -154,7 +154,7 @@ export function registerSiteAssociationRoutes(app: FastifyInstance, deps: AppDep
         eventId: campaign.anchorEventId, actorType: 'ADMIN', actorUserId: req.adminUserId,
         action: parsed.data.includeAmbiguous ? 'AMBIGUOUS_DELIVERY_RETRY' : 'DELIVERY_RETRY',
         entityType: 'SiteAssociationCommunication', entityId: id,
-        reason: parsed.data.includeAmbiguous ? 'Admin accepted duplicate-send risk for ambiguous outcomes' : 'Failed association delivery retry requested',
+        reason: parsed.data.includeAmbiguous ? 'Admin retried association emails, including any that may already have been sent' : 'Admin retried failed association emails',
         afterState: { batchId: campaign.batchId, sent: result.sent, failed: result.failed, ambiguous: result.ambiguous }, createdAt: now,
       } });
     }

@@ -34,8 +34,8 @@ export function TestEmailOutboxPanel({ client }: { client: Client }) {
     setNotice(null);
     try {
       await navigator.clipboard.writeText(url);
-      setNotice('Test email link copied. Send it directly to the intended recipient.');
-    } catch { setError('Could not copy the link. Select it from the message above and copy it manually.'); }
+      setNotice('Test email link copied. Send it straight to the person it’s for.');
+    } catch { setError('Could not copy the link. Select it from the message above and copy it yourself.'); }
   }
 
   async function clear() {
@@ -53,7 +53,7 @@ export function TestEmailOutboxPanel({ client }: { client: Client }) {
   return (
     <section className="site-settings-section test-email-outbox" aria-labelledby="test-email-outbox-heading">
       <h2 id="test-email-outbox-heading">Simulated email outbox</h2>
-      <p>Messages to addresses outside the Admin roster appear here. Current Admins receive real email from the TEST mailbox. Links keep their usual expiry; outbox entries expire after 24 hours.</p>
+      <p>Emails to anyone who isn’t a current Admin appear here instead of being sent. Current Admins get real email from the TEST mailbox. Links expire as usual, and messages here disappear after 24 hours.</p>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {loading ? <p role="status">Loading simulated messages…</p> : messages.length === 0 ? <p>No simulated messages.</p> : (
@@ -65,9 +65,9 @@ export function TestEmailOutboxPanel({ client }: { client: Client }) {
                 <details>
                   <summary>{message.subject} — {message.to} — {new Date(message.createdAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', timeZoneName: 'short' })}</summary>
                   <pre>{message.body}</pre>
-                  {message.htmlPresent ? <p>Includes an HTML body.</p> : null}
+                  {message.htmlPresent ? <p>Includes a formatted (HTML) version.</p> : null}
                   {message.attachmentMetadata?.length ? <div><p>Attachments that would be sent:</p><ul>{message.attachmentMetadata.map((attachment) => <li key={attachment.filename}>{attachment.filename} — {attachment.contentType} — {attachment.sizeBytes.toLocaleString()} bytes</li>)}</ul></div> : null}
-                  {message.inlineImageMetadata?.length ? <p>Includes {message.inlineImageMetadata.length} inline image{message.inlineImageMetadata.length === 1 ? '' : 's'}.</p> : null}
+                  {message.inlineImageMetadata?.length ? <p>Includes {message.inlineImageMetadata.length} image{message.inlineImageMetadata.length === 1 ? '' : 's'} shown in the email.</p> : null}
                   {links.length > 0 ? <ul aria-label="Links in simulated email">{links.map((url) => <li key={url}><button type="button" className="button-secondary" onClick={() => void copyLink(url)}>Copy test email link</button></li>)}</ul> : null}
                 </details>
               </li>

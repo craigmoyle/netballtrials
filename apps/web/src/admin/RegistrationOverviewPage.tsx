@@ -24,19 +24,19 @@ export function RegistrationOverviewPage({ client }: { client: Client }) {
 
   return (
     <section className="registration-overview-page">
-      <div className="admin-page-title-row"><h1>Registration overview</h1><HelpTip label="How the comparison works">The difference compares total payments, including paid withdrawals, with previous events at the same time before their start. The Paid column shows active registrations; withdrawals are listed separately.</HelpTip></div>
-      <p>Compare total payments for open events with previous years at the same point before each trial. Paid shows active registrations; pending registrations and paid withdrawals stay separate. Counts are registrations, not families.</p>
+      <div className="admin-page-title-row"><h1>Registration overview</h1><HelpTip label="How the comparison works">The difference compares total payments (Paid plus paid withdrawals) with previous events at the same time before they started.</HelpTip></div>
+      <p>Compare open events with previous years at the same point before each trial. Paid shows current registrations; pending and paid withdrawals are separate. Counts are registrations, not families.</p>
       {loading ? <p role="status">Loading registration totals…</p> : null}
       {!loading && error ? <div role="alert"><p>{error}</p><button type="button" onClick={() => setRetry((count) => count + 1)}>Retry</button></div> : null}
       {!loading && !error && events.length === 0 ? (
-        <p>No events are currently open for registration. <Link to="/admin/events">View events</Link></p>
+        <p>No events are open for registration. <Link to="/admin/events">View events</Link></p>
       ) : null}
       {!loading && !error && events.length > 0 ? (
         <>
           <div className="table-scroll" role="region" aria-label="Open event registration totals" tabIndex={0}>
             <table className="registration-overview-table">
               <caption>Open event registration totals</caption>
-              <thead><tr><th scope="col">Event</th><th scope="col">Trial date</th><th scope="col">Days before start</th><th scope="col">Paid</th><th scope="col">Paid withdrawals</th><th scope="col">Pending</th><th scope="col">Prior-year average</th><th scope="col">Difference from average</th></tr></thead>
+              <thead><tr><th scope="col">Event</th><th scope="col">Trial date</th><th scope="col">Days before start</th><th scope="col">Paid</th><th scope="col">Paid withdrawals</th><th scope="col">Pending</th><th scope="col">Past years’ average</th><th scope="col">Difference from average</th></tr></thead>
               <tbody>{events.map((event) => {
                 const priorAverage = event.priorYears.length
                   ? Math.round(event.priorYears.reduce((total, prior) => total + prior.paidRegistrationsAtSameLeadTime, 0) / event.priorYears.length)
@@ -63,12 +63,12 @@ export function RegistrationOverviewPage({ client }: { client: Client }) {
               {event.priorYears.length > 0 ? (
                 <div className="table-scroll" role="region" aria-label={`${event.competitionYear} ${event.division} previous years`} tabIndex={0}>
                   <table>
-                    <caption>Paid registrations at the same lead time as {event.competitionYear}</caption>
+                    <caption>Paid registrations at the same time before the trial as {event.competitionYear}</caption>
                     <thead><tr><th scope="col">Competition year</th><th scope="col">Paid by this point</th></tr></thead>
                     <tbody>{event.priorYears.map((prior) => <tr key={prior.competitionYear}><th scope="row">{prior.competitionYear}</th><td>{prior.paidRegistrationsAtSameLeadTime}</td></tr>)}</tbody>
                   </table>
                 </div>
-              ) : <p>No comparable events remain within the retention period.</p>}
+              ) : <p>No similar past events within the time we keep records.</p>}
             </details>
           ))}
         </>

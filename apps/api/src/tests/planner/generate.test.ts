@@ -19,7 +19,7 @@ describe('generatePlan', () => {
     const result = failureFrom([{ ok: false, gaps: [{ code: 'no_solution', message: 'could not fill court 1' }] }]);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.gaps[0].message).toContain('not proof that none exists');
+      expect(result.gaps[0].message).toContain('doesn’t mean there isn’t one');
       expect(result.gaps[0].message).toContain('could not fill court 1');
     }
   });
@@ -161,7 +161,7 @@ describe('generatePlan', () => {
     if (!result.ok) {
       expect(result.gaps).toContainEqual(expect.objectContaining({
         code: 'unmet_position_minimum',
-        message: 'only 3 players can play WA but 2 courts need 4 each round',
+        message: 'Only 3 players can play WA, but 2 courts need 4 each round',
       }));
     }
   });

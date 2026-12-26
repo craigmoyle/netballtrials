@@ -64,11 +64,11 @@ export async function sendParentToken(
       : registrationEmailChange ? 'Confirm your Netball Trials email'
         : signIn ? 'Sign in to manage your Netball Trials registrations' : 'Confirm your Netball Trials email',
     text: (emailChange
-      ? `Confirm this email to update the address used for your Netball Trials registrations: ${link}\n\nYour existing email address must also be signed in to complete this change. This link expires in ${LOGIN_TOKEN_TTL_MINUTES} minutes. If you did not request this, ignore this email.`
+      ? `To use this email for your Netball Trials registrations, open this link: ${link}\n\nOpen it in the browser where you asked for the change, while still signed in with your old email. The link expires in ${LOGIN_TOKEN_TTL_MINUTES} minutes. If you didn’t ask for this, ignore this email.`
       : registrationEmailChange
-        ? `Confirm this email address and the player’s date of birth to continue managing your Netball Trials registration: ${link}\n\nThis one-time link expires in ${minutes} minutes. If you did not ask the club to correct your email, contact the club.`
+        ? `Confirm your email and the player’s date of birth to keep managing your Netball Trials registration: ${link}\n\nThe link works once and expires in ${minutes} minutes. If you didn’t ask the club to change your email, contact the club.`
         : signIn
-          ? `Use this one-time link to manage registrations associated with this email: ${link}\n\nThis link expires in ${LOGIN_TOKEN_TTL_MINUTES} minutes. If you did not request this, ignore this email.`
-          : `Confirm your email and the player’s date of birth to continue your Netball Trials registration: ${link}\n\nDo this within one hour of registering. If you don’t, the registration is removed and you’ll need to register again. Your registration is not complete until this is done and payment is confirmed. If you did not request this, ignore this email.`) + privacy,
+          ? `Use this link to see and manage your registrations: ${link}\n\nIt works once and expires in ${LOGIN_TOKEN_TTL_MINUTES} minutes. If you didn’t ask for it, ignore this email.`
+          : `Confirm your email and the player’s date of birth to continue your Netball Trials registration: ${link}\n\nDo this within one hour of registering, or the registration is removed and you’ll need to start again. Your registration is not complete until this is done and payment is confirmed. If you didn’t register, ignore this email.`) + privacy,
   });
 }

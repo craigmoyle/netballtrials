@@ -8,11 +8,12 @@ const REASONS: Record<string, string> = {
   payment_without_registration: 'Payment needs review',
   registration_incomplete: 'Registration is incomplete',
   late_addition_incomplete: 'Late addition is incomplete',
-  checkout_creation_failed: 'Checkout could not be prepared',
+  checkout_creation_failed: 'Couldn’t set up the payment page',
   delivery_failed: 'Email delivery failed',
-  delivery_ambiguous: 'Email delivery outcome is ambiguous',
-  scheduled_message_failed: 'Scheduled communication failed',
-  planner_reconciliation: 'Planner reconciliation needs review',
+  email_verification_failed: 'Confirmation email failed',
+  delivery_ambiguous: 'We can’t tell if the email was sent',
+  scheduled_message_failed: 'Scheduled message failed',
+  planner_reconciliation: 'Check the plan’s warnings',
 };
 
 export function ReviewPage({ client, eventId }: { client: Client; eventId: string }) {
@@ -50,7 +51,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
       setReasons((current) => { const next = { ...current }; delete next[item.id]; return next; });
       await refresh();
     } catch {
-      setError('Could not acknowledge or resolve this item.');
+      setError('Couldn’t mark this item as resolved.');
     } finally {
       setBusy(false);
     }
@@ -78,28 +79,28 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
   return (
     <section>
       <h1>Needs attention</h1>
-      <p>Registration, delivery, payment and planning exceptions stay here until an Admin records what was checked and acknowledges or resolves them.</p>
-      {error ? <p role="alert">{error} {error === 'Could not load Needs attention.' ? <button type="button" onClick={() => void refresh()}>Retry</button> : null}</p> : null}
-      <p><label><input type="checkbox" checked={includeResolved} onChange={(event) => setIncludeResolved(event.target.checked)} /> Include resolved history</label></p>
+      <p>Registration, email, payment and planning problems stay here until an Admin notes what they checked and marks them resolved.</p>
+      {error ? <p role="alert">{error} {error === 'Could not load Needs attention.' ? <button type="button" onClick={() => void refresh()}>Try again</button> : null}</p> : null}
+      <p><label><input type="checkbox" checked={includeResolved} onChange={(event) => setIncludeResolved(event.target.checked)} /> Show resolved items</label></p>
       {items === null && !error ? <p role="status">Loading Needs attention…</p> : null}
-      {items?.length === 0 && !error ? <p>{includeResolved ? 'No attention items found.' : 'Nothing needs attention.'}</p> : null}
+      {items?.length === 0 && !error ? <p>{includeResolved ? 'No items found.' : 'Nothing needs attention.'}</p> : null}
       <ul>
         {items?.map((item) => (
           <li key={item.id}>
             <strong>{item.registration?.playerName ?? REASONS[item.reason] ?? item.reason}</strong>
             {item.registration ? <> — {REASONS[item.reason] ?? item.reason}</> : null}
             {item.note ? <p>{item.note}</p> : null}
-            {item.delivery ? <p>Delivery {item.delivery.status.toLowerCase()} to {item.delivery.to} · attempt {item.delivery.attempts}</p> : null}
+            {item.delivery ? <p>Email {item.delivery.status === 'AMBIGUOUS' ? 'possibly sent' : item.delivery.status.toLowerCase()} to {item.delivery.to} · attempt {item.delivery.attempts}</p> : null}
             <p><Link to={item.link?.path ?? `/admin/events/${eventId}/roster`}>{item.link?.label ?? 'Open related record'}</Link></p>
             {item.resolvedAt ? (
               <p>Resolved {new Date(item.resolvedAt).toLocaleString()}</p>
             ) : (
               <>
                 <p>
-                  <label htmlFor={`reason-${item.id}`}>Short resolution reason</label>
+                  <label htmlFor={`reason-${item.id}`}>Short reason for resolving</label>
                   <input id={`reason-${item.id}`} aria-describedby={`reason-hint-${item.id}`} required minLength={3} maxLength={500} value={reasons[item.id] ?? ''} onChange={(event) => setReasons((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="What did you check or change?" /><span id={`reason-hint-${item.id}`} className="field-hint">Don’t record medical or other sensitive details.</span>
                 </p>
-                <button type="button" disabled={busy || (reasons[item.id] ?? '').trim().length < 3} onClick={() => void resolve(item)}>Acknowledge or resolve</button>
+                <button type="button" disabled={busy || (reasons[item.id] ?? '').trim().length < 3} onClick={() => void resolve(item)}>Mark as resolved</button>
                 {item.registration && !item.reason.startsWith('payment_') ? <>
                   <p><label htmlFor={`withdrawal-reason-${item.id}`}>Withdrawal reason</label><select id={`withdrawal-reason-${item.id}`} required value={withdrawalReasons[item.id] ?? ''} onChange={(event) => setWithdrawalReasons((current) => ({ ...current, [item.id]: event.target.value }))}>
                     <option value="">Choose a reason</option><option>Unable to attend</option><option>Late withdrawal</option><option>Ineligible correction</option><option>Did not arrive</option><option>Other</option>
