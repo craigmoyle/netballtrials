@@ -5,8 +5,9 @@ import { normalizeEmail } from '../auth/service';
 import { generateToken, hashToken, LOGIN_TOKEN_TTL_MINUTES } from '../auth/tokens';
 import { VERIFICATION_WINDOW_MINUTES } from '../registrations/unverified';
 
+export { INCOMPLETE_REGISTRATION_RETENTION_DAYS } from '../retention/service';
+
 export const PARENT_SESSION_TTL_HOURS = 12;
-export const INCOMPLETE_REGISTRATION_RETENTION_DAYS = 30;
 export const PARENT_EMAIL_LIMIT = 3;
 export const PARENT_EMAIL_WINDOW_MS = LOGIN_TOKEN_TTL_MINUTES * 60_000;
 export class ParentAccessError extends Error {

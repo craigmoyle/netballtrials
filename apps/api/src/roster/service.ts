@@ -105,7 +105,7 @@ export async function correctRegistration(
     `);
     const registration = await tx.registration.findFirst({
       where: { id: registrationId, eventId, anonymizedAt: null },
-      include: { policySnapshot: true },
+      include: { policySnapshot: { select: { competitionYear: true, minAge: true, maxAge: true } } },
     });
     if (!registration || isPastRetentionCutoff(event.eventDate, now)) throw new RosterCorrectionError('not_found');
 
@@ -263,7 +263,7 @@ export async function markRegistrationDuplicate(
     const registrations = await tx.registration.findMany({
       where: { id: { in: [registrationId, duplicateOfRegistrationId] }, eventId, anonymizedAt: null },
       orderBy: { id: 'asc' },
-      include: { policySnapshot: true },
+      include: { policySnapshot: { select: { competitionYear: true, minAge: true, maxAge: true } } },
     });
     const registration = registrations.find((row) => row.id === registrationId);
     const retained = registrations.find((row) => row.id === duplicateOfRegistrationId);

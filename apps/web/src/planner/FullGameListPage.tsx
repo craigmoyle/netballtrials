@@ -4,7 +4,8 @@ import { measureOpponentVariety, POSITIONS, type EventCourtColorDTO, type EventD
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { useUnsavedSignOut } from '../useUnsavedSignOut';
 import { GAME_VIEWS, gameViewFromSearch, type GameView } from './game-views';
-import { PlayerReferenceReport, PlayerStatisticsReport } from './PlayerReports';
+import { lockedRoundsNote } from './locked-rounds';
+import { colorFor, PlayerReferenceReport, PlayerStatisticsReport } from './PlayerReports';
 
 type ViewMode = GameView;
 type DisplayPlayer = { playerName: string; bibNumber: number | null };
@@ -16,11 +17,6 @@ function slotKey(slot: { round: number; court: number; position: string; team: n
 
 function planSlot(slot: RoundSlotDTO): PlanSlotInputDTO {
   return { round: slot.round, court: slot.court, position: slot.position, team: slot.team === 0 ? 0 : 1, registrationId: slot.registrationId };
-}
-
-function colorFor(colors: EventCourtColorDTO[], court: number, team: 0 | 1) {
-  const pair = colors.find((item) => item.court === court);
-  return team === 0 ? pair?.teamAColor ?? null : pair?.teamBColor ?? null;
 }
 
 function sortedSlots(slots: PlanSlotInputDTO[]): PlanSlotInputDTO[] {
@@ -549,6 +545,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
 
   async function saveSuffix(overrideWarnings = false) {
     if (!plan || !suffixEditing || missingSuffixReplacements || !suffixDirty || stalePlan || busy) return;
+    const locked = lockedRoundsNote(plan.frozenThroughRound, suffixFromRound - 1);
+    if (locked && !overrideWarnings && !window.confirm(`Save these replacements?${locked}`)) return;
     setBusy(true);
     setWarnings([]);
     setActionError(null);
@@ -795,12 +793,12 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
               {suffixEditing && suffixDirty ? <p className="game-revision-subtitle">Save or cancel the replacement changes before opening revision history.</p> : null}
               {historyOpen ? (
                 <div>
-                  <p className="game-revision-subtitle">Earlier revisions</p>
+                  <p className="game-revision-subtitle">Other revisions</p>
                   {revisions.filter((revision) => revision.id !== plan?.id).length > 0 ? (
                     <ul>{revisions.filter((revision) => revision.id !== plan?.id).map((revision) => (
-                      <li key={revision.id}><button type="button" disabled={busy} onClick={() => void openRevision(revision)}>View revision {revision.revision}</button></li>
+                      <li key={revision.id}><button type="button" disabled={busy} onClick={() => void openRevision(revision)}>View revision {revision.revision}</button> <small>{revision.status === 'DRAFT' ? 'Draft' : 'Published'} <time dateTime={revision.publishedAt ?? revision.createdAt}>{new Date(revision.publishedAt ?? revision.createdAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', dateStyle: 'medium', timeStyle: 'short' })}</time></small></li>
                     ))}</ul>
-                  ) : <p>No earlier revisions.</p>}
+                  ) : <p>No other revisions.</p>}
                 </div>
               ) : null}
             </section>

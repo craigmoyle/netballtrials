@@ -5,18 +5,10 @@ import { ApiError, type ApiClient as Client } from '../api/client';
 import { HelpTip } from './HelpTip';
 import { useUnsavedWarning } from '../useUnsavedSignOut';
 import { label } from '../labels';
+import { melbourneDateTimeInput } from '../eventDeadline';
 
 type Audience = 'participants';
 type FilterStatus = 'all' | 'PAID' | 'PENDING' | 'EXPIRED' | 'FAILED' | 'WITHDRAWN' | 'checked-in' | 'not-checked-in' | 'eligible' | 'ineligible';
-
-function melbourneLocalInput(value: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date(value));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
-}
 
 function templateErrorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.message === 'unsupported_template_fields'
@@ -264,7 +256,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
     setSelectedIds(item.recipientIds);
     setSubject(item.subject);
     setText(item.body);
-    setScheduleAt(melbourneLocalInput(item.scheduledAt));
+    setScheduleAt(melbourneDateTimeInput(item.scheduledAt));
     setEditingScheduled({ id: item.id, updatedAt: item.updatedAt });
     setCommunicationStep('compose');
     setAssociationFilter('all');
@@ -404,7 +396,7 @@ function CommunicationsPage({ client, eventId }: { client: Client; eventId: stri
         {deliveries.length === 0 ? <p>No messages sent for this event yet.</p> : <ul>{deliveries.map((entry) => (
           <li key={entry.id}>
             {entry.status === 'ANONYMIZED' ? 'Details removed under data retention rules' : entry.subject || '(no subject)'} — {label(entry.kind)} — {deliveryStatus(entry)}
-            {entry.status !== 'ANONYMIZED' ? <details><summary>Message details</summary><p>Recipient: {entry.to}</p><p>Created: <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time></p>{entry.sentAt ? <p>Sent: <time dateTime={entry.sentAt}>{new Date(entry.sentAt).toLocaleString()}</time></p> : null}<pre>{entry.body}</pre></details> : null}
+            {entry.status !== 'ANONYMIZED' ? <details><summary>Message details</summary><p>Recipient: {entry.to}</p><p>Created: <time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' })}</time></p>{entry.sentAt ? <p>Sent: <time dateTime={entry.sentAt}>{new Date(entry.sentAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' })}</time></p> : null}<pre>{entry.body}</pre></details> : null}
             {entry.status === 'FAILED' ? <button type="button" disabled={busy} onClick={() => void retryDelivery(entry)}>Retry this email</button> : null}
             {entry.status === 'AMBIGUOUS' ? <button type="button" disabled={busy} onClick={() => void retryDelivery(entry, true)}>Retry email that may have sent</button> : null}
           </li>

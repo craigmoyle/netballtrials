@@ -4,7 +4,7 @@ import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { signInAsNewAdmin } from '../helpers/auth';
 import { seedEventWithPlayers } from '../helpers/planner';
-import { withdrawRegistration } from '../../registrations/service';
+import { withdrawPlayer } from '../helpers/roster';
 
 const app = createApp();
 
@@ -137,7 +137,7 @@ describe('planner routes', () => {
     const published = await app.inject({ method: 'POST', url: `/api/admin/events/${event.id}/plan/publish`, payload: { planId: generated.json().id }, cookies: { nt_session: cookie } });
     const completed = await app.inject({ method: 'POST', url: `/api/admin/events/${event.id}/plan/rounds/1/complete`, payload: { sourcePlanId: published.json().id }, cookies: { nt_session: cookie } });
     const prefix = await prisma.roundSlot.findMany({ where: { planId: completed.json().id, round: 1 } });
-    await withdrawRegistration(prisma, event.id, prefix[0].registrationId, new Date());
+    await withdrawPlayer(event.id, prefix[0].registrationId);
 
     const reconciled = await app.inject({ method: 'POST', url: `/api/admin/events/${event.id}/plan/reconcile`, cookies: { nt_session: cookie } });
 
@@ -195,7 +195,7 @@ describe('planner routes', () => {
     const before = await prisma.roundPlanPlayer.findUniqueOrThrow({ where: { planId_registrationId: { planId, registrationId: firstSlot.registrationId } } });
     const published = await app.inject({ method: 'POST', url: `/api/admin/events/${event.id}/plan/publish`, payload: { planId }, cookies: { nt_session: cookie } });
     expect(published.statusCode).toBe(200);
-    await withdrawRegistration(prisma, event.id, firstSlot.registrationId, new Date());
+    await withdrawPlayer(event.id, firstSlot.registrationId);
     await prisma.event.update({ where: { id: event.id }, data: { venue: 'Corrected venue' } });
 
     await configureCourtColors(event.id);

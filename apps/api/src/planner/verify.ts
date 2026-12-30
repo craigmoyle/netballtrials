@@ -58,20 +58,20 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
 
     const player = playersById.get(slot.registrationId);
     if (!player) {
-      gaps.push(noSolution(`The plan includes an unknown registration ${slot.registrationId}`, {
+      gaps.push(noSolution(`Round ${slot.round} includes someone who hasn’t paid or isn’t checked in`, {
         registrationId: slot.registrationId,
       }));
       continue;
     }
     if (inactive.has(slot.registrationId) && slot.round > (input.frozenThroughRound ?? 0)) {
-      gaps.push(noSolution(`Registration ${slot.registrationId} isn’t playing but appears after the frozen rounds`, {
+      gaps.push(noSolution(`${player.name} isn’t playing but is in round ${slot.round}`, {
         registrationId: slot.registrationId,
         round: slot.round,
       }));
     }
 
     const playerRound = `${slot.registrationId}:${slot.round}`;
-    if (seenInRound.has(playerRound)) gaps.push(noSolution(`Registration ${slot.registrationId} appears twice in round ${slot.round}`));
+    if (seenInRound.has(playerRound)) gaps.push(noSolution(`${player.name} appears twice in round ${slot.round}`));
     seenInRound.add(playerRound);
 
     const place = `${slot.round}:${slot.court}:${slot.position}:${slot.team}`;
@@ -87,7 +87,8 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
     const selected = [player.rank1, player.rank2, player.rank3].filter(Boolean);
     const approvedHistoricalSlot = slot.round <= (input.frozenThroughRound ?? 0) && approved.has(slotKey(slot));
     if (!approvedHistoricalSlot && !player.optInExtra && !selected.includes(slot.position)) {
-      gaps.push(noSolution(`${player.name} is not opted in but is assigned ${slot.position}`));
+      const { round, court, team, position, registrationId } = slot;
+      gaps.push({ code: 'position_preference_warning', message: `${player.name} is not opted in to ${position}`, detail: { round, court, team, position, registrationId } });
     }
   }
 
@@ -133,7 +134,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
 
   const counts = activePlayers.map((player) => appearances.get(player.registrationId) ?? 0);
   if (counts.length > 0 && Math.max(...counts) - Math.min(...counts) > 1) {
-    gaps.push(noSolution(`Players get between ${Math.min(...counts)} and ${Math.max(...counts)} games`));
+    gaps.push({ code: 'game_count_fairness_warning', message: `Players get between ${Math.min(...counts)} and ${Math.max(...counts)} games` });
   }
 
   const timeMinutes = totalTimeMinutes(plan.rounds, input.playMinutes, input.changeoverMinutes);

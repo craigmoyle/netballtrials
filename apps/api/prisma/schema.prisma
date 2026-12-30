@@ -128,7 +128,6 @@ model EventPolicySnapshot {
   registrations       Registration[]
 
   @@unique([eventId, version])
-  @@index([eventId])
 }
 
 model MemberAssociation {
@@ -465,7 +464,6 @@ model RoundPlan {
   players           RoundPlanPlayer[]
 
   @@unique([eventId, revision])
-  @@index([eventId])
 }
 
 model RoundPlanPlayer {
@@ -496,7 +494,6 @@ model RoundSlot {
 
   @@unique([planId, round, court, position, team])
   @@unique([planId, round, registrationId])
-  @@index([planId, round])
 }
 
 model AuditEvent {

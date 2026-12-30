@@ -148,7 +148,7 @@ export async function updateParentRegistration(
           parentEmailVerifiedAt: { not: null },
           anonymizedAt: null,
         },
-        include: { event: true, policySnapshot: true },
+        include: { event: true, policySnapshot: { select: { competitionYear: true, minAge: true, maxAge: true } } },
       });
       if (!registration) throw new ParentAccessError('not_found');
       const currentDto = parentRegistrationDto(registration, now);

@@ -122,6 +122,8 @@ Confirmation and the one-hour limit:
 - Confirmation stops at the deadline. Every five minutes the API deletes expired, unconfirmed registrations and their links.
 - A failed verification email stays in Needs attention after the registration is deleted, because it can mean the mail provider is down.
 
+When a family submits a player who already has a registration for the event, the screen says the same thing every time. Any help goes by email to the address on file, never to the address just typed. An unpaid registration gets the way to pay, and a withdrawn one says to contact the club.
+
 Duplicate matching uses the event plus exact player name and DOB. A duplicate is not merged into a permanent identity. The retained record remains authoritative for operations, and the duplicate record is marked with an event-local reference and reason. A registration or payment is never resurrected automatically from a late Stripe event; any exceptional reinstatement is an explicit, audited Admin action.
 
 ### Parent and guardian portal

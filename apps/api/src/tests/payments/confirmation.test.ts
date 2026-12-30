@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../../db';
 import { confirmPayment } from '../../payments/webhook';
-import { withdrawRegistration } from '../../registrations/service';
+import { withdrawPlayer } from '../helpers/roster';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 
@@ -108,7 +108,7 @@ describe('confirmPayment', () => {
       const snapshot = await query(args);
       if (!withdrawn && args.where.id === registration.id) {
         withdrawn = true;
-        await withdrawRegistration(prisma, registration.eventId, registration.id, now, async () => true);
+        await withdrawPlayer(registration.eventId, registration.id);
       }
       return snapshot;
     } } } });

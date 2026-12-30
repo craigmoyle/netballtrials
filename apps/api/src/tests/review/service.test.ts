@@ -172,6 +172,26 @@ describe('review queue', () => {
     expect(await prisma.reviewItem.count({ where: { eventId: event.id } })).toBe(5);
   });
 
+  it('keeps accepted plan warnings resolved when a round is completed, but raises new ones', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    const revision = (number: number, messages: string[]) => prisma.roundPlan.create({ data: {
+      eventId: event.id, revision: number, seed: 1, status: 'PUBLISHED', rounds: 2, courts: 1,
+      playMinutes: 8, changeoverMinutes: 2, windowMinutes: 30,
+      validationWarnings: messages.map((message) => ({ code: 'missing_court_visit', message })),
+    } });
+    await revision(1, ['Ada misses court 1.', 'Bea misses court 2.']);
+    await ensureReviewItems(prisma, event.id);
+    const [item] = await listReviewQueue(prisma, event.id);
+    await resolveReviewItem(prisma, event.id, item.id, { resolvedByUserId: 'u1', note: 'Accepted' }, new Date());
+
+    await revision(2, ['Bea misses court 2.', 'Ada misses court 1.']);
+    await ensureReviewItems(prisma, event.id);
+    expect(await listReviewQueue(prisma, event.id)).toEqual([]);
+    await revision(3, ['Cy misses court 1.']);
+    await ensureReviewItems(prisma, event.id);
+    expect((await listReviewQueue(prisma, event.id)).map((row) => row.note)).toEqual(['Cy misses court 1.']);
+  });
+
   it('does not overwrite an existing resolution', async () => {
     const event = await prisma.event.create({ data: eventFixture() });
     await seedPaidFlagged(event.id);

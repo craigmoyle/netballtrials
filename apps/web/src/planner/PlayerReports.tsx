@@ -112,7 +112,7 @@ export function PlayerStatisticsReport({ plan, reportPlayers, assignmentsByPlaye
   </section>;
 }
 
-function colorFor(colors: EventCourtColorDTO[], court: number, team: 0 | 1) {
+export function colorFor(colors: EventCourtColorDTO[], court: number, team: 0 | 1) {
   const pair = colors.find((item) => item.court === court);
   return team === 0 ? pair?.teamAColor ?? null : pair?.teamBColor ?? null;
 }

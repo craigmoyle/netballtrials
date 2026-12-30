@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { ReviewItemDTO } from '@netball-trials/types';
 
@@ -46,7 +47,7 @@ function warningText(warnings: unknown): string | null {
   if (!Array.isArray(warnings)) return null;
   const messages = warnings.map((warning) => typeof warning === 'object' && warning !== null && 'message' in warning
     ? String(warning.message) : '').filter(Boolean);
-  return messages.length ? messages.join(' ') : null;
+  return messages.length ? messages.sort().join(' ') : null;
 }
 
 /** Materialise read-time projections into the existing durable review queue once. */
@@ -78,10 +79,11 @@ export async function ensureReviewItems(prisma: PrismaClient, eventId: string): 
       where: { anchorEventId: eventId, status: 'FAILED' }, select: { id: true, error: true, attempts: true },
     }),
     prisma.roundPlan.findFirst({
-      where: { eventId }, orderBy: [{ revision: 'desc' }], select: { id: true, validationWarnings: true },
+      where: { eventId }, orderBy: [{ revision: 'desc' }], select: { validationWarnings: true },
     }),
   ]);
 
+  const planWarnings = warningText(latestPlan?.validationWarnings);
   const data: Prisma.ReviewItemCreateManyInput[] = [
     ...flagged.map((registration) => ({
       eventId, registrationId: registration.id, reason: 'age_out_of_range', dedupeKey: `registration:${registration.id}:age_out_of_range`,
@@ -110,9 +112,10 @@ export async function ensureReviewItems(prisma: PrismaClient, eventId: string): 
       eventId, registrationId: null, reason: 'scheduled_message_failed', note: message.error,
       dedupeKey: `site-scheduled:${message.id}:failed:${message.attempts}`,
     })),
-    ...(latestPlan && warningText(latestPlan.validationWarnings) ? [{
+    // Keyed by content: completing a round copies the plan, and accepted warnings must not come back each time.
+    ...(planWarnings ? [{
       eventId, registrationId: null, reason: 'planner_reconciliation',
-      note: warningText(latestPlan.validationWarnings), dedupeKey: `plan:${latestPlan.id}:warnings`,
+      note: planWarnings, dedupeKey: `plan-warnings:${eventId}:${createHash('sha256').update(planWarnings).digest('hex')}`,
     }] : []),
   ];
   // Delivery keys carry the attempt so a failure after a resolved one is a new item. Skip it while an

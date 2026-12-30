@@ -93,7 +93,7 @@ export function ReviewPage({ client, eventId }: { client: Client; eventId: strin
             {item.delivery ? <p>Email {item.delivery.status === 'AMBIGUOUS' ? 'possibly sent' : item.delivery.status.toLowerCase()} to {item.delivery.to} · attempt {item.delivery.attempts}</p> : null}
             <p><Link to={item.link?.path ?? `/admin/events/${eventId}/roster`}>{item.link?.label ?? 'Open related record'}</Link></p>
             {item.resolvedAt ? (
-              <p>Resolved {new Date(item.resolvedAt).toLocaleString()}</p>
+              <p>Resolved {new Date(item.resolvedAt).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne' })}</p>
             ) : (
               <>
                 <p>

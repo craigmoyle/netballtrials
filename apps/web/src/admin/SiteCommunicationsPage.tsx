@@ -3,18 +3,10 @@ import type { EmailTemplateDTO, EventDTO, MemberAssociationDTO, SiteAssociationC
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { useUnsavedWarning } from '../useUnsavedSignOut';
 import { label } from '../labels';
+import { melbourneDateTimeInput } from '../eventDeadline';
 
 type Audience = 'participants' | 'associations';
 type Tab = 'associations' | 'templates';
-
-function melbourneLocalInput(value: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Australia/Melbourne', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(new Date(value));
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
-  return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
-}
 
 function templateErrorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError && error.message === 'unsupported_template_fields'
@@ -218,7 +210,7 @@ export function SiteCommunicationsPage({ client }: { client: Client }) {
     setSelectedAssociationIds(campaign.associationIds);
     setSubject(campaign.subject);
     setText(campaign.body);
-    setScheduleAt(campaign.scheduledAt ? melbourneLocalInput(campaign.scheduledAt) : '');
+    setScheduleAt(campaign.scheduledAt ? melbourneDateTimeInput(campaign.scheduledAt) : '');
     setEditingCampaign({ id: campaign.id, updatedAt: campaign.updatedAt });
     invalidatePreview();
     setNotice('Editing scheduled message. Preview it before saving changes.');

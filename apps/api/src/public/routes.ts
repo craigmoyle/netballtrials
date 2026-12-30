@@ -12,6 +12,7 @@ import {
 import type { RegistrationInput } from '../registrations/schemas';
 import { reserveVerificationSend, sendRegistrationEmailVerification } from '../parents/access';
 import { normalizeEmail } from '../auth/service';
+import { publicApiOrigin } from '../policy';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { processPaymentEvent, registerStripeWebhookRoute } from '../payments/webhook';
 import type { WebhookEvent } from '../payments/provider';
@@ -21,11 +22,6 @@ const REGISTRATION_LIMIT = 10;
 const REGISTRATION_WINDOW_MS = 15 * 60_000;
 const REGISTRATION_FOLLOW_UP_LIMIT = 3;
 const NEUTRAL_ACKNOWLEDGEMENT = { status: 'received' } as const;
-
-function publicApiOrigin(deps: AppDeps): string {
-  const hostedTestMode = deps.env.APP_ENV === 'testing' && deps.env.NODE_ENV === 'production';
-  return (hostedTestMode ? deps.env.WEB_ORIGIN : deps.env.API_PUBLIC_URL).replace(/\/$/, '');
-}
 
 function registrationRateKey(eventId: string, clientIp: string): string {
   return createHash('sha256')
@@ -58,10 +54,14 @@ async function sendDuplicateGuidance(
       );
       return;
     }
+    // Sent only to the address on file, and without player details, in case someone else typed the names.
+    const unpaid = ['EXPIRED', 'FAILED'].includes(registration.status);
     await deps.mailer.send({
       to: registration.parentEmail,
       subject: 'Netball Trials registration help',
-      text: 'A registration request needs your attention. Please check the original registration email or contact the club. We cannot send registration details to a different address.',
+      text: `Someone tried to register a player who already has a registration under this email address. ${unpaid
+        ? `That registration isn’t complete because it hasn’t been paid for. To pay, sign in to Manage registrations: ${deps.env.WEB_ORIGIN}/manage-registration`
+        : 'That registration is no longer active and can’t be restarted online. If the player wants to take part, contact the club.'}\n\nIf this wasn’t you, ignore this email.`,
     });
   } catch {
     // Do not reveal delivery or registration state to the address supplied in a duplicate attempt.
@@ -112,7 +112,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
 
   app.get('/api/public/events/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const event = await getPublicEvent(deps.prisma, id, publicApiOrigin(deps));
+    const event = await getPublicEvent(deps.prisma, id, publicApiOrigin(deps.env));
     if (!event) {
       return reply.code(404).send({ error: 'not_found' });
     }
@@ -137,12 +137,10 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
     const ticket = await getTicket(deps.prisma, registration.qrToken);
     if (!ticket) return { status: registration.status };
     const token = encodeURIComponent(registration.qrToken);
-    const hostedTestMode = deps.env.APP_ENV === 'testing' && deps.env.NODE_ENV === 'production';
-    const publicApiOrigin = (hostedTestMode ? deps.env.WEB_ORIGIN : deps.env.API_PUBLIC_URL).replace(/\/$/, '');
     return {
       status: registration.status,
       ticketPath: `/ticket/${token}`,
-      calendarUrl: `${publicApiOrigin}/api/public/ticket/${token}/calendar`,
+      calendarUrl: `${publicApiOrigin(deps.env)}/api/public/ticket/${token}/calendar`,
       ticket,
     };
   });
@@ -184,7 +182,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
         id,
         req.body as RegistrationInput,
         now,
-        publicApiOrigin(deps),
+        publicApiOrigin(deps.env),
       );
       const sent = await sendRegistrationEmailVerification(deps, registration, now);
       if (sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
@@ -206,7 +204,7 @@ export function registerPublicRoutes(app: FastifyInstance, deps: AppDeps): void 
           // Errors about the stored address are only shown to someone who typed that address.
           const ownAddress = registration?.parentEmail === submitted;
           let followUp = false;
-          if (registration && ['PENDING', 'PAID'].includes(registration.status)) {
+          if (registration) {
             const followUpKey = createHash('sha256').update(`registration-follow-up\0${registration.id}`).digest('hex');
             followUp = await consumeRateLimit(deps.prisma, followUpKey, now, REGISTRATION_FOLLOW_UP_LIMIT, REGISTRATION_WINDOW_MS);
           }

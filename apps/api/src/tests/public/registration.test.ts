@@ -130,7 +130,20 @@ describe('POST /api/public/events/:id/registrations', () => {
     expect(await prisma.registration.count({ where: { eventId } })).toBe(1);
     expect(await prisma.registration.findFirstOrThrow({ where: { eventId } })).toMatchObject({ status, checkoutAttempt: 0 });
     expect(payment.checkouts).toHaveLength(0);
-    expect(mailer.sent).toHaveLength(0);
+    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent[0]).toMatchObject({ to: 'anne@example.com', text: expect.stringMatching(/hasn’t been paid for.*\/manage-registration/) });
+    expect(mailer.sent[0].text).not.toMatch(/Ada|Lovelace/);
+  });
+
+  it('tells the address on file, not the one typed, that a withdrawn registration needs the club', async () => {
+    await prisma.registration.create({ data: registrationFixture(eventId, {
+      dateOfBirth: new Date('2012-04-02T00:00:00.000Z'), status: 'WITHDRAWN', parentEmail: 'on-file@example.com',
+    }) });
+    const response = await app.inject({ method: 'POST', url: `/api/public/events/${eventId}/registrations`, payload: { ...payload, parentEmail: 'someone-else@example.com' } });
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ status: 'received' });
+    expect(mailer.sent.map((message) => message.to)).toEqual(['on-file@example.com']);
+    expect(mailer.sent[0].text).toMatch(/no longer active.*contact the club/);
   });
 
   it('creates Checkout only after the parent verifies their email when Stripe is selected', async () => {

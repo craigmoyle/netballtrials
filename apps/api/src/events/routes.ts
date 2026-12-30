@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { EventValidationError, type AnnualCloneInput, type EventInput, type EventPatch } from './schemas';
-import { DEFAULT_POLICY_URL } from '../policy';
+import { DEFAULT_POLICY_URL, publicApiOrigin } from '../policy';
 import { requestNow } from '../http-time';
 import { cloneAnnualEvent, createEvent, closeEvent, deleteEvent, EventLifecycleError, getEvent, listEvents, openEvent, updateEvent } from './service';
 
@@ -23,11 +23,6 @@ function pdfFromPayload(value: string): Buffer | null {
 
 function safeFilename(value: string): string {
   return value.replace(/[^A-Za-z0-9._-]/g, '_');
-}
-
-function publicApiOrigin(deps: AppDeps): string {
-  const hostedTestMode = deps.env.APP_ENV === 'testing' && deps.env.NODE_ENV === 'production';
-  return (hostedTestMode ? deps.env.WEB_ORIGIN : deps.env.API_PUBLIC_URL).replace(/\/$/, '');
 }
 
 export function registerEventRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -64,7 +59,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: AppDeps): void {
         ...body,
         actorUserId: req.adminUserId,
         now: requestNow(req),
-        policySnapshotBaseUrl: publicApiOrigin(deps),
+        policySnapshotBaseUrl: publicApiOrigin(deps.env),
       });
       if (!event) return reply.code(404).send({ error: 'not_found' });
       return event;
@@ -93,7 +88,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: AppDeps): void {
       const event = await cloneAnnualEvent(deps.prisma, id, (req.body ?? {}) as AnnualCloneInput, {
         actorUserId: req.adminUserId,
         now: requestNow(req),
-        policyDocumentBaseUrl: publicApiOrigin(deps),
+        policyDocumentBaseUrl: publicApiOrigin(deps.env),
       });
       if (!event) return reply.code(404).send({ error: 'not_found' });
       return reply.code(201).send(event);
@@ -113,7 +108,7 @@ export function registerEventRoutes(app: FastifyInstance, deps: AppDeps): void {
     if (parsedBytes.length > MAX_POLICY_BYTES) return reply.code(413).send({ error: 'file_too_large' });
     const bytes = Uint8Array.from(parsedBytes);
     const { id } = req.params as { id: string };
-    const policyUrl = `${publicApiOrigin(deps)}/api/public/events/${id}/policy-document`;
+    const policyUrl = `${publicApiOrigin(deps.env)}/api/public/events/${id}/policy-document`;
     const stored = await deps.prisma.$transaction(async (tx) => {
       await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Event" WHERE "id" = ${id} FOR UPDATE`);
       const event = await tx.event.findUnique({ where: { id } });
