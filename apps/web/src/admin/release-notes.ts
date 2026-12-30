@@ -7,6 +7,17 @@ export type ReleaseNote = {
 export const releaseNotes: ReleaseNote[] = [
   {
     date: '2026-12-30',
+    title: 'Clearer follow-up for families and Admins',
+    changes: [
+      'If a family registers again after their payment expired, or after withdrawing, we now email the address on file to say what to do next. Before, nothing was sent.',
+      'Plan warnings you’ve accepted no longer come back to Needs attention each time you complete a round.',
+      'Publishing a plan rebuilt from a later round now warns you which rounds it will mark complete.',
+      'Club audit log can load older entries. Before, it stopped at the latest 250.',
+      'Revision history shows whether each revision is a draft or published, and when. Draft schedules say Team A and Team B.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     title: 'More varied opponents, and clearer times and totals',
     changes: [
       'Plans now give players far fewer repeat opponents. Court visits, positions and minimum games follow the same rules as before.',

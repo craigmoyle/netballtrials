@@ -3,6 +3,7 @@ import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { createHash } from 'node:crypto';
 import { requestNow } from '../http-time';
+import { publicApiOrigin } from '../policy';
 import { consumeRateLimit } from '../security/rate-limit';
 import { sendCheckoutContinuation, sendRecoveredCheckoutContinuation } from './checkout';
 import { sendRegistrationEmailVerification } from '../parents/access';
@@ -20,11 +21,6 @@ function sendReceivedOrRetry(reply: FastifyReply, sent: boolean | 'rate_limited'
   if (sent === 'rate_limited') return reply.code(429).send({ error: 'verification_rate_limited' });
   if (!sent) return reply.code(503).send({ error: nextStep === 'verify-email' ? 'email_verification_unavailable' : 'checkout_unavailable' });
   return reply.code(202).send({ status: 'received', nextStep });
-}
-
-function publicApiOrigin(deps: AppDeps): string {
-  const hostedTestMode = deps.env.APP_ENV === 'testing' && deps.env.NODE_ENV === 'production';
-  return (hostedTestMode ? deps.env.WEB_ORIGIN : deps.env.API_PUBLIC_URL).replace(/\/$/, '');
 }
 
 export function registerAdminRegistrationRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -54,7 +50,7 @@ export function registerAdminRegistrationRoutes(app: FastifyInstance, deps: AppD
         req.body as RegistrationInput,
         now,
         req.adminUserId,
-        publicApiOrigin(deps),
+        publicApiOrigin(deps.env),
       );
       const nextStep = registration.parentEmailVerifiedAt ? 'checkout' : 'verify-email';
       const sent = nextStep === 'checkout'

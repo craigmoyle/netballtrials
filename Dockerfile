@@ -8,6 +8,8 @@ COPY . .
 RUN npm ci --workspace=@netball-trials/api --workspace=@netball-trials/types --include-workspace-root
 RUN npm exec --workspace=@netball-trials/api -- prisma generate
 RUN npm run build --workspace=@netball-trials/api
+# Compiling TypeScript as it runs costs the API about 60 MB. Jobs are short, so they still run from source.
+RUN npm run bundle --workspace=@netball-trials/api
 
 # Migration jobs retain the Prisma CLI and run one migration command per manual promotion.
 FROM build AS api-migrate
@@ -28,4 +30,4 @@ WORKDIR /app
 EXPOSE 3000
 USER node
 # Not `npm run start`: npm does not pass SIGTERM on, so in-flight work would never drain.
-CMD ["sh", "-c", "cd apps/api && exec node --import tsx src/index.ts"]
+CMD ["sh", "-c", "cd apps/api && exec node dist/index.js"]

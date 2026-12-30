@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Prisma, type Event, type PrismaClient } from '@prisma/client';
-import { DEFAULT_POLICY_URL } from '../policy';
+import { DEFAULT_POLICY_URL, policySnapshotUrl } from '../policy';
 import { ageAtDecember31, isAgeInRange } from '../registrations/eligibility';
 import { localDateTimeToUtc } from '../time/melbourne';
 import {
@@ -201,10 +201,6 @@ type LifecycleOptions = {
   reason?: string;
   policySnapshotBaseUrl?: string;
 };
-
-function policySnapshotUrl(baseUrl: string, eventId: string, version: number): string {
-  return `${baseUrl.replace(/\/$/, '')}/api/public/events/${eventId}/policy-snapshots/${version}`;
-}
 
 export async function openEvent(
   prisma: PrismaClient,

@@ -366,7 +366,7 @@ export async function completeLateArrival(
     const event = await tx.event.findUnique({ where: { id: eventId } });
     if (!event || event.status === 'DRAFT' || !isEventDate(event.eventDate, now)) throw new LateArrivalError('unavailable');
     await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Registration" WHERE "id" = ${registrationId} AND "eventId" = ${eventId} FOR UPDATE`);
-    const registration = await tx.registration.findFirst({ where: { id: registrationId, eventId }, include: { policySnapshot: true } });
+    const registration = await tx.registration.findFirst({ where: { id: registrationId, eventId }, include: { policySnapshot: { select: { competitionYear: true, minAge: true, maxAge: true } } } });
     if (!registration) throw new LateArrivalError('not_found');
     if (!['PAID'].includes(registration.status)) throw new LateArrivalError('payment_unverified');
     if (registration.removedAt || registration.status !== 'PAID') throw new LateArrivalError('removed');

@@ -27,8 +27,11 @@ function ensureWorker(): Promise<void> {
   const current = new Worker(`
     const { parentPort, workerData } = require('node:worker_threads');
     (async () => {
-      const { tsImport } = await import('tsx/esm/api');
-      const generator = await tsImport(workerData.moduleUrl, workerData.moduleUrl);
+      const { moduleUrl } = workerData;
+      // The deployed API is bundled to JavaScript; everything else runs the TypeScript source.
+      const generator = moduleUrl.endsWith('.ts')
+        ? await (await import('tsx/esm/api')).tsImport(moduleUrl, moduleUrl)
+        : await import(moduleUrl);
       parentPort.postMessage({ type: 'ready' });
       parentPort.on('message', (job) => {
         parentPort.postMessage({

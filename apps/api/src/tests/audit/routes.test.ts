@@ -41,6 +41,21 @@ describe('club audit log', () => {
     expect(response.json().records).toEqual([expect.objectContaining({ actorEmail: 'audit@example.test' })]);
   });
 
+  it('pages back through older entries without gaps or repeats', async () => {
+    const event = await prisma.event.create({ data: eventFixture() });
+    // The same time for every entry, so order falls back to the id.
+    await prisma.auditEvent.createMany({ data: Array.from({ length: 5 }, (_, index) => ({ eventId: event.id, action: `A${index}`, entityType: 'Event', entityId: event.id, createdAt: new Date('2026-09-01T00:00:00Z') })) });
+    const seen: string[] = [];
+    let before = '';
+    for (const more of [true, true, false]) {
+      const page = (await app.inject({ method: 'GET', url: `/api/admin/audit-log?eventId=${event.id}&limit=2${before ? `&before=${before}` : ''}`, cookies: { nt_session: cookie } })).json();
+      expect(page.hasMore).toBe(more);
+      seen.push(...page.records.map((record: { action: string }) => record.action));
+      before = page.records.at(-1).id;
+    }
+    expect(seen.sort()).toEqual(['A0', 'A1', 'A2', 'A3', 'A4']);
+  });
+
   it('requires Admin access', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/admin/audit-log' });
     expect(response.statusCode).toBe(401);

@@ -84,7 +84,7 @@ describe('review routes', () => {
   });
   it('requires an admin session', async () => {
     expect(
-      (await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/review` })).statusCode,
+      (await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/needs-attention` })).statusCode,
     ).toBe(401);
   });
   it('rejects Duplicate as a withdrawal reason', async () => {

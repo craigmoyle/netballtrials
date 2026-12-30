@@ -18,6 +18,19 @@ describe('AuditLogPage', () => {
     expect(listAuditLog).toHaveBeenLastCalledWith('e2');
   });
 
+  it('loads older entries on request', async () => {
+    const entry = (id: string, action: string) => ({ id, eventId: 'e1', eventName: '15/U', registrationId: null, actorType: 'SYSTEM', actorEmail: null, action, entityType: 'Event', entityId: 'e1', reason: null, createdAt: '2026-10-28T10:00:00.000Z' });
+    const listAuditLog = vi.fn()
+      .mockResolvedValueOnce({ events: [], records: [entry('2', 'NEWER')], hasMore: true })
+      .mockResolvedValueOnce({ events: [], records: [entry('1', 'OLDER')], hasMore: false });
+    render(<AuditLogPage client={{ listAuditLog } as any} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load older entries' }));
+    expect(await screen.findByText('Older')).toBeInTheDocument();
+    expect(screen.getByText('Newer')).toBeInTheDocument();
+    expect(listAuditLog).toHaveBeenLastCalledWith('', '2');
+    expect(screen.queryByRole('button', { name: 'Load older entries' })).not.toBeInTheDocument();
+  });
+
   it('names parents and volunteers instead of calling them a removed Admin', async () => {
     const entry = (id: string, actorType: string, actorEmail: string | null) => ({ id, eventId: 'e1', eventName: '15/U', registrationId: null, actorType, actorEmail, action: 'EVENT_OPENED', entityType: 'Event', entityId: 'e1', reason: null, createdAt: '2026-10-28T10:00:00.000Z' });
     const listAuditLog = vi.fn().mockResolvedValue({ events: [], records: [entry('1', 'PARENT', 'anne@example.test'), entry('2', 'PARENT', null), entry('3', 'VOLUNTEER', null), entry('4', 'ADMIN', null)] });

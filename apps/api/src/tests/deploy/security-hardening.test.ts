@@ -7,7 +7,7 @@ function repoFile(path: string): string {
 
 describe('deployment security hardening', () => {
   it('starts the API so that SIGTERM reaches its shutdown handler', () => {
-    expect(repoFile('Dockerfile')).toContain('exec node --import tsx src/index.ts');
+    expect(repoFile('Dockerfile')).toContain('exec node dist/index.js');
   });
 
   it('pins production container bases and keeps Dependabot coverage for every Dockerfile directory', () => {

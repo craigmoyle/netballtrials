@@ -4,7 +4,7 @@ import { melbourneDateKey, isAllAbilities } from '@netball-trials/types';
 import { ageAtDecember31, isAgeInRange, normalizePlayerName } from './eligibility';
 import { lockParentEmails } from '../parents/shared';
 import { dropUnverifiedRegistrations } from './unverified';
-import { DEFAULT_POLICY_URL } from '../policy';
+import { DEFAULT_POLICY_URL, policySnapshotUrl } from '../policy';
 import { isUniqueViolation } from '../errors';
 import { registrationInputSchema, type RegistrationInput } from './schemas';
 
@@ -25,10 +25,6 @@ export class RegistrationIneligibleError extends Error {
     super('Player is not eligible for this event');
     this.name = 'RegistrationIneligibleError';
   }
-}
-
-function policySnapshotUrl(baseUrl: string, eventId: string, version: number): string {
-  return `${baseUrl.replace(/\/$/, '')}/api/public/events/${eventId}/policy-snapshots/${version}`;
 }
 
 export class RegistrationConflictError extends Error {
@@ -113,7 +109,8 @@ async function createPendingRegistrationWithPolicy(
         status: { in: ['PENDING', 'PAID', 'WITHDRAWN', 'DUPLICATE', 'EXPIRED', 'FAILED'] },
       };
       await dropUnverifiedRegistrations(tx, now, { eventId, playerNameNormalized, dateOfBirth });
-      const existing = await tx.registration.findFirst({ where: duplicateWhere });
+      // Statuses sort from active to inactive, so a live registration is found before an old one.
+      const existing = await tx.registration.findFirst({ where: duplicateWhere, orderBy: { status: 'asc' } });
       if (existing) throw new RegistrationConflictError('duplicate', existing);
 
       const registration = await tx.registration.create({
@@ -161,7 +158,7 @@ async function createPendingRegistrationWithPolicy(
   } catch (error) {
     if (error instanceof RegistrationConflictError || error instanceof RegistrationValidationError || error instanceof RegistrationIneligibleError) throw error;
     if (isUniqueViolation(error)) {
-      const existing = await prisma.registration.findFirst({ where: duplicateWhere! });
+      const existing = await prisma.registration.findFirst({ where: duplicateWhere!, orderBy: { status: 'asc' } });
       throw new RegistrationConflictError('duplicate', existing);
     }
     throw error;
@@ -187,61 +184,4 @@ export function createAdminPendingRegistration(
   policySnapshotBaseUrl = '',
 ): Promise<Registration> {
   return createPendingRegistrationWithPolicy(prisma, eventId, input, now, true, actorUserId, policySnapshotBaseUrl);
-}
-
-export class RegistrationWithdrawalError extends Error {
-  constructor(readonly code: 'checkout_in_progress' | 'checkout_unavailable') {
-    super(code);
-    this.name = 'RegistrationWithdrawalError';
-  }
-}
-
-export async function withdrawRegistration(
-  prisma: PrismaClient,
-  eventId: string,
-  registrationId: string,
-  now: Date,
-  expireCheckout?: (sessionId: string) => Promise<boolean>,
-  audit: { actorUserId?: string; actorType?: string; reason?: string } = {},
-): Promise<Registration | null> {
-  const snapshot = await prisma.registration.findFirst({
-    where: { id: registrationId, eventId },
-    select: { status: true, checkoutSessionId: true },
-  });
-  if (!snapshot) return null;
-  if (snapshot.status === 'PENDING' && snapshot.checkoutSessionId) {
-    if (!expireCheckout) throw new RegistrationWithdrawalError('checkout_unavailable');
-    try {
-      if (!(await expireCheckout(snapshot.checkoutSessionId))) throw new RegistrationWithdrawalError('checkout_in_progress');
-    } catch (error) {
-      if (error instanceof RegistrationWithdrawalError) throw error;
-      throw new RegistrationWithdrawalError('checkout_unavailable');
-    }
-  }
-
-  return prisma.$transaction(async (tx) => {
-    const event = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE
-    `);
-    if (event.length === 0) return null;
-    const result = await tx.registration.updateMany({
-      where: { id: registrationId, eventId, checkoutSessionId: snapshot.checkoutSessionId, status: { not: 'WITHDRAWN' }, anonymizedAt: null },
-      data: { status: 'WITHDRAWN', checkedInAt: null, checkedInBy: null, bibNumber: null },
-    });
-    if (result.count === 0) {
-      const current = await tx.registration.findFirst({ where: { id: registrationId, eventId }, select: { status: true, checkoutSessionId: true } });
-      if (current?.status === 'PENDING' && current.checkoutSessionId !== snapshot.checkoutSessionId) {
-        throw new RegistrationWithdrawalError('checkout_in_progress');
-      }
-      return null;
-    }
-    const withdrawn = await tx.registration.findUniqueOrThrow({ where: { id: registrationId } });
-    await tx.auditEvent.create({ data: {
-      eventId, registrationId, actorType: audit.actorType ?? (audit.actorUserId ? 'ADMIN' : 'SYSTEM'), actorUserId: audit.actorUserId,
-      action: 'REGISTRATION_WITHDRAWN', entityType: 'Registration', entityId: registrationId,
-      reason: audit.reason ?? 'Registration withdrawn', beforeState: { status: snapshot.status },
-      afterState: { status: 'WITHDRAWN' }, createdAt: now,
-    } });
-    return withdrawn;
-  });
 }

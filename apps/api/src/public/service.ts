@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { melbourneDateKey, type PublicTrialDTO } from '@netball-trials/types';
-import { DEFAULT_POLICY_URL } from '../policy';
+import { DEFAULT_POLICY_URL, policySnapshotUrl } from '../policy';
 import { isPastRetentionCutoff } from '../retention/service';
 import { qrDataUrl } from '../registrations/qr';
 import { buildTrialCalendar } from '../registrations/calendar';
@@ -113,7 +113,7 @@ export async function getPublicEvent(
 ): Promise<PublicEvent | null> {
   const event = await prisma.event.findUnique({
     where: { id },
-    include: { policySnapshots: { orderBy: { version: 'desc' }, take: 1 } },
+    include: { policySnapshots: { orderBy: { version: 'desc' }, take: 1, select: { version: true } } },
   });
   if (!event || event.status === 'DRAFT') {
     return null;
@@ -121,7 +121,7 @@ export async function getPublicEvent(
 
   const latestSnapshot = event.policySnapshots[0];
   const snapshotPolicyUrl = latestSnapshot
-    ? `${policySnapshotBaseUrl.replace(/\/$/, '')}/api/public/events/${event.id}/policy-snapshots/${latestSnapshot.version}`
+    ? policySnapshotUrl(policySnapshotBaseUrl, event.id, latestSnapshot.version)
     : event.policyUrl ?? DEFAULT_POLICY_URL;
 
   return {

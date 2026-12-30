@@ -298,16 +298,13 @@ export function apiClient(baseUrl: string) {
     recordExport: (eventId: string, exportType: PlannerExportType) => request<unknown>(baseUrl, `/api/admin/events/${eventId}/exports/audit`, { method: 'POST', body: JSON.stringify({ exportType }) }),
     getSheetsHtml: (eventId: string) => requestHtml(baseUrl, `/api/admin/events/${eventId}/sheets`),
     getBlankSheetHtml: (eventId: string) => requestHtml(baseUrl, `/api/admin/events/${eventId}/sheets/blank`),
-    listAuditLog: (eventId = '') => request<{ events: Array<{ id: string; name: string }>; records: AuditEventDTO[] }>(baseUrl, `/api/admin/audit-log${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ''}`),
+    listAuditLog: (eventId = '', before = '') => {
+      const query = new URLSearchParams({ ...(eventId ? { eventId } : {}), ...(before ? { before } : {}) }).toString();
+      return request<{ events: Array<{ id: string; name: string }>; records: AuditEventDTO[]; hasMore: boolean }>(baseUrl, `/api/admin/audit-log${query ? `?${query}` : ''}`);
+    },
     listNeedsAttention: (eventId: string, includeResolved = false) =>
       request<ReviewItemDTO[]>(baseUrl, `/api/admin/events/${eventId}/needs-attention${includeResolved ? '?includeResolved=true' : ''}`),
     resolveNeedsAttention: (eventId: string, itemId: string, reason: string) =>
-      request<ReviewItemDTO>(baseUrl, `/api/admin/events/${eventId}/needs-attention/${itemId}/resolve`, {
-        method: 'POST', body: JSON.stringify({ reason }),
-      }),
-    listReview: (eventId: string, includeResolved = false) =>
-      request<ReviewItemDTO[]>(baseUrl, `/api/admin/events/${eventId}/needs-attention${includeResolved ? '?includeResolved=true' : ''}`),
-    resolveReview: (eventId: string, itemId: string, reason: string) =>
       request<ReviewItemDTO>(baseUrl, `/api/admin/events/${eventId}/needs-attention/${itemId}/resolve`, {
         method: 'POST', body: JSON.stringify({ reason }),
       }),

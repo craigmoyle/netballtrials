@@ -6,7 +6,7 @@ import { saveManualRoundRevision } from '../../planner/games';
 import { removeFromRoster } from '../../roster/service';
 import { verifyPlan } from '../../planner/verify';
 import { seedEventWithPlayers } from '../helpers/planner';
-import { withdrawRegistration } from '../../registrations/service';
+import { withdrawPlayer } from '../helpers/roster';
 
 beforeEach(resetDb);
 
@@ -346,7 +346,7 @@ describe('plan service', () => {
 
     const previousSlots = await prisma.roundSlot.findMany({ where: { planId: first.plan.id, round: { lt: 3 } } });
     const playedRegistrationId = previousSlots[0].registrationId;
-    await withdrawRegistration(prisma, event.id, playedRegistrationId, new Date());
+    await withdrawPlayer(event.id, playedRegistrationId);
     const regenerated = await regenerateFromRound(prisma, event.id, 3, new Date(), first.plan.id);
     expect(regenerated.ok).toBe(true);
     if (!regenerated.ok) return;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AuditEventDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 
@@ -17,6 +17,11 @@ export function AuditLogPage({ client }: { client: Client }) {
   const [eventId, setEventId] = useState('');
   const [events, setEvents] = useState<Array<{ id: string; name: string }>>([]);
   const [records, setRecords] = useState<AuditEventDTO[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
+  const currentEvent = useRef(eventId);
+  currentEvent.current = eventId;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -30,11 +35,28 @@ export function AuditLogPage({ client }: { client: Client }) {
         if (!active) return;
         setEvents(loaded.events);
         setRecords(loaded.records);
+        setHasMore(loaded.hasMore);
+        setOlderError(false);
       })
       .catch(() => { if (active) setError('Could not load the audit log. Try again.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [client, eventId, retry]);
+
+  async function loadOlder() {
+    setLoadingOlder(true);
+    setOlderError(false);
+    try {
+      const loaded = await client.listAuditLog(eventId, records.at(-1)!.id);
+      if (currentEvent.current !== eventId) return;
+      setRecords((current) => [...current, ...loaded.records]);
+      setHasMore(loaded.hasMore);
+    } catch {
+      if (currentEvent.current === eventId) setOlderError(true);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   return (
     <section className="audit-log-page">
@@ -68,6 +90,10 @@ export function AuditLogPage({ client }: { client: Client }) {
           </table>
         </div>
       ) : null}
+      {!loading && !error && hasMore ? (
+        <p>Showing the latest {records.length} entries. <button type="button" className="button-secondary" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? 'Loading…' : 'Load older entries'}</button></p>
+      ) : null}
+      {olderError ? <p role="alert">Could not load older entries. Try again.</p> : null}
     </section>
   );
 }

@@ -23,6 +23,18 @@ export async function lockEvent(tx: Prisma.TransactionClient, eventId: string): 
   return rows.length === 1;
 }
 
+export type LoadedPlan = Prisma.RoundPlanGetPayload<{ include: { slots: true; players: true } }>;
+export type PlanPlayerSnapshot = {
+  registrationId: string;
+  playerName: string;
+  bibNumber: number | null;
+  rank1Position: PlannerPlayer['rank1'];
+  rank2Position: PlannerPlayer['rank2'];
+  rank3Position: PlannerPlayer['rank3'];
+  optInExtraPositions: boolean;
+  active: boolean;
+};
+
 type EventSettings = Prisma.EventGetPayload<{}>;
 
 /** Played rounds are laid out by courts and game length, so later rounds must keep both. Null when they do. */
@@ -117,27 +129,7 @@ function playerSnapshots(input: PlannerInput) {
   }));
 }
 
-function inputFromSnapshot(plan: {
-  courts: number;
-  rounds: number;
-  playMinutes: number;
-  changeoverMinutes: number;
-  windowMinutes: number;
-  rank1Min: number;
-  rank2Min: number;
-  rank3Min: number;
-  frozenThroughRound: number;
-  players: Array<{
-    registrationId: string;
-    playerName: string;
-    bibNumber: number | null;
-    rank1Position: PlannerPlayer['rank1'];
-    rank2Position: PlannerPlayer['rank2'];
-    rank3Position: PlannerPlayer['rank3'];
-    optInExtraPositions: boolean;
-    active: boolean;
-  }>;
-}): PlannerInput {
+export function inputFromSnapshot(plan: Omit<RoundPlan, 'id'> & { players: PlanPlayerSnapshot[] }): PlannerInput {
   return {
     courts: plan.courts,
     rounds: plan.rounds,
@@ -168,6 +160,48 @@ async function nextRevision(tx: Prisma.TransactionClient, eventId: string): Prom
     select: { revision: true },
   });
   return (latest?.revision ?? 0) + 1;
+}
+
+/** Copies the live plan into a new published revision and makes it live. */
+export async function createPublishedRevision(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  source: LoadedPlan,
+  slots: PlanSlot[],
+  snapshots: PlanPlayerSnapshot[],
+  warnings: PlannerGap[],
+  now: Date,
+  frozenThroughRound = source.frozenThroughRound,
+): Promise<LoadedPlan> {
+  const created = await tx.roundPlan.create({
+    data: {
+      eventId,
+      revision: await nextRevision(tx, eventId),
+      sourcePlanId: source.id,
+      frozenThroughRound,
+      seed: source.seed,
+      status: 'PUBLISHED',
+      rounds: source.rounds,
+      courts: source.courts,
+      playMinutes: source.playMinutes,
+      changeoverMinutes: source.changeoverMinutes,
+      windowMinutes: source.windowMinutes,
+      rank1Min: source.rank1Min,
+      rank2Min: source.rank2Min,
+      rank3Min: source.rank3Min,
+      selectorPositionOrder: source.selectorPositionOrder,
+      eventName: source.eventName,
+      eventDate: source.eventDate,
+      venue: source.venue,
+      gameStartTime: source.gameStartTime,
+      publishedAt: now,
+      validationWarnings: warnings as unknown as Prisma.InputJsonValue,
+    },
+  });
+  await tx.roundPlanPlayer.createMany({ data: snapshots.map((player) => ({ planId: created.id, ...player })) });
+  await tx.roundSlot.createMany({ data: slots.map((slot) => ({ planId: created.id, ...slot })) });
+  await tx.event.update({ where: { id: eventId }, data: { publishedPlanId: created.id } });
+  return tx.roundPlan.findUniqueOrThrow({ where: { id: created.id }, include: { slots: true, players: true } });
 }
 
 async function saveDraftRevision(
@@ -217,16 +251,7 @@ async function saveDraftRevision(
 }
 
 function rosterMatches(
-  snapshotPlayers: Array<{
-    registrationId: string;
-    playerName: string;
-    bibNumber: number | null;
-    rank1Position: PlannerPlayer['rank1'];
-    rank2Position: PlannerPlayer['rank2'];
-    rank3Position: PlannerPlayer['rank3'];
-    optInExtraPositions: boolean;
-    active: boolean;
-  }>,
+  snapshotPlayers: PlanPlayerSnapshot[],
   currentPlayers: PlannerPlayer[],
 ): boolean {
   const activeSnapshots = snapshotPlayers.filter((player) => player.active);
@@ -326,38 +351,10 @@ export async function completeRound(
     if (!Number.isInteger(round) || round !== nextRound || round > source.rounds) {
       return { ok: false, reason: 'invalid_round', message: `Only round ${nextRound} can be completed next.` };
     }
-    const created = await tx.roundPlan.create({
-      data: {
-        eventId,
-        revision: await nextRevision(tx, eventId),
-        sourcePlanId: source.id,
-        frozenThroughRound: round,
-        validationWarnings: source.validationWarnings as Prisma.InputJsonValue,
-        seed: source.seed,
-        status: 'PUBLISHED',
-        rounds: source.rounds,
-        courts: source.courts,
-        playMinutes: source.playMinutes,
-        changeoverMinutes: source.changeoverMinutes,
-        windowMinutes: source.windowMinutes,
-        rank1Min: source.rank1Min,
-        rank2Min: source.rank2Min,
-        rank3Min: source.rank3Min,
-        selectorPositionOrder: source.selectorPositionOrder,
-        eventName: source.eventName,
-        eventDate: source.eventDate,
-        venue: source.venue,
-        gameStartTime: source.gameStartTime,
-        publishedAt: now,
-      },
-    });
-    await tx.roundPlanPlayer.createMany({
-      data: source.players.map(({ planId: _planId, ...player }) => ({ ...player, planId: created.id })),
-    });
-    await tx.roundSlot.createMany({
-      data: source.slots.map(({ id: _id, planId: _planId, ...slot }) => ({ ...slot, planId: created.id })),
-    });
-    await tx.event.update({ where: { id: eventId }, data: { publishedPlanId: created.id } });
+    const created = await createPublishedRevision(tx, eventId, source,
+      source.slots.map(({ id: _id, planId: _planId, team, ...slot }) => ({ ...slot, team: team as PlanSlot['team'] })),
+      source.players.map(({ planId: _planId, ...player }) => player),
+      source.validationWarnings as unknown as PlannerGap[], now, round);
     await tx.auditEvent.create({ data: {
       eventId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: 'PLAN_ROUND_FROZEN',
       entityType: 'RoundPlan', entityId: created.id, reason: audit.reason ?? `Completed and froze round ${round}`,
@@ -434,7 +431,7 @@ export async function regenerateFromRound(
   now: Date,
   sourcePlanId?: string,
   removedRegistrationIds: string[] = [],
-  audit: { actorUserId?: string; reason?: string } = {},
+  audit: { actorUserId?: string; reason?: string; action?: string } = {},
   selectorPositionOrder?: 'MIRRORED' | 'REVERSED' | 'SAME',
 ): Promise<GenerateResult> {
   const event = await prisma.event.findUnique({ where: { id: eventId } });
@@ -522,20 +519,21 @@ export async function regenerateFromRound(
     const currentBuilt = await buildInput(tx, eventId);
     if (!currentEvent || currentEvent.publishedPlanId !== source.id || !currentSource ||
       !currentBuilt || !sameEvent(built, currentBuilt) || !sameRoster(built.input, currentBuilt.input)) return null;
-    return saveDraftRevision(
+    const draft = await saveDraftRevision(
       tx,
       built,
       result.plan,
       seed,
       { sourcePlanId: source.id, frozenThroughRound: fromRound - 1, players, inactiveRegistrationIds, warnings: exceptions.warnings, selectorPositionOrder: selectorPositionOrder ?? (['REVERSED', 'SAME'].includes(source.selectorPositionOrder) ? source.selectorPositionOrder as 'REVERSED' | 'SAME' : 'MIRRORED') },
     );
+    if (audit.actorUserId) await tx.auditEvent.create({ data: {
+      eventId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: audit.action ?? 'PLAN_SUFFIX_REGENERATED',
+      entityType: 'RoundPlan', entityId: draft.id, reason: audit.reason ?? `Regenerated rounds from ${fromRound}`,
+      beforeState: { sourcePlanId: source.id, fromRound }, afterState: { planId: draft.id }, createdAt: now,
+    } });
+    return draft;
   });
   if (!plan) return { ok: false, gaps: [stalePlanGap()] };
-  if (audit.actorUserId) await prisma.auditEvent.create({ data: {
-    eventId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: 'PLAN_SUFFIX_REGENERATED',
-    entityType: 'RoundPlan', entityId: plan.id, reason: audit.reason ?? `Regenerated rounds from ${fromRound}`,
-    beforeState: { sourcePlanId: source.id, fromRound }, afterState: { planId: plan.id }, createdAt: now,
-  } });
   return { ok: true, plan };
 }
 
@@ -562,17 +560,10 @@ export async function reconcileRosterChanges(
   if (source.frozenThroughRound >= source.rounds) {
     return failure('Every round is already frozen, so there are no later rounds to update.');
   }
-  const result = await regenerateFromRound(prisma, eventId, source.frozenThroughRound + 1, now, source.id);
-  if (result.ok && actorUserId) await prisma.auditEvent.create({
-    data: {
-      eventId, actorType: 'ADMIN', actorUserId,
-      action: 'PLAN_SUFFIX_RECONCILED', entityType: 'RoundPlan', entityId: result.plan.id,
-      reason: `Updated rounds from ${source.frozenThroughRound + 1} for roster changes`,
-      metadata: { sourcePlanId: source.id, frozenThroughRound: source.frozenThroughRound },
-      createdAt: now,
-    },
+  const fromRound = source.frozenThroughRound + 1;
+  return regenerateFromRound(prisma, eventId, fromRound, now, source.id, [], {
+    actorUserId, action: 'PLAN_SUFFIX_RECONCILED', reason: `Updated rounds from ${fromRound} for roster changes`,
   });
-  return result;
 }
 
 /** After an attendance change is saved: drafts later rounds, but only if who is playing changed. */

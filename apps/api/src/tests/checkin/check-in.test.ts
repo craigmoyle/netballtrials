@@ -6,7 +6,7 @@ import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 import { hashPin } from '../../checkin/pin';
 import { closeCheckIn, manualCheckIn, setCheckInPin } from '../../checkin/service';
-import { withdrawRegistration } from '../../registrations/service';
+import { withdrawPlayer } from '../helpers/roster';
 import { ensureReviewItems, listReviewQueue } from '../../review/service';
 
 let app: ReturnType<typeof createApp>;
@@ -56,7 +56,7 @@ describe('check-in', () => {
       registration: {
         findFirst: async (args: any) => {
           const stale = await prisma.registration.findFirst(args);
-          await withdrawRegistration(prisma, eventId, registration.id, new Date());
+          await withdrawPlayer(eventId, registration.id);
           return stale;
         },
         findUnique: prisma.registration.findUnique.bind(prisma.registration),
@@ -75,7 +75,7 @@ describe('check-in', () => {
     const registration = await paid('w'.repeat(43));
     await Promise.all([
       app.inject({ method: 'POST', url: `/api/check-in/registrations/${registration.id}`, cookies: { nt_checkin: cookie }, headers: header }),
-      withdrawRegistration(prisma, eventId, registration.id, new Date()),
+      withdrawPlayer(eventId, registration.id),
     ]);
     const after = await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } });
     expect(after.status).toBe('WITHDRAWN');
@@ -113,7 +113,7 @@ describe('check-in', () => {
     const registration = await paid('d'.repeat(43), { ageFlagged: true });
     await ensureReviewItems(prisma, eventId);
     expect(await listReviewQueue(prisma, eventId)).toHaveLength(1);
-    await withdrawRegistration(prisma, eventId, registration.id, new Date());
+    await withdrawPlayer(eventId, registration.id);
     const result = await manualCheckIn(prisma, eventId, registration.id, 'Volunteer', new Date('2026-09-12T00:00:00Z'), cookie);
     expect(result).toMatchObject({ result: 'refused', reason: 'not_paid', referToCommittee: false });
     expect(await listReviewQueue(prisma, eventId)).toHaveLength(1);

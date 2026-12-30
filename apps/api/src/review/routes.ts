@@ -21,31 +21,6 @@ export function registerReviewRoutes(app: FastifyInstance, deps: AppDeps): void 
     return listReviewQueue(deps.prisma, id, parsed.data.includeResolved === 'true');
   };
   app.get('/api/admin/events/:id/needs-attention', { preHandler: requireAdmin(deps) }, listNeedsAttention);
-  app.get('/api/admin/events/:id/review', { preHandler: requireAdmin(deps) }, listNeedsAttention);
-
-  app.post(
-    '/api/admin/events/:id/review/:itemId/resolve',
-    { preHandler: requireAdmin(deps) },
-    async (req, reply) => {
-      const parsed = resolveSchema.safeParse(req.body ?? {});
-      if (!parsed.success) {
-        return reply.code(400).send({ error: 'validation_failed' });
-      }
-      const { id, itemId } = req.params as { id: string; itemId: string };
-      const resolved = await resolveReviewItem(
-        deps.prisma,
-        id,
-        itemId,
-        { resolvedByUserId: req.adminUserId!, note: parsed.data.reason },
-        new Date(),
-      ).catch((error) => { if (error instanceof ReviewResolutionError) return error; throw error; });
-      if (resolved instanceof ReviewResolutionError) return reply.code(409).send({ error: resolved.message });
-      if (!resolved) {
-        return reply.code(404).send({ error: 'not_found' });
-      }
-      return resolved;
-    },
-  );
 
   app.post(
     '/api/admin/events/:id/needs-attention/:itemId/resolve',

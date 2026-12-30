@@ -6,7 +6,7 @@ import { signInAsNewAdmin } from '../helpers/auth';
 import { registrationFixture } from '../helpers/fixtures';
 import { seedEventWithPlayers } from '../helpers/planner';
 import { completeRound, generateDraftPlan, publishPlan, regenerateFromRound } from '../../planner/service';
-import { withdrawRegistration } from '../../registrations/service';
+import { withdrawPlayer } from '../helpers/roster';
 
 const app = createApp();
 let adminCookie: string;
@@ -109,7 +109,7 @@ describe('manual published-plan revisions', () => {
     const originalId = activePlanId;
     const original = await prisma.roundPlan.findUniqueOrThrow({ where: { id: originalId }, include: { slots: true } });
     const withdrawnSlot = original.slots.find((slot) => slot.round === 1)!;
-    await withdrawRegistration(prisma, eventId, withdrawnSlot.registrationId, new Date());
+    await withdrawPlayer(eventId, withdrawnSlot.registrationId);
 
     const rebuilt = await regenerateFromRound(prisma, eventId, 2, new Date(), originalId);
     expect(rebuilt.ok, JSON.stringify(rebuilt)).toBe(true);
