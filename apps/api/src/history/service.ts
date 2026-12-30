@@ -1,5 +1,5 @@
 import type { PrismaClient, Position } from '@prisma/client';
-import type { PlayerHistoryEntryDTO } from '@netball-trials/types';
+import { measureOpponentVariety, type PlayerHistoryEntryDTO } from '@netball-trials/types';
 import { normalizePlayerName } from '../registrations/eligibility';
 import { earliestRetainedEventDate } from '../retention/service';
 
@@ -47,41 +47,19 @@ export async function searchPlayerHistory(
     },
   });
 
-  const gamesByEvent = new Map<string, Map<string, { team0: string[]; team1: string[] }>>();
-  const slotsByEventPlayer = new Map<string, Map<string, HistorySlot[]>>();
-  for (const registration of registrations) {
-    if (gamesByEvent.has(registration.event.id)) continue;
-    const games = new Map<string, { team0: string[]; team1: string[] }>();
+  const plansByEvent = new Map<string, { slotsByPlayer: Map<string, HistorySlot[]>; opponents: ReturnType<typeof measureOpponentVariety> }>();
+  for (const { event } of registrations) {
+    if (plansByEvent.has(event.id)) continue;
+    const slots = event.publishedPlan?.slots ?? [];
     const slotsByPlayer = new Map<string, HistorySlot[]>();
-    for (const slot of registration.event.publishedPlan?.slots ?? []) {
-      const key = `${slot.round}:${slot.court}`;
-      const game = games.get(key) ?? { team0: [], team1: [] };
-      (slot.team === 0 ? game.team0 : game.team1).push(slot.registrationId);
-      games.set(key, game);
-      const playerSlots = slotsByPlayer.get(slot.registrationId) ?? [];
-      playerSlots.push(slot);
-      slotsByPlayer.set(slot.registrationId, playerSlots);
-    }
-    gamesByEvent.set(registration.event.id, games);
-    slotsByEventPlayer.set(registration.event.id, slotsByPlayer);
+    for (const slot of slots) slotsByPlayer.set(slot.registrationId, [...(slotsByPlayer.get(slot.registrationId) ?? []), slot]);
+    plansByEvent.set(event.id, { slotsByPlayer, opponents: measureOpponentVariety(slots) });
   }
 
   return registrations.map((registration) => {
-    const slots = slotsByEventPlayer.get(registration.event.id)?.get(registration.id) ?? [];
-    const games = gamesByEvent.get(registration.event.id) ?? new Map();
-    const opposingIds = new Set<string>();
-    let repeatOpponentMeetings = 0;
-    const priorMeetings = new Map<string, number>();
-    for (const slot of slots) {
-      const game = games.get(`${slot.round}:${slot.court}`);
-      const opponents = slot.team === 0 ? game?.team1 ?? [] : game?.team0 ?? [];
-      for (const opponentId of opponents) {
-        opposingIds.add(opponentId);
-        const count = priorMeetings.get(opponentId) ?? 0;
-        if (count > 0) repeatOpponentMeetings += 1;
-        priorMeetings.set(opponentId, count + 1);
-      }
-    }
+    const { slotsByPlayer, opponents } = plansByEvent.get(registration.event.id)!;
+    const slots = slotsByPlayer.get(registration.id) ?? [];
+    const variety = opponents.byPlayer.get(registration.id);
     const courtsSeen = [...new Set(slots.map((slot) => slot.court))].sort((a, b) => a - b);
     const positionsPlayed: Partial<Record<Position, number>> = {};
     for (const slot of slots) positionsPlayed[slot.position] = (positionsPlayed[slot.position] ?? 0) + 1;
@@ -108,8 +86,8 @@ export async function searchPlayerHistory(
       appearances: slots
         .map((slot) => ({ round: slot.round, court: slot.court, team: slot.team === 0 ? 0 as const : 1 as const, position: slot.position }))
         .sort((a, b) => a.round - b.round || a.court - b.court || a.team - b.team),
-      uniqueOpponents: opposingIds.size,
-      repeatOpponentMeetings,
+      uniqueOpponents: variety?.uniqueOpponents ?? 0,
+      repeatOpponentMeetings: variety?.repeatMeetings ?? 0,
     };
   });
 }

@@ -11,13 +11,16 @@ import { sendCheckoutContinuation } from '../../registrations/checkout';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 
+// Checkout closes once the event date passes.
+const UPCOMING = new Date('2099-09-12T00:00:00.000Z');
+
 beforeEach(resetDb);
 const now = new Date('2026-10-10T01:00:00Z');
 const old = new Date(+now - 10 * 60_000);
 
 describe('retryPendingCheckouts', () => {
   it('recovers an OAuth failure for the verified current address with no new provider session', async () => {
-    const event = await prisma.event.create({ data: eventFixture() });
+    const event = await prisma.event.create({ data: eventFixture({ eventDate: UPCOMING }) });
     const registration = await prisma.registration.create({ data: registrationFixture(event.id, { parentEmailVerifiedAt: old }) });
     const send = vi.fn().mockRejectedValueOnce(new GmailDeliveryError('OAuth failed', undefined, { notSent: true })).mockResolvedValue(undefined);
     const payment = createFakePaymentProvider();
@@ -34,7 +37,7 @@ describe('retryPendingCheckouts', () => {
   });
 
   it('selects only old known-unsent, eligible checkout rows; dry-run changes nothing and retries are capped', async () => {
-    const event = await prisma.event.create({ data: eventFixture() });
+    const event = await prisma.event.create({ data: eventFixture({ eventDate: UPCOMING }) });
     const variants = ['pending', 'failed', 'paid', 'expired', 'withdrawn', 'anonymized', 'ambiguous', 'sending', 'sent', 'capped', 'fresh'] as const;
     for (const variant of variants) {
       const registration = await prisma.registration.create({ data: registrationFixture(event.id, {
@@ -63,7 +66,7 @@ describe('retryPendingCheckouts', () => {
   });
 
   it('does not create checkout/confirmation logs for the wrong current registration status', async () => {
-    const event = await prisma.event.create({ data: eventFixture() });
+    const event = await prisma.event.create({ data: eventFixture({ eventDate: UPCOMING }) });
     const pending = await prisma.registration.create({ data: registrationFixture(event.id, { expiresAt: new Date(+now + 86_400_000) }) });
     const mailer = createDevMailer([]);
     const delivery = { eventId: event.id, registrationId: pending.id, to: pending.parentEmail };

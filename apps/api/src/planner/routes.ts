@@ -6,7 +6,7 @@ import type { ManualRoundInputDTO, ManualSuffixInputDTO, PlanRevisionSummaryDTO,
 import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { getEventCourtColors } from '../colors/service';
-import { getGameRoster, saveManualRoundRevision, saveManualSuffixRevision } from './games';
+import { getGameRoster, returnPlayerToPlan, saveManualRoundRevision, saveManualSuffixRevision } from './games';
 import { completeRound, generateDraftPlan, getPlanPreview, publishPlan, reconcileRosterChanges, regenerateFromRound } from './service';
 import { renderBlankGameSheet } from './blank-sheet';
 import { renderSelectorSheets } from './sheets';
@@ -235,6 +235,19 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
     return reply.code(201).send(serializePlan(result.plan));
   });
 
+  app.post('/api/admin/events/:id/plan/players/:registrationId/return', { preHandler: requireAdmin(deps) }, async (req, reply) => {
+    const parsed = z.object({ sourcePlanId: z.string().min(1) }).strict().safeParse(req.body ?? {});
+    if (!parsed.success) return reply.code(400).send({ error: 'validation_failed' });
+    const { id, registrationId } = req.params as { id: string; registrationId: string };
+    const result = await returnPlayerToPlan(deps.prisma, id, parsed.data.sourcePlanId, registrationId, new Date(), { actorUserId: req.adminUserId });
+    if (!result.ok) {
+      return result.reason === 'stale_plan'
+        ? reply.code(409).send({ error: 'stale_plan' })
+        : reply.code(422).send({ error: result.reason, message: result.errors[0]?.message });
+    }
+    return reply.code(201).send(serializePlan(result.plan));
+  });
+
   app.post(
     '/api/admin/events/:id/plan/publish',
     { preHandler: requireAdmin(deps) },
@@ -305,7 +318,7 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
 
   app.get('/api/admin/events/:id/sheets', { preHandler: requireAdmin(deps) }, async (req, reply) => {
     const { id } = req.params as { id: string };
-    const event = await deps.prisma.event.findUnique({ where: { id }, select: { eventDate: true } });
+    const event = await deps.prisma.event.findUnique({ where: { id }, select: { name: true, eventDate: true, venue: true } });
     if (!event) return reply.code(404).send({ error: 'not_found' });
     if (isPastRetentionCutoff(event.eventDate, requestNow(req))) return reply.code(410).send({ error: 'export_retention_expired' });
     const plan = await loadPlan(deps, id, undefined, true);
@@ -338,9 +351,9 @@ export function registerPlannerRoutes(app: FastifyInstance, deps: AppDeps): void
     const html = renderSelectorSheets({
       logoUrl: new URL('/chisholm-netball-logo.svg', deps.env.WEB_ORIGIN).toString(),
       event: {
-        name: plan.eventName,
-        eventDate: plan.eventDate.toISOString().slice(0, 10),
-        venue: plan.venue,
+        name: event.name,
+        eventDate: event.eventDate.toISOString().slice(0, 10),
+        venue: event.venue,
       },
       slots,
       players,

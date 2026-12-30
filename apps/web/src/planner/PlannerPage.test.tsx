@@ -28,7 +28,7 @@ function plan(status: 'DRAFT' | 'PUBLISHED' = 'DRAFT'): RoundPlanDTO {
 }
 
 function preview(overrides: Record<string, unknown> = {}) {
-  return { checkedInPlayers: 28, minimumRounds: 2, requiredMinutes: 18, windowMinutes: 180, fitsTimeWindow: true, ...overrides };
+  return { checkedInPlayers: 28, minimumRounds: 2, requiredMinutes: 18, windowMinutes: 180, fitsTimeWindow: true, rosterChanged: false, ...overrides };
 }
 
 function renderPlanner(client: Record<string, unknown>) {
@@ -107,6 +107,19 @@ describe('PlannerPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(gap.message);
     expect(screen.getByText('Draft revision 3 · 2 rounds')).toBeInTheDocument();
     expect(reconcilePlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when who is playing no longer matches the live plan, until an update is published', async () => {
+    const published = plan('PUBLISHED');
+    renderPlanner({
+      getEvent: vi.fn().mockResolvedValue(event), getPlanPreview: vi.fn().mockResolvedValue(preview({ rosterChanged: true })),
+      getPlan: vi.fn().mockResolvedValue({ ...plan(), id: 'draft-3', revision: 3 }), getPublishedPlan: vi.fn().mockResolvedValue(published),
+      publishPlan: vi.fn().mockResolvedValue({ ok: true, plan: { ...published, id: 'draft-3', revision: 3 } }),
+    });
+    expect(await screen.findByRole('note')).toHaveTextContent('Complete any round that has been played, then update the plan.');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish revision' }));
+    expect(await screen.findByText('Published revision 3 · 2 rounds')).toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('completes the next round against the active published revision', async () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createApp } from '../../app';
 import { prisma } from '../../db';
+import { normalizePlayerName } from '../../registrations/eligibility';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
 import { hashPin } from '../../checkin/pin';
@@ -145,6 +146,16 @@ describe('check-in', () => {
     const res = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: 'LOVE' }, cookies: { nt_checkin: cookie }, headers: header });
     expect(res.json()).toHaveLength(1);
     expect(res.json()[0].playerName).toBe('Ada Lovelace');
+  });
+  it.each(["O'Brien", 'o’brien', 'obrien', 'Zoë', 'Mary-Jane'])('finds a name typed as %s', async (q) => {
+    await paid('n'.repeat(43), { playerFirstName: 'Zoë Mary-Jane', playerLastName: 'O’Brien', playerNameNormalized: normalizePlayerName('Zoë Mary-Jane', 'O’Brien') });
+    const res = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q }, cookies: { nt_checkin: cookie }, headers: header });
+    expect(res.json()).toHaveLength(1);
+  });
+  it('lists nobody when a search has fewer than two letters', async () => {
+    await paid('n'.repeat(43));
+    const res = await app.inject({ method: 'POST', url: '/api/check-in/lookup', payload: { q: "''-" }, cookies: { nt_checkin: cookie }, headers: header });
+    expect(res.json()).toEqual([]);
   });
   it('undoes a check-in', async () => {
     const reg = await paid('t'.repeat(43));

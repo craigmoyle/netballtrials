@@ -5,8 +5,12 @@ import { loadEnv } from '../../env';
 import { createDevMailer } from '../../mail/dev-mailer';
 import { createFakePaymentProvider } from '../../payments/fake';
 import { assertNoUnverifiedPendingCheckouts, createRegistrationCheckout, expireUnverifiedPendingCheckouts, sendCheckoutContinuation, sendRecoveredCheckoutContinuation } from '../../registrations/checkout';
+import { continueParentCheckout, listParentRegistrations } from '../../parents/registrations';
 import { resetDb } from '../helpers/db';
 import { eventFixture, registrationFixture } from '../helpers/fixtures';
+
+// Checkout closes once the event date passes.
+const UPCOMING = new Date('2099-09-12T00:00:00.000Z');
 
 beforeEach(async () => {
   await resetDb();
@@ -28,7 +32,7 @@ function makeDeps(provider: 'fake' | 'stripe' = 'fake') {
 }
 
 async function createPendingRegistration(overrides: Record<string, unknown> = {}) {
-  const event = await prisma.event.create({ data: { ...eventFixture(), status: 'OPEN' } });
+  const event = await prisma.event.create({ data: { ...eventFixture({ eventDate: UPCOMING }), status: 'OPEN' } });
   return prisma.registration.create({ data: registrationFixture(event.id, {
     parentEmailVerifiedAt: new Date('2026-09-01T00:00:00Z'), ...overrides,
   }) });
@@ -64,6 +68,22 @@ describe('expireUnverifiedPendingCheckouts', () => {
 });
 
 describe('createRegistrationCheckout', () => {
+  it.each(['PENDING', 'EXPIRED', 'FAILED'] as const)('takes payment for a %s registration on the event date but not after it', async (status) => {
+    const registration = await createPendingRegistration({ status, expiresAt: new Date('2099-09-14T00:00:00Z') });
+    const { deps, payment } = makeDeps('stripe');
+    // 00:30 the next day in Melbourne.
+    const after = new Date('2099-09-12T14:30:00Z');
+    expect(await sendRecoveredCheckoutContinuation(deps, registration.id, after)).toBe(false);
+    await expect(continueParentCheckout(deps, registration.parentEmail, registration.id, after)).rejects.toMatchObject({ code: 'checkout_unavailable' });
+    expect((await listParentRegistrations(prisma, registration.parentEmail, after))[0].canContinueCheckout).toBe(false);
+    expect(await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } })).toMatchObject({ status, checkoutSessionId: null, checkoutAttempt: 0 });
+    expect(payment.checkouts).toHaveLength(0);
+
+    const onTheDay = new Date('2099-09-12T01:00:00Z');
+    expect((await listParentRegistrations(prisma, registration.parentEmail, onTheDay))[0].canContinueCheckout).toBe(true);
+    expect(await sendRecoveredCheckoutContinuation(deps, registration.id, onTheDay)).toBe(true);
+  });
+
   it.each(['EXPIRED', 'FAILED'] as const)('recovers a verified %s registration with a fresh expiry and idempotency key', async (status) => {
     const now = new Date('2026-10-10T00:00:00.000Z');
     const registration = await createPendingRegistration({ status, expiresAt: new Date('2026-10-09T00:00:00.000Z'), checkoutSessionId: `cs_old_${status}` });
@@ -131,7 +151,7 @@ describe('createRegistrationCheckout', () => {
   });
 
   it('extends a late first Stripe Checkout to the provider minimum and keeps retries idempotent', async () => {
-    const event = await prisma.event.create({ data: { ...eventFixture(), status: 'OPEN' } });
+    const event = await prisma.event.create({ data: { ...eventFixture({ eventDate: UPCOMING }), status: 'OPEN' } });
     const now = new Date('2026-10-10T00:00:00.000Z');
     const createdAt = new Date(now.getTime() - 23 * 60 * 60_000 - 45 * 60_000);
     const registration = await prisma.registration.create({ data: registrationFixture(event.id, {
@@ -231,7 +251,7 @@ describe('createRegistrationCheckout', () => {
   });
 
   it('leaves a registration with an existing Checkout session pending when a refresh fails', async () => {
-    const event = await prisma.event.create({ data: { ...eventFixture(), status: 'OPEN' } });
+    const event = await prisma.event.create({ data: { ...eventFixture({ eventDate: UPCOMING }), status: 'OPEN' } });
     const registration = await prisma.registration.create({ data: { ...registrationFixture(event.id), checkoutSessionId: 'cs_existing' } });
     const { deps } = makeDeps('stripe');
     const failing = { ...deps, payment: { ...deps.payment, createCheckout: async () => { throw new Error('Stripe unavailable'); } } };
@@ -242,7 +262,7 @@ describe('createRegistrationCheckout', () => {
     expect(saved).toMatchObject({ status: 'PENDING', checkoutSessionId: 'cs_existing' });
   });
   it('creates Checkout again once an orphaned-payment review item is resolved, and not before', async () => {
-    const event = await prisma.event.create({ data: eventFixture() });
+    const event = await prisma.event.create({ data: eventFixture({ eventDate: UPCOMING }) });
     const registration = await prisma.registration.create({ data: registrationFixture(event.id, { status: 'PENDING', expiresAt: new Date(Date.now() + 3_600_000) }) });
     const item = await prisma.reviewItem.create({ data: { eventId: event.id, registrationId: registration.id, reason: 'payment_without_registration' } });
     let created = 0;

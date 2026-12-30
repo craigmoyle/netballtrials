@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { CommunicationRecipientDTO, ScheduledMessageDTO } from '@netball-trials/types';
 import { lockMailEvent, mailRegistrationEligibility } from '../mail/lifecycle';
+import { DEFAULT_POLICY_URL } from '../policy';
 import { isPastRetentionCutoff } from '../retention/service';
 import { deliveryStatusesByBatch, dispatchSelectedRows, prepareDeliveryRows, type DeliverySummary } from './service';
 import { renderEmailTemplate } from './template-renderer';
@@ -73,16 +74,14 @@ async function createSelectedRows(
   batchId: string,
   now: Date,
   senderUserId?: string,
-  policyAttachment?: { fileName: string; contentBase64: string } | null,
   previewedRecipients?: Array<{ id: string; email: string }>,
 ): Promise<Prisma.EmailLogGetPayload<{}>[]> {
   return prisma.$transaction(async (tx) => {
     const lockedEvent = await lockMailEvent(tx, eventId);
     if (!lockedEvent || isPastRetentionCutoff(lockedEvent.eventDate, now)) return [];
-    const event = await tx.event.findUnique({ where: { id: eventId }, select: { name: true, eventDate: true, venue: true, startTime: true, gameStartTime: true } });
+    const event = await tx.event.findUnique({ where: { id: eventId }, select: { name: true, eventDate: true, venue: true, startTime: true, gameStartTime: true, policyUrl: true, policyDocumentName: true } });
     if (!event) return [];
     const kind = selected.audience === 'associations' ? 'association' : 'message';
-    const messagePayload = policyAttachment ? { attachments: [{ filename: policyAttachment.fileName, contentType: 'application/pdf', contentBase64: policyAttachment.contentBase64 }] } : null;
     const recipientIds = [...new Set(selected.recipientIds)];
     if (recipientIds.length === 0) return [];
     const eventFields = {
@@ -92,7 +91,12 @@ async function createSelectedRows(
       startTime: event.gameStartTime,
       venue: event.venue,
       eventList: `${event.name} — ${event.eventDate.toISOString().slice(0, 10)} at ${event.startTime}, ${event.venue}`,
+      policyUrl: event.policyUrl ?? DEFAULT_POLICY_URL,
     };
+    // An event with its own policy PDF always tells families where to read it. Link, because a copy
+    // of the PDF would be stored for every recipient.
+    const template = event.policyDocumentName && !/{{\s*policyUrl\s*}}/.test(body)
+      ? `${body}\n\nSelection policy: {{policyUrl}}` : body;
     type Target = { to: string; registrationId: string | null; registrationIds: string[]; associationId: string | null; fields: Record<string, string> };
     const targets: Target[] = [];
     if (selected.audience === 'participants') {
@@ -145,7 +149,7 @@ async function createSelectedRows(
     const messages = targets.map((target) => ({
       ...target,
       subject: renderEmailTemplate(subject, target.fields),
-      body: renderEmailTemplate(body, target.fields),
+      body: renderEmailTemplate(template, target.fields),
     }));
     return prepareDeliveryRows(tx, messages.map((message) => ({
       eventId,
@@ -158,7 +162,6 @@ async function createSelectedRows(
       subject: message.subject,
       body: message.body,
       kind,
-      messagePayload: messagePayload as Prisma.InputJsonObject | null,
     })));
   });
 }
@@ -182,13 +185,10 @@ export async function sendSelectedCommunication(
   selected: SelectedCommunication,
   message: { subject: string; text: string },
   now: Date,
-  options: { batchId?: string; senderUserId?: string; policyAttachment?: { fileName: string; contentBase64: string } | null; previewedRecipients?: Array<{ id: string; email: string }> } = {},
+  options: { batchId?: string; senderUserId?: string; previewedRecipients?: Array<{ id: string; email: string }> } = {},
 ): Promise<DeliverySummary> {
   const batchId = options.batchId ?? randomUUID();
-  const policyAttachment = options.policyAttachment === undefined
-    ? await deps.prisma.eventPolicyDocument.findUnique({ where: { eventId }, select: { fileName: true, bytes: true } }).then((document) => document ? { fileName: document.fileName, contentBase64: Buffer.from(document.bytes).toString('base64') } : null)
-    : options.policyAttachment;
-  const rows = await createSelectedRows(deps.prisma, eventId, selected, message.subject, message.text, batchId, now, options.senderUserId, policyAttachment, options.previewedRecipients);
+  const rows = await createSelectedRows(deps.prisma, eventId, selected, message.subject, message.text, batchId, now, options.senderUserId, options.previewedRecipients);
   return dispatchSelectedRows(deps, rows, now);
 }
 
@@ -197,7 +197,6 @@ export async function getScheduledMessages(prisma: PrismaClient, eventId: string
   return rows.map((row) => ({
     id: row.id, eventId: row.eventId, audience: row.audience as CommunicationAudience,
     recipientIds: row.recipientIds as string[], batchId: row.batchId, subject: row.subject, body: row.body,
-    attachmentName: (row.policyAttachment as { fileName?: string } | null)?.fileName ?? null,
     scheduledAt: row.scheduledAt.toISOString(), status: row.status, attempts: row.attempts, error: row.error,
     updatedAt: row.updatedAt.toISOString(),
   }));
@@ -276,7 +275,6 @@ export async function runDueScheduledMessages(
         recipientIds: scheduled.recipientIds as string[],
       }, { subject: scheduled.subject, text: scheduled.body }, now, {
         batchId: scheduled.batchId, senderUserId: scheduled.senderUserId ?? undefined,
-        policyAttachment: scheduled.policyAttachment as { fileName: string; contentBase64: string } | null,
       });
       const done = result.deliveryIds.length > 0 && result.failed === 0 && result.ambiguous === 0 && result.pending === 0;
       await deps.prisma.scheduledMessage.updateMany({

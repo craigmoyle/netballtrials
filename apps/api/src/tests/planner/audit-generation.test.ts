@@ -103,7 +103,7 @@ describe('multi-step bench repair', () => {
     if (!result.ok) throw new Error(JSON.stringify(result));
     expect(result.plan.rounds).toBe(6);
     expect(verifyPlan(input, result.plan)).toEqual([]);
-    expect(repeatOpponentPairs(result.plan)).toBeLessThanOrEqual(1220);
+    expect(repeatOpponentPairs(result.plan)).toBeLessThanOrEqual(90);
     for (const player of input.players) {
       const opponents = new Set<string>();
       for (const game of result.plan.slots.filter((slot) => slot.registrationId === player.registrationId)) {

@@ -51,11 +51,11 @@ describe('buildIcs', () => {
 describe('trial calendar', () => {
   it('calls the assigned identifier Number, not bib', () => {
     const calendar = buildTrialCalendar(
-      { name: '15/U Trials', eventDate: new Date('2026-09-12T00:00:00Z'), gameStartTime: '09:00', endTime: '12:00', venue: 'SNC' },
+      { name: '15/U Trials', eventDate: new Date('2026-09-12T00:00:00Z'), startTime: '08:30', gameStartTime: '09:00', endTime: '12:00', venue: 'SNC' },
       'trial-calendar@chisholmnetball.com',
       new Date('2026-09-01T00:00:00Z'),
     );
-    expect(calendar.replace(/\r\n /g, '')).toContain('DESCRIPTION:Bring your QR code to check in. Your player Number will be issued at the door.');
+    expect(calendar.replace(/\r\n /g, '')).toContain('DESCRIPTION:Arrive by 08:30. Games start at 09:00. Bring your QR code to check in. Your player Number will be issued at the door.');
     expect(calendar).not.toMatch(/bib/i);
   });
 });
@@ -99,7 +99,7 @@ describe('buildConfirmation', () => {
   it('uses an inline QR cid and escapes URL attributes', () => {
     const email = buildConfirmation({
       playerName: 'Ada Lovelace',
-      event: { name: '15/U Trials', eventDate: '2026-09-12', venue: 'SNC', gameStartTime: '09:00' },
+      event: { name: '15/U Trials', eventDate: '2026-09-12', venue: 'SNC', startTime: '08:30', gameStartTime: '09:00' },
       ticketUrl: 'https://example.com/ticket/abc',
       qrCid: 'ticket-qr',
       policyUrl: 'https://example.com/policy?x=1&y=2',
@@ -134,6 +134,8 @@ describe('buildConfirmation', () => {
     const message = mailer.sent[0];
     expect(message.subject).toBe('Welcome Ada Lovelace to 15/U Ladies');
     expect(message.text).toContain('Kia ora Ada Lovelace — 15/U Ladies\n2026-09-12 at 09:00, SNC');
+    expect(message.text).toContain('Arrive by 08:30. Games start at 09:00.');
+    expect(message.html).toContain('Arrive by 08:30. Games start at 09:00.');
     expect(message.text).toContain('Manage registrations: https://trials.example/manage-registration');
     expect(message.html).toContain('src="cid:ticket-qr"');
     expect(message.attachments?.[0].filename).toBe(`${registration.id}.ics`);
@@ -162,7 +164,7 @@ describe('buildConfirmation', () => {
     expect(message.inlineImages?.[0].content.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
     expect(message.attachments?.[0].filename).toBe('registration-1.ics');
     const calendar = Buffer.from(message.attachments?.[0].content ?? []).toString('utf8');
-    expect(calendar).toContain('DTSTART:20260911T230000Z');
+    expect(calendar).toContain('DTSTART:20260911T223000Z');
     expect(calendar).toContain('DTEND:20260912T020000Z');
   });
 });

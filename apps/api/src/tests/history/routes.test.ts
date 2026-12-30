@@ -39,7 +39,8 @@ describe('Admin player history', () => {
     await prisma.event.update({ where: { id: earlier.id }, data: { publishedPlanId: plan.id } });
     await prisma.roundSlot.createMany({ data: [
       { planId: plan.id, round: 1, court: 2, position: 'GS', team: 0, registrationId: oldRegistration.id },
-      { planId: plan.id, round: 1, court: 2, position: 'GA', team: 1, registrationId: 'opponent-1' },
+      { planId: plan.id, round: 1, court: 2, position: 'GK', team: 1, registrationId: 'opponent-1' },
+      { planId: plan.id, round: 1, court: 2, position: 'GA', team: 1, registrationId: 'not-a-direct-opponent' },
       { planId: plan.id, round: 2, court: 1, position: 'GA', team: 1, registrationId: oldRegistration.id },
     ] });
 
@@ -52,7 +53,7 @@ describe('Admin player history', () => {
     expect(result.json().truncated).toBe(false);
     expect(result.json().entries[0]).toMatchObject({
       playerName: 'Ada Lovelace', eventName: '15/U Trial', competitionYear: 2027,
-      number: 8, games: 2, courtsSeen: [1, 2], positionsPlayed: { GS: 1, GA: 1 }, uniqueOpponents: 1,
+      number: 8, games: 2, courtsSeen: [1, 2], positionsPlayed: { GS: 1, GA: 1 }, uniqueOpponents: 1, repeatOpponentMeetings: 0,
       appearances: [
         { round: 1, court: 2, team: 0, position: 'GS' },
         { round: 2, court: 1, team: 1, position: 'GA' },

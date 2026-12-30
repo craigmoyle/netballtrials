@@ -270,6 +270,24 @@ describe('EventFormPage', () => {
     expect(beforeUnload.defaultPrevented).toBe(true);
   });
 
+  it('asks before a schedule change to an event with a live plan, but not for other edits', async () => {
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal('confirm', confirm);
+    const client = editEventClient({ getEvent: vi.fn().mockResolvedValue({ ...savedEvent, publishedPlanId: 'plan-1' }) });
+    renderEditRoute(client);
+    fireEvent.change(await screen.findByLabelText('Courts'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save event' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('live round plan'));
+    expect(client.updateEvent).not.toHaveBeenCalled();
+
+    confirm.mockClear();
+    fireEvent.change(screen.getByLabelText('Courts'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Venue'), { target: { value: 'New venue' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save event' }));
+    await waitFor(() => expect(client.updateEvent).toHaveBeenCalled());
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it('preserves a dirty event edit and route when an update fails', async () => {
     const updateEvent = vi.fn().mockRejectedValue(new Error('offline'));
     renderEditRoute(editEventClient({ updateEvent }));

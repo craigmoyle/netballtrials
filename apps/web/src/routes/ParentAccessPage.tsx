@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO, type PublicAssociationDTO } from '@netball-trials/types';
+import { melbourneDateKey, POSITIONS, type ParentRegistrationDTO, type ParentRegistrationUpdateDTO, type PublicAssociationDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { CLUB_EMAIL } from '../SiteNavigation';
 import { formatFee } from '../formatFee';
@@ -407,6 +407,7 @@ export function ParentAccessPage({ client }: { client: Client }) {
       {registrations.map((registration) => {
         const draft = drafts[registration.id] ?? draftFrom(registration);
         const checkoutNeedsRestart = checkoutClosed(registration);
+        const eventOver = melbourneDateKey(new Date()) > registration.event.eventDate;
         const editingClosed = registration.status === 'PENDING' || registration.status === 'PAID' ||
           registration.event.status !== 'OPEN' || registration.checkedInAt !== null || registration.number !== null;
         const message = (slot: Feedback['slot']) => feedback?.id === registration.id && feedback.slot === slot
@@ -423,7 +424,8 @@ export function ParentAccessPage({ client }: { client: Client }) {
             {registration.ticketPath ? <p><Link to={registration.ticketPath}>Open ticket</Link></p> : null}
             {registration.canContinueCheckout ? <p><button type="button" disabled={busyRegistration === registration.id} onClick={() => void continueCheckout(registration)}>Continue to payment</button></p> : null}
             {message('checkout')}
-            {checkoutNeedsRestart && registration.event.status === 'OPEN' && !registration.canContinueCheckout
+            {eventOver && ['PENDING', 'EXPIRED', 'FAILED'].includes(registration.status) ? <p>This trial is over, so you can’t pay for it now. Contact the club if you need help.</p> : null}
+            {checkoutNeedsRestart && !eventOver && registration.event.status === 'OPEN' && !registration.canContinueCheckout
               ? <p>Contact the club to get a new payment link for this registration.</p>
               : null}
             {registration.canEdit ? (

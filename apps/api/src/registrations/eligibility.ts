@@ -3,7 +3,7 @@ export function normalizePlayerName(first: string, last: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/['-]/g, '')
+    .replace(/['‘’-]/g, '') // iPhones type ’ for an apostrophe
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -128,6 +128,7 @@ function makeClient(overrides: Record<string, unknown> = {}) {
     completePlanRound: vi.fn().mockResolvedValue({ ok: true, plan: makePlan({ id: 'completed-plan', revision: 3, sourcePlanId: plan.id, frozenThroughRound: 1 }) }),
     regeneratePlan: vi.fn().mockResolvedValue({ ok: true, plan: makePlan({ id: 'draft-3', status: 'DRAFT', revision: 3, sourcePlanId: plan.id }) }),
     saveManualSuffix: vi.fn().mockResolvedValue({ ok: true, plan }),
+    returnPlayerToPlan: vi.fn(),
     ...overrides,
   };
 }
@@ -335,6 +336,16 @@ describe('FullGameListPage', () => {
     expect(screen.getAllByRole('table')).toHaveLength(8);
     expect(screen.getByRole('group', { name: 'Jump to a round' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Position View' })).not.toBeInTheDocument();
+  });
+
+  it('says when a checked-in player is missing from the plan, and still completes the round', async () => {
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
+    const client = renderPage(makeClient({ getGameRoster: vi.fn().mockResolvedValue([...roster, lateReportPlayer]) }));
+    expect(await screen.findByText(/Who is playing has changed/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'update the plan' })).toHaveAttribute('href', '/admin/events/event-1/plan');
+    fireEvent.click(screen.getByRole('button', { name: 'Complete round 1' }));
+    expect(await screen.findByText('Round 1 is complete and frozen.')).toBeInTheDocument();
+    expect(client.completePlanRound).toHaveBeenCalledWith('event-1', 1, 'plan-1');
   });
 
   it('completes and freezes the next round through the active plan', async () => {
@@ -807,6 +818,29 @@ describe('FullGameListPage', () => {
     expect(screen.getByText('Active revision 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Rebuild future rounds' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Discard changes and refresh' })).not.toBeInTheDocument();
+  });
+
+  it('returns a taken-out player to play and makes them available again', async () => {
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
+    const away = makePlan({ frozenThroughRound: 1, players: makePlayers().map((player) => ({ ...player, active: player.registrationId !== 'player-0' })),
+      slots: plan.slots.filter((slot) => slot.round === 1 || slot.registrationId !== 'player-0') });
+    const client = renderPage(makeClient({
+      getPublishedPlan: vi.fn().mockResolvedValue(away),
+      returnPlayerToPlan: vi.fn()
+        .mockResolvedValueOnce({ ok: false, gaps: [{ code: 'invalid_plan', message: 'To return, the player must have paid and be checked in.' }] })
+        .mockResolvedValueOnce({ ok: true, plan: { ...away, id: 'returned', revision: 3, players: makePlayers() } }),
+    }));
+    await screen.findByText('Active revision 1');
+    openRosterChanges();
+    fireEvent.click(screen.getByRole('button', { name: 'Return Player 1 to play' }));
+    expect(await screen.findByText('To return, the player must have paid and be checked in.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Return Player 1 to play' }));
+
+    expect(await screen.findByText(/Player 1 can play again/)).toBeInTheDocument();
+    expect(client.returnPlayerToPlan).toHaveBeenLastCalledWith('event-1', 'player-0', 'plan-1');
+    expect(screen.queryByRole('button', { name: 'Return Player 1 to play' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit round 2' }));
+    expect(within(screen.getByLabelText('Player to move')).getByRole('option', { name: /^Player 1 — Number 1,/ })).toBeInTheDocument();
   });
 
   it('explains when a removed future slot has no eligible replacement', async () => {

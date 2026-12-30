@@ -8,7 +8,7 @@ import { sendCheckoutContinuation, sendRecoveredCheckoutContinuation } from './c
 import { sendRegistrationEmailVerification } from '../parents/access';
 import type { RegistrationInput } from './schemas';
 import { completeLateArrival, LateArrivalError } from '../checkin/service';
-import { reconcileRosterChanges } from '../planner/service';
+import { updatePlanForRoster } from '../planner/service';
 import {
   createAdminPendingRegistration,
   RegistrationConflictError,
@@ -33,16 +33,7 @@ export function registerAdminRegistrationRoutes(app: FastifyInstance, deps: AppD
     const now = requestNow(req);
     try {
       const arrival = await completeLateArrival(deps.prisma, id, registrationId, req.adminUserId!, now);
-      let planning = { draftPlanId: null as string | null, gaps: [] as Array<{ code: string; message: string }> };
-      try {
-        const reconciled = await reconcileRosterChanges(deps.prisma, id, now, req.adminUserId);
-        planning = reconciled.ok
-          ? { draftPlanId: reconciled.plan?.id ?? null, gaps: [] }
-          : { draftPlanId: null, gaps: reconciled.gaps };
-      } catch {
-        planning.gaps.push({ code: 'reconciliation_failed', message: 'Attendance was saved, but we couldn’t update the plan for later rounds. Update the plan before play continues.' });
-      }
-      return { ...arrival, planning };
+      return { ...arrival, planning: await updatePlanForRoster(deps.prisma, id, req.adminUserId!, now) };
     } catch (error) {
       if (!(error instanceof LateArrivalError)) throw error;
       if (error.code === 'not_found') return reply.code(404).send({ error: 'not_found' });

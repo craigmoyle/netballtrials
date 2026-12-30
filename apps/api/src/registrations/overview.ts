@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
-import type { RegistrationOverviewEventDTO } from '@netball-trials/types';
+import { melbourneDateKey, type RegistrationOverviewEventDTO } from '@netball-trials/types';
 import { isPastRetentionCutoff } from '../retention/service';
 import { localDateTimeToUtc } from '../time/melbourne';
 
@@ -17,8 +17,10 @@ type OverviewEvent = {
 };
 
 export async function getRegistrationOverview(prisma: PrismaClient, now: Date): Promise<RegistrationOverviewEventDTO[]> {
+  // An event stays OPEN after its deadline and date pass, so the date decides what is current.
+  const today = new Date(`${melbourneDateKey(now)}T00:00:00.000Z`);
   const openEvents = await prisma.event.findMany({
-    where: { status: 'OPEN' },
+    where: { status: 'OPEN', eventDate: { gte: today } },
     select: { id: true, name: true, competitionYear: true, division: true, section: true, eventDate: true, startTime: true },
     orderBy: [{ eventDate: 'asc' }, { division: 'asc' }, { section: 'asc' }, { id: 'asc' }],
   });
@@ -28,7 +30,7 @@ export async function getRegistrationOverview(prisma: PrismaClient, now: Date): 
   const maxYear = Math.max(...openEvents.map((event) => event.competitionYear - 1));
   const comparisonGroups = new Set(openEvents.map((event) => `${event.division}\u0000${event.section}`));
   const historicalEvents = maxYear < minYear ? [] : (await prisma.event.findMany({
-    where: { status: 'CLOSED', competitionYear: { gte: minYear, lte: maxYear } },
+    where: { status: { not: 'DRAFT' }, eventDate: { lt: today }, competitionYear: { gte: minYear, lte: maxYear } },
     select: { id: true, name: true, competitionYear: true, division: true, section: true, eventDate: true, startTime: true },
     orderBy: [{ competitionYear: 'desc' }, { eventDate: 'desc' }, { id: 'asc' }],
   })).filter((event) =>
@@ -44,7 +46,7 @@ export async function getRegistrationOverview(prisma: PrismaClient, now: Date): 
 
   const eventIds = [...openEvents, ...historicalEvents].map((event) => event.id);
   const registrations = await prisma.registration.findMany({
-    where: { eventId: { in: eventIds }, anonymizedAt: null },
+    where: { eventId: { in: eventIds }, anonymizedAt: null, status: { not: 'DUPLICATE' } },
     select: { eventId: true, status: true, expiresAt: true, paidAt: true },
   });
   const registrationsByEvent = new Map<string, typeof registrations>();
@@ -81,7 +83,7 @@ export async function getRegistrationOverview(prisma: PrismaClient, now: Date): 
       paidRegistrations: currentRegistrations.filter((registration) => registration.status === 'PAID').length,
       paidWithdrawals: currentRegistrations.filter((registration) => registration.status === 'WITHDRAWN' && registration.paidAt !== null && registration.paidAt <= now).length,
       pendingRegistrations: currentRegistrations.filter((registration) => registration.status === 'PENDING' && registration.paidAt === null && registration.expiresAt > now).length,
-      daysUntilStart: Math.ceil(leadTimeMs / DAY_MS),
+      daysUntilStart: Math.round((event.eventDate.getTime() - today.getTime()) / DAY_MS),
       priorYears,
     };
   });

@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient, type RoundPlan } from '@prisma/client';
+import type { PlanningChangeDTO } from '@netball-trials/types';
 import { computeMinimumRounds, totalTimeMinutes } from './minimum';
 import { runGeneration } from './worker';
 import { verifyPlan } from './verify';
@@ -13,7 +14,7 @@ export type CompleteRoundResult =
   | { ok: true; plan: RoundPlan }
   | { ok: false; reason: 'stale_plan' | 'invalid_round'; message: string };
 
-function eventWindowMinutes(event: { gameStartTime: string; endTime: string }): number {
+export function eventWindowMinutes(event: { gameStartTime: string; endTime: string }): number {
   return Math.max(1, clockMinutes(event.endTime) - clockMinutes(event.gameStartTime));
 }
 
@@ -22,14 +23,20 @@ export async function lockEvent(tx: Prisma.TransactionClient, eventId: string): 
   return rows.length === 1;
 }
 
-// True when a plan snapshot was built from the event's current settings.
-export function settingsMatch(snapshot: RoundPlan, event: Prisma.EventGetPayload<{}>): boolean {
-  return snapshot.eventId === event.id && snapshot.eventName === event.name &&
-    snapshot.eventDate.toISOString().slice(0, 10) === event.eventDate.toISOString().slice(0, 10) &&
-    snapshot.venue === event.venue && snapshot.gameStartTime === event.gameStartTime &&
-    snapshot.courts === event.courts && snapshot.playMinutes === event.playMinutes &&
-    snapshot.changeoverMinutes === event.changeoverMinutes && snapshot.windowMinutes <= eventWindowMinutes(event) &&
-    snapshot.rank1Min === event.rank1Min && snapshot.rank2Min === event.rank2Min && snapshot.rank3Min === event.rank3Min;
+type EventSettings = Prisma.EventGetPayload<{}>;
+
+/** Played rounds are laid out by courts and game length, so later rounds must keep both. Null when they do. */
+export function formatChange(plan: RoundPlan, event: EventSettings): string | null {
+  if (plan.courts === event.courts && plan.playMinutes === event.playMinutes && plan.changeoverMinutes === event.changeoverMinutes) return null;
+  return `The live plan uses ${plan.courts} courts, ${plan.playMinutes}-minute games and ${plan.changeoverMinutes}-minute changeovers, but the event settings are now different. ` +
+    (plan.frozenThroughRound > 0 ? 'Rounds have already been played, so change the settings back.' : 'Generate a new draft, or change the settings back.');
+}
+
+// True when a plan still meets the event's scheduling settings. Name, venue and date don't affect the schedule.
+function settingsMatch(plan: RoundPlan, event: EventSettings): boolean {
+  return formatChange(plan, event) === null &&
+    plan.rank1Min === event.rank1Min && plan.rank2Min === event.rank2Min && plan.rank3Min === event.rank3Min &&
+    totalTimeMinutes(plan.rounds, plan.playMinutes, plan.changeoverMinutes) <= eventWindowMinutes(event);
 }
 
 async function buildInput(prisma: Database, eventId: string): Promise<BuiltInput | null> {
@@ -68,9 +75,12 @@ async function buildInput(prisma: Database, eventId: string): Promise<BuiltInput
 export async function getPlanPreview(
   prisma: PrismaClient,
   eventId: string,
-): Promise<{ checkedInPlayers: number; minimumRounds: number; requiredMinutes: number; windowMinutes: number; fitsTimeWindow: boolean } | null> {
+): Promise<{ checkedInPlayers: number; minimumRounds: number; requiredMinutes: number; windowMinutes: number; fitsTimeWindow: boolean; rosterChanged: boolean } | null> {
   const built = await buildInput(prisma, eventId);
   if (!built) return null;
+  const live = built.event.publishedPlanId
+    ? await prisma.roundPlan.findUnique({ where: { id: built.event.publishedPlanId }, include: { players: true } })
+    : null;
   const minimumRounds = computeMinimumRounds(built.input);
   const requiredMinutes = totalTimeMinutes(minimumRounds, built.input.playMinutes, built.input.changeoverMinutes);
   return {
@@ -79,6 +89,7 @@ export async function getPlanPreview(
     requiredMinutes,
     windowMinutes: built.input.windowMinutes,
     fitsTimeWindow: requiredMinutes <= built.input.windowMinutes,
+    rosterChanged: live !== null && live.frozenThroughRound < live.rounds && !rosterMatches(live.players, built.input.players),
   };
 }
 
@@ -307,10 +318,9 @@ export async function completeRound(
       where: { id: sourcePlanId, eventId, status: 'PUBLISHED' },
       include: { slots: true, players: true },
     });
-    const built = await buildInput(tx, eventId);
-    if (!event || !source || !built || event.publishedPlanId !== source.id || !settingsMatch(source, event) ||
-      !rosterMatches(source.players, built.input.players)) {
-      return { ok: false, reason: 'stale_plan', message: 'The active roster or plan changed. Reconcile and publish the future-round draft first.' };
+    // The round was played as published, so later roster or settings changes can't stop it being recorded.
+    if (!event || !source || event.publishedPlanId !== source.id) {
+      return { ok: false, reason: 'stale_plan', message: 'The active plan changed. Reload and try again.' };
     }
     const nextRound = source.frozenThroughRound + 1;
     if (!Number.isInteger(round) || round !== nextRound || round > source.rounds) {
@@ -446,9 +456,8 @@ export async function regenerateFromRound(
 
   const built = await buildInput(prisma, eventId);
   if (!built) throw new Error('event not found');
-  if (fromRound > 1 && !settingsMatch(source, built.event)) {
-    return { ok: false, gaps: [stalePlanGap()] };
-  }
+  const changed = fromRound > 1 ? formatChange(source, built.event) : null;
+  if (changed) return failure(changed);
   const uniqueRemovedIds = new Set(removedRegistrationIds);
   if (uniqueRemovedIds.size !== removedRegistrationIds.length) {
     return failure('Choose each early leaver only once.');
@@ -564,4 +573,27 @@ export async function reconcileRosterChanges(
     },
   });
   return result;
+}
+
+/** After an attendance change is saved: drafts later rounds, but only if who is playing changed. */
+export async function updatePlanForRoster(
+  prisma: PrismaClient,
+  eventId: string,
+  actorUserId: string,
+  now: Date,
+): Promise<PlanningChangeDTO> {
+  try {
+    const built = await buildInput(prisma, eventId);
+    const live = built?.event.publishedPlanId
+      ? await prisma.roundPlan.findUnique({ where: { id: built.event.publishedPlanId }, include: { players: true } })
+      : null;
+    if (!built || !live || rosterMatches(live.players, built.input.players)) return { draftPlanId: null, gaps: [] };
+    const result = await reconcileRosterChanges(prisma, eventId, now, actorUserId);
+    return result.ok ? { draftPlanId: result.plan?.id ?? null, gaps: [] } : { draftPlanId: null, gaps: result.gaps };
+  } catch {
+    return {
+      draftPlanId: null,
+      gaps: [{ code: 'reconciliation_failed', message: 'The change was saved, but we couldn’t update the plan for later rounds. Update the plan before play continues.' }],
+    };
+  }
 }

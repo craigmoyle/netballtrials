@@ -181,10 +181,7 @@ export function registerCheckInRoutes(app: FastifyInstance, deps: AppDeps): void
     if (!eventId) {
       return reply.code(401).send({ error: 'unauthorized' });
     }
-    const query = String((req.body as { q?: unknown } | null)?.q ?? '').trim();
-    // Too short to identify anyone, and it would list the event's first players.
-    if (query.length < 2) return [];
-    return lookupRegistrations(deps.prisma, eventId, query);
+    return lookupRegistrations(deps.prisma, eventId, String((req.body as { q?: unknown } | null)?.q ?? ''));
   });
 
   app.post('/api/check-in/scan', async (req, reply) => {

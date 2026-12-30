@@ -5,6 +5,7 @@ import { registrationInputSchema } from '../../registrations/schemas';
 describe('normalizePlayerName', () => {
   it('lowercases, strips accents and hyphens, and collapses spaces', () => {
     expect(normalizePlayerName('  Renée-', " O'Hara  Smith ")).toBe('renee ohara smith');
+    expect(normalizePlayerName('Renée', 'O’Hara')).toBe(normalizePlayerName('Renee', "O'Hara"));
   });
 });
 

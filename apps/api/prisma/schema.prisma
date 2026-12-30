@@ -173,7 +173,6 @@ model ScheduledMessage {
   batchId       String                 @unique
   subject       String
   body          String
-  policyAttachment Json?
   scheduledAt   DateTime
   status        ScheduledMessageStatus @default(SCHEDULED)
   attempts      Int                    @default(0)

@@ -25,8 +25,8 @@ function renderPage(overrides: Record<string, unknown> = {}) {
       recipients: recipients.participants.filter((recipient) => input.recipientIds.includes(recipient.id) && recipient.eligible),
     })),
     sendCommunication: vi.fn().mockResolvedValue({ batchId: 'batch-1', sent: 2, simulated: 0, failed: 0, ambiguous: 0, pending: 0, deliveryIds: [] }),
-    scheduleCommunication: vi.fn().mockResolvedValue({ id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'scheduled-batch', subject: 'Trial update', body: 'See you soon', attachmentName: null, scheduledAt: '2027-01-15T23:30:00Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' }),
-    updateScheduledCommunication: vi.fn().mockResolvedValue({ id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'scheduled-batch', subject: 'Updated', body: 'Updated body', attachmentName: null, scheduledAt: '2027-01-15T23:30:00Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' }),
+    scheduleCommunication: vi.fn().mockResolvedValue({ id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'scheduled-batch', subject: 'Trial update', body: 'See you soon', scheduledAt: '2027-01-15T23:30:00Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' }),
+    updateScheduledCommunication: vi.fn().mockResolvedValue({ id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'scheduled-batch', subject: 'Updated', body: 'Updated body', scheduledAt: '2027-01-15T23:30:00Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' }),
     cancelScheduledCommunication: vi.fn().mockResolvedValue({ status: 'CANCELLED' }),
     saveCommunicationTemplate: vi.fn().mockResolvedValue({ id: 'template-1', name: 'Trial update', audience: 'participants', subject: 'Trial update', body: 'See you soon', createdAt: '', updatedAt: '' }),
     deleteCommunicationTemplate: vi.fn().mockResolvedValue(undefined),
@@ -171,7 +171,7 @@ describe('CommunicationsPage', () => {
   });
 
   it('edits a scheduled message through the existing composer and keeps its schedule id', async () => {
-    const scheduled = { id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'scheduled-batch', subject: 'Original', body: 'Original body', attachmentName: 'policy.pdf', scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' };
+    const scheduled = { id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'scheduled-batch', subject: 'Original', body: 'Original body', scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' };
     const client = renderPage({ listScheduledCommunications: vi.fn().mockResolvedValue([scheduled]) });
     await screen.findByText('Ada Lovelace');
     fireEvent.click(screen.getByRole('button', { name: 'Edit scheduled email' }));
@@ -200,8 +200,19 @@ describe('CommunicationsPage', () => {
     await waitFor(() => expect(client.cancelScheduledCommunication).toHaveBeenCalledWith('event-1', 'scheduled-1'));
   });
 
+  it('says the email will link to the event policy', async () => {
+    renderPage({ getEvent: vi.fn().mockResolvedValue({ policyDocumentName: 'policy.pdf' }) });
+    await screen.findByText('Ada Lovelace');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include Ada Lovelace' }));
+    continueToCompose();
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Update' } });
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview recipients' }));
+    expect(await screen.findByText('The email will include a link to the event’s selection policy, policy.pdf.')).toBeInTheDocument();
+  });
+
   it('cannot send now while a scheduled email is being edited', async () => {
-    const scheduled = { id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'b', subject: 'Original', body: 'Body', attachmentName: null, scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' };
+    const scheduled = { id: 'scheduled-1', eventId: 'event-1', audience: 'participants', recipientIds: ['p1'], batchId: 'b', subject: 'Original', body: 'Body', scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', attempts: 0, error: null, updatedAt: '2026-11-24T00:00:00Z' };
     renderPage({ listScheduledCommunications: vi.fn().mockResolvedValue([scheduled]) });
     await screen.findByText('Ada Lovelace');
     fireEvent.click(screen.getByRole('button', { name: 'Edit scheduled email' }));

@@ -20,6 +20,9 @@ const NUMERIC = new Set([
   'changeoverMinutes', 'minAge', 'maxAge',
 ]);
 
+// Changing any of these means a live plan's later rounds need updating.
+const SCHEDULE_FIELDS = ['courts', 'playMinutes', 'changeoverMinutes', 'gameStartTime', 'endTime', 'rank1Min', 'rank2Min', 'rank3Min'];
+
 const FIELD_GROUPS: { legend: string; fields: { name: string; label: string; type: string }[] }[] = [
   {
     legend: 'Event details',
@@ -77,6 +80,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
   const [policyDocumentBusy, setPolicyDocumentBusy] = useState(false);
   const [policyDocumentError, setPolicyDocumentError] = useState<string | null>(null);
   const [loadedEventId, setLoadedEventId] = useState<string | null>(null);
+  const [hasLivePlan, setHasLivePlan] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const errorSummary = useRef<HTMLDivElement>(null);
@@ -134,6 +138,7 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
         if (!active) return;
         setSavedEventName(event.name);
         setEventDate(event.eventDate);
+        setHasLivePlan(Boolean(event.publishedPlanId));
         setPolicyDocumentName(event.policyDocumentName);
         const loadedForm: FormState = {
           name: event.name,
@@ -244,6 +249,8 @@ function EventForm({ client, id }: { client: Client; id: string | undefined }) {
       setError('Please fix the highlighted fields.');
       return;
     }
+    if (hasLivePlan && SCHEDULE_FIELDS.some((field) => form[field] !== savedForm.current[field]) &&
+      !window.confirm('This event has a live round plan. If you change courts, game times or minimum games, you’ll need to update the plan. Courts and game length can’t change once a round is complete. Save anyway?')) return;
     setBusy(true);
     setError(null);
     setFieldErrors([]);

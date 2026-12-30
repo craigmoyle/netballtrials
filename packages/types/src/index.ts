@@ -76,6 +76,7 @@ export interface EventDTO {
   policyUrl: string | null;
   policyDocumentName: string | null;
   status: EventStatus;
+  publishedPlanId?: string | null;
 }
 
 export interface RegistrationOverviewEventDTO {
@@ -117,7 +118,7 @@ export interface EventCourtColorDTO {
   teamBColor: BibColorDTO | null;
 }
 
-export type EventInput = Omit<EventDTO, 'id' | 'status' | 'policyDocumentName' | 'registrationClosedAt'>;
+export type EventInput = Omit<EventDTO, 'id' | 'status' | 'publishedPlanId' | 'policyDocumentName' | 'registrationClosedAt'>;
 
 export interface AnnualCloneInput {
   competitionYear: number;
@@ -314,6 +315,8 @@ export interface PlannerPreviewDTO {
   requiredMinutes: number;
   windowMinutes: number;
   fitsTimeWindow: boolean;
+  /** Who is playing no longer matches the live plan. */
+  rosterChanged: boolean;
 }
 
 export interface PlannerGapDTO {
@@ -624,7 +627,6 @@ export interface ScheduledMessageDTO {
   batchId: string;
   subject: string;
   body: string;
-  attachmentName: string | null;
   scheduledAt: string;
   status: 'SCHEDULED' | 'SENDING' | 'COMPLETED' | 'CANCELLED' | 'FAILED';
   attempts: number;
@@ -650,4 +652,43 @@ export interface EmailLogDTO {
   sentAt: string | null;
   failedAt: string | null;
   error: string | null;
+}
+
+/** Direct opponents: the only pairs that count as meeting on court. */
+export const OPPOSING_POSITION = { GS: 'GK', GA: 'GD', WA: 'WD', C: 'C', WD: 'WA', GD: 'GA', GK: 'GS' } as const;
+
+type MatchupSlot = { round: number; court: number; position: Position; team: number; registrationId: string };
+
+/** Unique counts games against opponents faced once; repeat counts every game against opponents faced more than once. */
+export function measureOpponentVariety(slots: MatchupSlot[]) {
+  const bySeat = new Map<string, MatchupSlot>();
+  for (const slot of slots) bySeat.set(`${slot.round}:${slot.court}:${slot.team}:${slot.position}`, slot);
+
+  const pairMeetings = new Map<string, { playerAId: string; playerBId: string; meetings: number }>();
+  const meetingsByPlayer = new Map<string, Map<string, number>>();
+  for (const slot of slots.filter((candidate) => candidate.team === 0)) {
+    const opponent = bySeat.get(`${slot.round}:${slot.court}:1:${OPPOSING_POSITION[slot.position]}`);
+    if (!opponent) continue;
+    const playerId = slot.registrationId;
+    const opponentId = opponent.registrationId;
+    const [playerAId, playerBId] = playerId < opponentId ? [playerId, opponentId] : [opponentId, playerId];
+    const pairKey = JSON.stringify([playerAId, playerBId]);
+    const pair = pairMeetings.get(pairKey);
+    pairMeetings.set(pairKey, { playerAId, playerBId, meetings: (pair?.meetings ?? 0) + 1 });
+    const playerOpponents = meetingsByPlayer.get(playerId) ?? new Map<string, number>();
+    playerOpponents.set(opponentId, (playerOpponents.get(opponentId) ?? 0) + 1);
+    meetingsByPlayer.set(playerId, playerOpponents);
+    const opponentPlayers = meetingsByPlayer.get(opponentId) ?? new Map<string, number>();
+    opponentPlayers.set(playerId, (opponentPlayers.get(playerId) ?? 0) + 1);
+    meetingsByPlayer.set(opponentId, opponentPlayers);
+  }
+
+  return {
+    byPlayer: new Map([...meetingsByPlayer].map(([id, meetings]) => [id, {
+      uniqueOpponents: [...meetings.values()].filter((count) => count === 1).length,
+      repeatMeetings: [...meetings.values()].filter((count) => count > 1).reduce((total, count) => total + count, 0),
+    }])),
+    repeatedPairs: [...pairMeetings.values()].filter((pair) => pair.meetings > 1).length,
+    repeatedPairings: [...pairMeetings.values()].filter((pair) => pair.meetings > 1),
+  };
 }

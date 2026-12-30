@@ -291,6 +291,8 @@ export function apiClient(baseUrl: string) {
         method: 'POST',
         body: JSON.stringify({ fromRound, sourcePlanId, ...(removedRegistrationIds ? { removedRegistrationIds } : {}), ...(selectorPositionOrder ? { selectorPositionOrder } : {}) }),
       }),
+    returnPlayerToPlan: (eventId: string, registrationId: string, sourcePlanId: string) =>
+      planAction(baseUrl, `/api/admin/events/${eventId}/plan/players/${registrationId}/return`, { method: 'POST', body: JSON.stringify({ sourcePlanId }) }),
     saveManualSuffix: (eventId: string, input: ManualSuffixInputDTO) =>
       manualPlanAction(baseUrl, `/api/admin/events/${eventId}/plan/suffix/manual`, input),
     recordExport: (eventId: string, exportType: PlannerExportType) => request<unknown>(baseUrl, `/api/admin/events/${eventId}/exports/audit`, { method: 'POST', body: JSON.stringify({ exportType }) }),

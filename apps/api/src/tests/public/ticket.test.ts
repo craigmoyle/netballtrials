@@ -40,7 +40,7 @@ describe('public ticket', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toContain('text/calendar');
     expect(res.headers['content-disposition']).toContain('.ics');
-    expect(res.body).toContain('DTSTART:20260911T230000Z');
+    expect(res.body).toContain('DTSTART:20260911T223000Z');
     expect(res.body).toContain('DTEND:20260912T020000Z');
   });
   it('hides ticket and calendar details after the retention cutoff before cleanup runs', async () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RoundSlotDTO } from '@netball-trials/types';
-import { measureOpponentVariety } from './opponent-variety';
+import { measureOpponentVariety, type RoundSlotDTO } from '@netball-trials/types';
 
 function matchup(round: number, position: 'GS' | 'GA' | 'WA' | 'C' | 'WD' | 'GD' | 'GK', team0: string, team1: string, opponentPosition = position): RoundSlotDTO[] {
   const opposing = { GS: 'GK', GA: 'GD', WA: 'WD', C: 'C', WD: 'WA', GD: 'GA', GK: 'GS' } as const;
@@ -14,7 +13,7 @@ describe('measureOpponentVariety', () => {
   it('counts only the direct opposing position', () => {
     const result = measureOpponentVariety([
       ...matchup(1, 'WA', 'ada', 'keeper'),
-      { id: 'other-team-player', round: 1, court: 1, position: 'GS', team: 1, registrationId: 'other', playerName: 'other', bibNumber: 3 },
+      { round: 1, court: 1, position: 'GS', team: 1, registrationId: 'other' },
     ]);
     expect(result.byPlayer.get('ada')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
     expect(result.byPlayer.get('keeper')).toEqual({ uniqueOpponents: 1, repeatMeetings: 0 });
@@ -46,7 +45,7 @@ describe('measureOpponentVariety', () => {
 
   it('does not report unfilled direct-opponent seats', () => {
     const result = measureOpponentVariety([
-      { id: 'solo', round: 1, court: 1, position: 'GS', team: 0, registrationId: 'a', playerName: 'a', bibNumber: 1 },
+      { round: 1, court: 1, position: 'GS', team: 0, registrationId: 'a' },
     ]);
     expect(result.byPlayer.has('a')).toBe(false);
     expect(result.repeatedPairings).toEqual([]);
