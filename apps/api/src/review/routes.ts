@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { REMOVAL_REASONS, removeFromRoster, RosterMutationError } from '../roster/service';
-import { reconcileRosterChanges } from '../planner/service';
+import { updatePlanForRoster } from '../planner/service';
 import { requestNow } from '../http-time';
 import { ensureReviewItems, listReviewQueue, resolveReviewItem, ReviewResolutionError } from './service';
 
@@ -80,21 +80,12 @@ export function registerReviewRoutes(app: FastifyInstance, deps: AppDeps): void 
         const withdrawn = await removeFromRoster(deps.prisma, id, registrationId, {
           reason: parsed.data.reason, note: parsed.data.note ?? null, expectedCheckoutSessionId: pending?.checkoutSessionId ?? null,
         }, req.adminUserId!, now);
-        let planning: { draftPlanId: string | null; gaps: Array<{ code: string; message: string }> } = { draftPlanId: null, gaps: [] };
-        try {
-          const reconciled = await reconcileRosterChanges(deps.prisma, id, now, req.adminUserId);
-          planning = reconciled.ok
-            ? { draftPlanId: reconciled.plan?.id ?? null, gaps: [] }
-            : { draftPlanId: null, gaps: reconciled.gaps };
-        } catch {
-          planning.gaps.push({ code: 'reconciliation_failed', message: 'The roster change was saved, but we couldn’t update the plan for later rounds. Update the plan before play continues.' });
-        }
         return {
           id: withdrawn.id,
           status: withdrawn.status,
           bibNumber: withdrawn.bibNumber,
           checkedInAt: withdrawn.checkedInAt,
-          planning,
+          planning: await updatePlanForRoster(deps.prisma, id, req.adminUserId!, now),
         };
       } catch (error) {
         if (!(error instanceof RosterMutationError)) throw error;

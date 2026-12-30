@@ -1,4 +1,10 @@
+import { melbourneDateKey } from '@netball-trials/types';
 import { isCalendarDate } from '../validation/date';
+
+/** True from the day after the event, Melbourne time. */
+export function isEventOver(eventDate: Date, now: Date): boolean {
+  return melbourneDateKey(now) > eventDate.toISOString().slice(0, 10);
+}
 
 export function clockMinutes(value: string): number {
   const [hours, minutes] = value.split(':').map(Number);

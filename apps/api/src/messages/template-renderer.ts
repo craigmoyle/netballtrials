@@ -4,7 +4,7 @@ const TEMPLATE_FIELDS: Record<CommunicationAudience, string[]> = {
   participants: [
     'playerFirstName', 'playerLastName', 'playerName', 'playerNames', 'playerNumber',
     'parentName', 'associationName', 'eventName', 'eventDate', 'arrivalTime', 'startTime',
-    'venue',
+    'venue', 'policyUrl',
   ],
   associations: ['associationName', 'contactName', 'eventName', 'eventDate', 'arrivalTime', 'startTime', 'venue', 'policyUrl', 'eventList'],
 };

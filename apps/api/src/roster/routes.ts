@@ -4,7 +4,7 @@ import type { AppDeps } from '../app';
 import { requireAdmin } from '../auth/guard';
 import { isPastRetentionCutoff } from '../retention/service';
 import { isCalendarDate } from '../validation/date';
-import { reconcileRosterChanges } from '../planner/service';
+import { updatePlanForRoster } from '../planner/service';
 import { requestNow } from '../http-time';
 import {
   correctRegistration, getRoster, markRegistrationDuplicate,
@@ -31,20 +31,6 @@ async function expireRosterCheckout(deps: AppDeps, eventId: string, registration
   return { sessionId, ok: !sessionId || await deps.payment.expireCheckout(sessionId) };
 }
 
-async function planningAfterRosterChange(deps: AppDeps, eventId: string, actorUserId: string, now: Date) {
-  try {
-    const result = await reconcileRosterChanges(deps.prisma, eventId, now, actorUserId);
-    return result.ok
-      ? { draftPlanId: result.plan?.id ?? null, gaps: [] }
-      : { draftPlanId: null, gaps: result.gaps };
-  } catch {
-    return {
-      draftPlanId: null,
-      gaps: [{ code: 'reconciliation_failed', message: 'The roster change was saved, but we couldn’t update the plan for later rounds. Update the plan before play continues.' }],
-    };
-  }
-}
-
 const correctionSchema = z.object({
   dateOfBirth: z.string().refine(isCalendarDate, 'must be a real YYYY-MM-DD date').optional(),
   memberAssociation: z.string().trim().min(1).max(80).optional(),
@@ -68,7 +54,7 @@ export function registerRosterRoutes(app: FastifyInstance, deps: AppDeps): void 
       return {
         id: removed.id, status: removed.status, removedAt: removed.removedAt,
         removalReason: removed.removalReason,
-        planning: await planningAfterRosterChange(deps, id, request.adminUserId!, now),
+        planning: await updatePlanForRoster(deps.prisma, id, request.adminUserId!, now),
       };
     } catch (error) {
       if (!(error instanceof RosterMutationError)) throw error;
@@ -87,7 +73,7 @@ export function registerRosterRoutes(app: FastifyInstance, deps: AppDeps): void 
       return {
         id: duplicate.id, status: duplicate.status, removedAt: duplicate.removedAt,
         duplicateOfRegistrationId: duplicate.duplicateOfRegistrationId,
-        planning: await planningAfterRosterChange(deps, id, request.adminUserId!, now),
+        planning: await updatePlanForRoster(deps.prisma, id, request.adminUserId!, now),
       };
     } catch (error) {
       if (!(error instanceof RosterMutationError)) throw error;

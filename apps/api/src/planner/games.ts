@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient, RoundPlan, RoundPlanPlayer, RoundSlot } from '@prisma/client';
 import type { GamePlayerDTO, ManualRoundInputDTO, ManualSuffixInputDTO } from '@netball-trials/types';
 import { totalTimeMinutes } from './minimum';
-import { lockEvent, settingsMatch } from './service';
+import { eventWindowMinutes, formatChange, lockEvent } from './service';
 import { COURT_POSITIONS, type PlannerGap, type PlannerPlayer, type PlanSlot } from './types';
 
 type LoadedPlan = RoundPlan & { slots: RoundSlot[]; players: RoundPlanPlayer[] };
@@ -321,6 +321,26 @@ async function createPublishedRevision(
   return tx.roundPlan.findUniqueOrThrow({ where: { id: created.id }, include: { slots: true, players: true } });
 }
 
+/** Locks the event and loads the live plan with the event's current finish time and minimum games, so edits are checked against those. */
+async function loadLivePlan(
+  tx: Prisma.TransactionClient,
+  eventId: string,
+  sourcePlanId: string,
+): Promise<{ source: LoadedPlan } | Extract<ManualRoundResult, { ok: false }>> {
+  const stale: Extract<ManualRoundResult, { ok: false }> = { ok: false, reason: 'stale_plan', errors: [], warnings: [] };
+  if (!(await lockEvent(tx, eventId))) return stale;
+  const event = await tx.event.findUnique({ where: { id: eventId } });
+  const source = await tx.roundPlan.findFirst({
+    where: { id: sourcePlanId, eventId, status: 'PUBLISHED' },
+    include: { slots: true, players: true },
+  });
+  if (!event || !source || event.publishedPlanId !== source.id) return stale;
+  const changed = formatChange(source, event);
+  if (changed) return { ok: false, reason: 'invalid_plan', errors: [gap(changed)], warnings: [] };
+  const { rank1Min, rank2Min, rank3Min } = event;
+  return { source: { ...source, windowMinutes: eventWindowMinutes(event), rank1Min, rank2Min, rank3Min } };
+}
+
 export async function saveManualRoundRevision(
   prisma: PrismaClient,
   eventId: string,
@@ -330,16 +350,9 @@ export async function saveManualRoundRevision(
   audit: { actorUserId?: string; reason?: string } = {},
 ): Promise<ManualRoundResult> {
   return prisma.$transaction(async (tx) => {
-    if (!(await lockEvent(tx, eventId))) return { ok: false, reason: 'stale_plan', errors: [], warnings: [] };
-
-    const event = await tx.event.findUnique({ where: { id: eventId } });
-    const source = await tx.roundPlan.findFirst({
-      where: { id: input.sourcePlanId, eventId, status: 'PUBLISHED' },
-      include: { slots: true, players: true },
-    });
-    if (!event || !source || event.publishedPlanId !== source.id || !settingsMatch(source, event)) {
-      return { ok: false, reason: 'stale_plan', errors: [], warnings: [] };
-    }
+    const live = await loadLivePlan(tx, eventId, input.sourcePlanId);
+    if ('ok' in live) return live;
+    const { source } = live;
     if (!Number.isInteger(round) || round <= source.frozenThroughRound || round > source.rounds) {
       return { ok: false, reason: 'invalid_plan', errors: [gap(`Round must be after frozen round ${source.frozenThroughRound} and no later than round ${source.rounds}.`)], warnings: [] };
     }
@@ -386,16 +399,9 @@ export async function saveManualSuffixRevision(
   audit: { actorUserId?: string; reason?: string } = {},
 ): Promise<ManualRoundResult> {
   return prisma.$transaction(async (tx) => {
-    if (!(await lockEvent(tx, eventId))) return { ok: false, reason: 'stale_plan', errors: [], warnings: [] };
-
-    const event = await tx.event.findUnique({ where: { id: eventId } });
-    const source = await tx.roundPlan.findFirst({
-      where: { id: input.sourcePlanId, eventId, status: 'PUBLISHED' },
-      include: { slots: true, players: true },
-    });
-    if (!event || !source || event.publishedPlanId !== source.id || !settingsMatch(source, event)) {
-      return { ok: false, reason: 'stale_plan', errors: [], warnings: [] };
-    }
+    const live = await loadLivePlan(tx, eventId, input.sourcePlanId);
+    if ('ok' in live) return live;
+    const { source } = live;
     if (!Number.isInteger(input.fromRound) || input.fromRound <= source.frozenThroughRound || input.fromRound > source.rounds) {
       return { ok: false, reason: 'invalid_plan', errors: [gap(`Later rounds must start after round ${source.frozenThroughRound} and no later than round ${source.rounds}.`)], warnings: [] };
     }
@@ -458,13 +464,47 @@ export async function saveManualSuffixRevision(
   });
 }
 
+/** Puts a taken-out player back in the live plan. Assignments don't change, so what they still need is saved as warnings. */
+export async function returnPlayerToPlan(
+  prisma: PrismaClient,
+  eventId: string,
+  sourcePlanId: string,
+  registrationId: string,
+  now: Date,
+  audit: { actorUserId?: string } = {},
+): Promise<ManualRoundResult> {
+  return prisma.$transaction(async (tx) => {
+    const refuse = (message: string): ManualRoundResult => ({ ok: false, reason: 'invalid_plan', errors: [gap(message, { registrationId })], warnings: [] });
+    const live = await loadLivePlan(tx, eventId, sourcePlanId);
+    if ('ok' in live) return live;
+    const { source } = live;
+    if (source.frozenThroughRound >= source.rounds) return refuse('Every round is complete, so there are no later rounds to play.');
+    if (!source.players.some((player) => player.registrationId === registrationId && !player.active)) {
+      return refuse('This player hasn’t been taken out of the plan.');
+    }
+    const registration = await tx.registration.findFirst({
+      where: { id: registrationId, eventId, status: 'PAID', ageFlagged: false, checkedInAt: { not: null } },
+    });
+    if (!registration) return refuse('To return, the player must have paid and be checked in.');
+
+    const snapshots = source.players.map(({ planId: _planId, ...player }): PlanPlayerSnapshot =>
+      player.registrationId === registrationId ? toSnapshot(toPlannerPlayer(registration)) : player);
+    const slots = source.slots.map(({ round, court, position, team, registrationId: assigned }): PlanSlot =>
+      ({ round, court, position, team: team === 0 ? 0 : 1, registrationId: assigned }));
+    const plan = await createPublishedRevision(tx, eventId, source, slots, snapshots, manualWarnings(source, slots, snapshots), now);
+    await tx.auditEvent.create({ data: {
+      eventId, registrationId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: 'PLAN_PLAYER_RETURNED',
+      entityType: 'RoundPlan', entityId: plan.id, reason: `Returned a player to play from round ${source.frozenThroughRound + 1}`,
+      beforeState: { sourcePlanId: source.id, active: false }, afterState: { planId: plan.id, active: true }, createdAt: now,
+    } });
+    return { ok: true, plan };
+  });
+}
+
+/** Everyone paid and checked in, including players taken out of the plan: the page offers those a way back. */
 export async function getGameRoster(prisma: PrismaClient, eventId: string): Promise<GamePlayerDTO[] | null> {
-  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { publishedPlanId: true } });
+  const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true } });
   if (!event) return null;
-  const currentPlan = event.publishedPlanId
-    ? await prisma.roundPlan.findUnique({ where: { id: event.publishedPlanId }, select: { players: { select: { registrationId: true, active: true } } } })
-    : null;
-  const inactive = new Set(currentPlan?.players.filter((player) => !player.active).map((player) => player.registrationId) ?? []);
   const registrations = await prisma.registration.findMany({
     where: { eventId, status: 'PAID', ageFlagged: false, checkedInAt: { not: null }, bibNumber: { not: null } },
     orderBy: { bibNumber: 'asc' },
@@ -479,7 +519,7 @@ export async function getGameRoster(prisma: PrismaClient, eventId: string): Prom
       optInExtraPositions: true,
     },
   });
-  return registrations.filter((registration) => !inactive.has(registration.id)).map((registration) => ({
+  return registrations.map((registration) => ({
     registrationId: registration.id,
     playerName: `${registration.playerFirstName} ${registration.playerLastName}`.trim(),
     bibNumber: registration.bibNumber!,

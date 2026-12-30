@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
-import { completeRound, generateDraftPlan, getPlanPreview, publishPlan, reconcileRosterChanges, regenerateFromRound } from '../../planner/service';
+import { completeRound, generateDraftPlan, getPlanPreview, publishPlan, reconcileRosterChanges, regenerateFromRound, updatePlanForRoster } from '../../planner/service';
+import { saveManualRoundRevision } from '../../planner/games';
+import { removeFromRoster } from '../../roster/service';
 import { verifyPlan } from '../../planner/verify';
 import { seedEventWithPlayers } from '../helpers/planner';
 import { withdrawRegistration } from '../../registrations/service';
@@ -155,6 +157,66 @@ describe('plan service', () => {
 
     const outOfOrder = await completeRound(prisma, event.id, completed.plan.id, 1);
     expect(outOfOrder).toMatchObject({ ok: false, reason: 'invalid_round' });
+  });
+
+  it('completes a played round after a late arrival, then drafts only later rounds', async () => {
+    const event = await seedEventWithPlayers(31, { courts: 2, checkedIn: 30 });
+    const draft = await generateDraftPlan(prisma, event.id, 1);
+    if (!draft.ok || !(await publishPlan(prisma, event.id, draft.plan.id)).ok) throw new Error('setup failed');
+    expect(await getPlanPreview(prisma, event.id)).toMatchObject({ rosterChanged: false });
+    await prisma.registration.updateMany({ where: { eventId: event.id, checkedInAt: null }, data: { checkedInAt: new Date(), bibNumber: 31 } });
+    expect(await getPlanPreview(prisma, event.id)).toMatchObject({ rosterChanged: true });
+
+    const completed = await completeRound(prisma, event.id, draft.plan.id, 1);
+    if (!completed.ok) throw new Error(completed.message);
+    const updated = await updatePlanForRoster(prisma, event.id, (await prisma.staffUser.create({ data: { email: 'a@example.test' } })).id, new Date());
+    expect(updated.gaps).toEqual([]);
+    const roundOne = async (planId: string) => orderedSlots(await prisma.roundSlot.findMany({ where: { planId, round: 1 } }));
+    expect(await roundOne(updated.draftPlanId!)).toEqual(await roundOne(draft.plan.id));
+    expect((await publishPlan(prisma, event.id, updated.draftPlanId!)).ok).toBe(true);
+    expect(await getPlanPreview(prisma, event.id)).toMatchObject({ rosterChanged: false });
+  });
+
+  it('leaves the plan alone when a removed player was never playing', async () => {
+    const event = await seedEventWithPlayers(31, { courts: 2, checkedIn: 30 });
+    const draft = await generateDraftPlan(prisma, event.id, 1);
+    if (!draft.ok || !(await publishPlan(prisma, event.id, draft.plan.id)).ok) throw new Error('setup failed');
+    const admin = await prisma.staffUser.create({ data: { email: 'a@example.test' } });
+    const noShow = await prisma.registration.findFirstOrThrow({ where: { eventId: event.id, checkedInAt: null } });
+    await removeFromRoster(prisma, event.id, noShow.id, { reason: 'Did not arrive', note: null }, admin.id, event.eventDate);
+
+    expect(await updatePlanForRoster(prisma, event.id, admin.id, new Date())).toEqual({ draftPlanId: null, gaps: [] });
+    expect(await prisma.roundPlan.count({ where: { eventId: event.id } })).toBe(1);
+  });
+
+  it('keeps a live plan usable after event edits, except a change of courts or game length', async () => {
+    const event = await seedEventWithPlayers(30, { courts: 2, checkedIn: 30 });
+    const draft = await generateDraftPlan(prisma, event.id, 1);
+    if (!draft.ok || !(await publishPlan(prisma, event.id, draft.plan.id)).ok) throw new Error('setup failed');
+    const edit = (data: Record<string, unknown>) => prisma.event.update({ where: { id: event.id }, data });
+    const manual = async (planId: string) => {
+      const slots = (await prisma.roundSlot.findMany({ where: { planId, round: 2 } })).map(({ id: _id, planId: _planId, team, ...slot }) => ({ ...slot, team: team as 0 | 1 }));
+      return saveManualRoundRevision(prisma, event.id, 2, { sourcePlanId: planId, slots, overrideWarnings: true }, new Date());
+    };
+    await edit({ name: 'Renamed', venue: 'New venue', gameStartTime: '09:10', endTime: '11:30' });
+    const completed = await completeRound(prisma, event.id, draft.plan.id, 1);
+    if (!completed.ok) throw new Error(completed.message);
+    const rebuilt = await regenerateFromRound(prisma, event.id, 2, new Date());
+    if (!rebuilt.ok) throw new Error(JSON.stringify(rebuilt.gaps));
+    expect((await publishPlan(prisma, event.id, rebuilt.plan.id)).ok).toBe(true);
+
+    await edit({ endTime: '09:20' });
+    const late = await regenerateFromRound(prisma, event.id, 2, new Date());
+    expect(late.ok ? [] : late.gaps).toEqual([expect.objectContaining({ code: 'time_window' })]);
+    const edited = await manual(rebuilt.plan.id);
+    if (!edited.ok) throw new Error(JSON.stringify(edited.errors));
+    expect(edited.plan).toMatchObject({ windowMinutes: 10, validationWarnings: expect.arrayContaining([expect.objectContaining({ code: 'time_window' })]) });
+
+    await edit({ endTime: '12:00', courts: 1 });
+    const refused = await regenerateFromRound(prisma, event.id, 2, new Date());
+    expect(refused.ok ? '' : refused.gaps[0].message).toMatch(/uses 2 courts.*change the settings back/);
+    expect(await manual(edited.plan.id)).toMatchObject({ ok: false, reason: 'invalid_plan', errors: [{ message: expect.stringMatching(/uses 2 courts/) }] });
+    expect((await completeRound(prisma, event.id, edited.plan.id, 2)).ok).toBe(true);
   });
 
   it('does not publish a draft after the checked-in roster changes', async () => {

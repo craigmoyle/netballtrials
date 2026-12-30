@@ -1,7 +1,6 @@
 import { Fragment, useState } from 'react';
-import type { EventCourtColorDTO, EventDTO, RoundPlanDTO, RoundPlanPlayerDTO, RoundSlotDTO } from '@netball-trials/types';
+import type { measureOpponentVariety, EventCourtColorDTO, EventDTO, RoundPlanDTO, RoundPlanPlayerDTO, RoundSlotDTO } from '@netball-trials/types';
 import { HelpTip } from '../admin/HelpTip';
-import type { measureOpponentVariety } from './opponent-variety';
 import type { ApiClient } from '../api/client';
 import { useAuditedPrint } from './useAuditedPrint';
 

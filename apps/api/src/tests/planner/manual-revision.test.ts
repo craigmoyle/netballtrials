@@ -5,7 +5,7 @@ import { resetDb } from '../helpers/db';
 import { signInAsNewAdmin } from '../helpers/auth';
 import { registrationFixture } from '../helpers/fixtures';
 import { seedEventWithPlayers } from '../helpers/planner';
-import { generateDraftPlan, publishPlan, regenerateFromRound } from '../../planner/service';
+import { completeRound, generateDraftPlan, publishPlan, regenerateFromRound } from '../../planner/service';
 import { withdrawRegistration } from '../../registrations/service';
 
 const app = createApp();
@@ -281,6 +281,50 @@ describe('manual published-plan revisions', () => {
     const accepted = await saveSuffix({ ...input, overrideWarnings: true });
     expect(accepted.statusCode).toBe(201);
     expect(accepted.json().validationWarnings.length).toBeGreaterThan(0);
+  });
+
+  it('returns a taken-out player without changing assignments, then lets later rounds use them', async () => {
+    await resetDb();
+    adminCookie = await signInAsNewAdmin(app, 'manual-plan-admin@example.com');
+    await createPublishedEvent(30, true);
+    const original = await prisma.roundPlan.findUniqueOrThrow({ where: { id: activePlanId }, include: { slots: true } });
+    const leaverId = original.slots.find((slot) => slot.round === 1 && original.slots.some((later) => later.round > 1 && later.registrationId === slot.registrationId))!.registrationId;
+    const returnPlayer = (sourcePlanId: string, registrationId = leaverId, cookies: Record<string, string> = { nt_session: adminCookie }) => app.inject({
+      method: 'POST', url: `/api/admin/events/${eventId}/plan/players/${registrationId}/return`, cookies, payload: { sourcePlanId },
+    });
+    expect((await returnPlayer(activePlanId, leaverId, {})).statusCode).toBe(401);
+    expect((await returnPlayer(activePlanId)).statusCode).toBe(422);
+
+    const completed = await completeRound(prisma, eventId, activePlanId, 1);
+    if (!completed.ok) throw new Error(completed.message);
+    const rebuilt = await regenerateFromRound(prisma, eventId, 2, new Date(), completed.plan.id, [leaverId]);
+    if (!rebuilt.ok) throw new Error(JSON.stringify(rebuilt.gaps));
+    const without = await publishPlan(prisma, eventId, rebuilt.plan.id);
+    if (!without.ok) throw new Error(JSON.stringify(without.gaps));
+    const roster = await app.inject({ method: 'GET', url: `/api/admin/events/${eventId}/game-roster`, cookies: { nt_session: adminCookie } });
+    expect(roster.json()).toContainEqual(expect.objectContaining({ registrationId: leaverId }));
+
+    await prisma.registration.update({ where: { id: leaverId }, data: { checkedInAt: null } });
+    const notHere = await returnPlayer(without.plan.id);
+    expect(notHere.statusCode).toBe(422);
+    expect(notHere.json().message).toMatch(/paid and be checked in/);
+    await prisma.registration.update({ where: { id: leaverId }, data: { checkedInAt: new Date() } });
+
+    const returned = await returnPlayer(without.plan.id);
+    expect(returned.statusCode, returned.body).toBe(201);
+    const before = await prisma.roundSlot.findMany({ where: { planId: without.plan.id } });
+    expect(returned.json()).toMatchObject({ status: 'PUBLISHED', sourcePlanId: without.plan.id, frozenThroughRound: 1 });
+    expect(sortedSlots(returned.json().slots)).toEqual(sortedSlots(before));
+    expect(returned.json().players.find((player: { registrationId: string }) => player.registrationId === leaverId).active).toBe(true);
+    expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).publishedPlanId).toBe(returned.json().id);
+    expect(await prisma.auditEvent.findFirstOrThrow({ where: { eventId, action: 'PLAN_PLAYER_RETURNED' } })).toMatchObject({ registrationId: leaverId, entityId: returned.json().id });
+    expect((await returnPlayer(without.plan.id)).statusCode).toBe(409);
+
+    const updated = await regenerateFromRound(prisma, eventId, 2, new Date(), returned.json().id);
+    if (!updated.ok) throw new Error(JSON.stringify(updated.gaps));
+    const published = await publishPlan(prisma, eventId, updated.plan.id);
+    expect(published.ok, JSON.stringify(published)).toBe(true);
+    expect(await prisma.roundSlot.count({ where: { planId: updated.plan.id, round: { gt: 1 }, registrationId: leaverId } })).toBeGreaterThan(0);
   });
 
   it('rejects a stale source revision and leaves the newer active revision in place', async () => {

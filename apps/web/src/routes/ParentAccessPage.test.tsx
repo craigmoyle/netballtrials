@@ -70,6 +70,14 @@ afterEach(() => {
 });
 
 describe('ParentAccessPage', () => {
+  it('says payment has closed once the trial is over', async () => {
+    const base = registration('r1', 'Ada Lovelace');
+    const over = { ...base, status: 'EXPIRED' as const, canEdit: false, canWithdraw: false, canContinueCheckout: false, event: { ...base.event, eventDate: '2020-09-12' } };
+    render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={mockClient({ listParentRegistrations: vi.fn().mockResolvedValue([over]) })} /></MemoryRouter>);
+    expect(await screen.findByText(/This trial is over, so you can’t pay for it now/)).toBeInTheDocument();
+    expect(screen.queryByText(/get a new payment link/)).not.toBeInTheDocument();
+  });
+
   it('shows the registration details after editing has closed', async () => {
     const closed = { ...registration('r1', 'Ada Lovelace'), canEdit: false, canWithdraw: false, canContinueCheckout: false, status: 'PAID' as const };
     render(<MemoryRouter initialEntries={['/manage-registration']}><ParentAccessPage client={mockClient({ listParentRegistrations: vi.fn().mockResolvedValue([closed]) })} /></MemoryRouter>);

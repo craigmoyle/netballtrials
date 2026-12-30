@@ -5,7 +5,7 @@ import { generateToken, hashToken } from '../auth/tokens';
 import { consumeRateLimit, reserveRateLimit, resetRateLimit } from '../security/rate-limit';
 import { localDateTimeToUtc } from '../time/melbourne';
 import { hashPin, isPinInput, verifyPin } from './pin';
-import { ageAtDecember31, isAgeInRange } from '../registrations/eligibility';
+import { ageAtDecember31, isAgeInRange, normalizePlayerName } from '../registrations/eligibility';
 import { logSecurityEvent } from '../security/log';
 import type { FastifyBaseLogger } from 'fastify';
 
@@ -561,12 +561,15 @@ export async function lookupRegistrations(
   eventId: string,
   query: string,
 ): Promise<{ id: string; playerName: string; bibNumber: number | null; checkedIn: boolean }[]> {
+  const name = normalizePlayerName(query, '');
+  // Too short to identify anyone, and it would list the event's first players.
+  if (name.length < 2) return [];
   const rows = (await prisma.registration.findMany({
     where: {
       eventId,
       status: 'PAID',
       ageFlagged: false,
-      playerNameNormalized: { contains: query.trim().toLowerCase() },
+      playerNameNormalized: { contains: name },
     },
     orderBy: { playerNameNormalized: 'asc' },
     take: 20,

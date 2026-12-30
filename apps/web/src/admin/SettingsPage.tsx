@@ -153,7 +153,7 @@ export function SettingsPage({ client }: { client: Client }) {
           <form onSubmit={(event) => void saveAutomaticEmail(event)} onChange={() => setEmailEdited(true)}>
             <fieldset disabled={busy}>
               <legend>Successful registration</legend>
-              <p className="template-field-help">Required in the message: <code>{'{{playerName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{gameStartTime}}'}</code> and <code>{'{{venue}}'}</code>. Links to the ticket, the policy and managing the registration, the QR code and the calendar file are added automatically.</p>
+              <p className="template-field-help">Required in the message: <code>{'{{playerName}}'}</code>, <code>{'{{eventName}}'}</code>, <code>{'{{eventDate}}'}</code>, <code>{'{{gameStartTime}}'}</code> and <code>{'{{venue}}'}</code>. Arrival and start times, links to the ticket, the policy and managing the registration, the QR code and the calendar file are added automatically.</p>
               <label htmlFor="confirmation-email-subject">Confirmation subject</label>
               <input id="confirmation-email-subject" maxLength={200} value={automaticEmail.confirmationSubject} onChange={(event) => setAutomaticEmail({ ...automaticEmail, confirmationSubject: event.target.value })} />
               <label htmlFor="confirmation-email-body">Message</label>
@@ -162,7 +162,7 @@ export function SettingsPage({ client }: { client: Client }) {
                 <summary>Preview with sample details</summary>
                 <p><strong>{emailPreview(automaticEmail, 'confirmation').subject}</strong></p>
                 <pre>{emailPreview(automaticEmail, 'confirmation').body}</pre>
-                <p>The sent email also has ticket links, the QR code and a calendar file.</p>
+                <p>The sent email also has arrival and start times, ticket links, the QR code and a calendar file.</p>
               </details>
             </fieldset>
             <fieldset disabled={busy}>

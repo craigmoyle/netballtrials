@@ -11,6 +11,7 @@ import { isPastRetentionCutoff } from '../retention/service';
 import { isUniqueViolation } from '../errors';
 import { consumeRateLimit, rateLimitClientKey } from '../security/rate-limit';
 import { isTicketExpired } from '../public/service';
+import { isEventOver } from '../time/melbourne';
 import { ParentAccessError } from './shared';
 
 function parentRegistrationDto(
@@ -50,7 +51,7 @@ function parentRegistrationDto(
     canEdit: !locked,
     canWithdraw: !locked,
     canContinueCheckout: ['PENDING', 'EXPIRED', 'FAILED'].includes(registration.status) &&
-      registration.parentEmailVerifiedAt !== null,
+      registration.parentEmailVerifiedAt !== null && !isEventOver(registration.event.eventDate, now),
     ticketPath: registration.status === 'PAID' && registration.qrToken && !isTicketExpired(registration.event.eventDate, now)
       ? `/ticket/${encodeURIComponent(registration.qrToken)}` : null,
     event: {

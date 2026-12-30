@@ -196,10 +196,12 @@ describe('planner routes', () => {
     const published = await app.inject({ method: 'POST', url: `/api/admin/events/${event.id}/plan/publish`, payload: { planId }, cookies: { nt_session: cookie } });
     expect(published.statusCode).toBe(200);
     await withdrawRegistration(prisma, event.id, firstSlot.registrationId, new Date());
+    await prisma.event.update({ where: { id: event.id }, data: { venue: 'Corrected venue' } });
 
     await configureCourtColors(event.id);
     const sheets = await app.inject({ method: 'GET', url: `/api/admin/events/${event.id}/sheets`, cookies: { nt_session: cookie } });
     expect(sheets.statusCode).toBe(200);
+    expect(sheets.body).toContain('Corrected venue');
     expect(sheets.body).toContain('White');
     expect(sheets.body).toContain('Black');
     expect(sheets.body).toContain('Grey');

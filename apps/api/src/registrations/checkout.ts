@@ -6,6 +6,7 @@ import type { EmailProvider } from '../mail/provider';
 import type { CheckoutSession, PaymentProvider } from '../payments/provider';
 import type { Env } from '../env';
 import { PENDING_TTL_MS } from './service';
+import { isEventOver } from '../time/melbourne';
 
 type CheckoutDeps = {
   prisma: PrismaClient;
@@ -61,9 +62,9 @@ export async function createRegistrationCheckout(
     if (blocked) return null;
     const active = await deps.prisma.registration.findUnique({
       where: { id: registration.id },
-      select: { status: true, expiresAt: true, checkoutAttempt: true, ageFlagged: true },
+      select: { status: true, expiresAt: true, checkoutAttempt: true, ageFlagged: true, event: { select: { eventDate: true } } },
     });
-    if (!active || active.status !== 'PENDING' || active.ageFlagged || active.expiresAt <= now) return null;
+    if (!active || active.status !== 'PENDING' || active.ageFlagged || active.expiresAt <= now || isEventOver(active.event.eventDate, now)) return null;
     if (deps.env.PAYMENT_PROVIDER === 'fake' && registration.checkoutSessionId?.startsWith('fake_sim_')) {
       const current = await deps.prisma.registration.findUnique({
         where: { id: registration.id },
@@ -215,9 +216,9 @@ export async function recoverRegistrationCheckout(
 ): Promise<Registration | null> {
   const current = await deps.prisma.registration.findUnique({
     where: { id: registrationId },
-    select: { status: true, checkoutSessionId: true, expiresAt: true },
+    select: { status: true, checkoutSessionId: true, expiresAt: true, event: { select: { eventDate: true } } },
   });
-  if (!current) return null;
+  if (!current || isEventOver(current.event.eventDate, now)) return null;
   if (!['PENDING', 'EXPIRED', 'FAILED'].includes(current.status)) return null;
   if (current.status === 'PENDING' && current.expiresAt > now) {
     return deps.prisma.registration.findFirst({

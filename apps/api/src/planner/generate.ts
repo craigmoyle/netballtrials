@@ -1,7 +1,7 @@
 import { computeMinimumRounds, totalTimeMinutes } from './minimum';
 import { verifyPlan } from './verify';
 import { slotKey } from './frozen-exceptions';
-import { extraPositionSpread, repeatOpponentPairs, restSpread } from './fairness';
+import { varyOpponents } from './fairness';
 import { COURT_POSITIONS } from './types';
 import type {
   PlannerGap,
@@ -542,33 +542,6 @@ function buildPlan(
     : { ok: false, gaps: [...gaps, { code: 'no_solution', message: 'the planner couldn’t meet every rule' }] };
 }
 
-type PlanScore = [number, number, number];
-
-function scorePlan(plan: PlannerPlan, input: PlannerInput): PlanScore {
-  return [repeatOpponentPairs(plan), extraPositionSpread(plan, input), restSpread(plan, input)];
-}
-
-function compareScores(a: PlanScore, b: PlanScore): number {
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-}
-
-function chooseBest(candidates: PlannerResult[], input: PlannerInput): PlannerResult | null {
-  const successful = candidates.filter(
-    (candidate): candidate is { ok: true; plan: PlannerPlan } => candidate.ok,
-  );
-  if (successful.length === 0) return null;
-  let best = successful[0];
-  let bestScore = scorePlan(best.plan, input);
-  for (const candidate of successful.slice(1)) {
-    const score = scorePlan(candidate.plan, input);
-    if (compareScores(score, bestScore) < 0) {
-      best = candidate;
-      bestScore = score;
-    }
-  }
-  return best;
-}
-
 function maxRoundsWithinWindow(input: PlannerInput): number {
   const duration = input.playMinutes + input.changeoverMinutes;
   return duration > 0 ? Math.floor((input.windowMinutes + input.changeoverMinutes) / duration) : 0;
@@ -623,7 +596,7 @@ export function generatePlanFromPrefix(
 }
 
 // Fixed-position rosters need no seat matching: rotate each position's queue by one
-// court per round, with overflow seats resting. Verification still decides feasibility.
+// court per round, with overflow seats resting. Defenders rotate the other way, to meet new attackers. Verification still decides feasibility.
 function fixedPositionRotation(input: PlannerInput, rounds: number, frozenSlots: PlanSlot[]): PlannerPlan | null {
   if (input.players.some((player) => player.optInExtra || player.rank2 || player.rank3)) return null;
   const inactive = new Set(input.inactiveRegistrationIds ?? []);
@@ -632,11 +605,13 @@ function fixedPositionRotation(input: PlannerInput, rounds: number, frozenSlots:
   const slots: PlanSlot[] = [];
   for (const [positionIndex, position] of COURT_POSITIONS.entries()) {
     const queue = players.filter((player) => player.rank1 === position);
+    const direction = positionIndex > 3 ? -1 : 1;
     for (let round = 1; round <= rounds; round++) {
       // A shared zero bit then the three position bits mix opponents without changing courts.
       const teamFlip = (positionIndex >> (3 - ((round - 1) % 4))) & 1;
       queue.forEach((player, index) => {
-        const seat = (index + 2 * (round - 1)) % queue.length;
+        const shift = (2 * (round - 1)) % queue.length;
+        const seat = (index + direction * shift + queue.length) % queue.length;
         if (seat < input.courts * 2) slots.push({
           round, court: Math.floor(seat / 2) + 1, position,
           team: ((seat % 2) ^ teamFlip) as TeamIndex, registrationId: player.registrationId,
@@ -657,6 +632,7 @@ const SEARCH_BUDGET_MS = 15_000;
 
 function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum: number, frozenSlots: PlanSlot[], budgetMs = SEARCH_BUDGET_MS): PlannerResult {
   const started = Date.now();
+  const varied = (plan: PlannerPlan): PlannerResult => ({ ok: true, plan: varyOpponents(plan, input.frozenThroughRound) });
   const impossible = preflightGaps(input, maximum);
   if (impossible) return { ok: false, gaps: impossible };
   const shortfallCache = new Map<string, number>();
@@ -665,9 +641,10 @@ function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum
   for (let rounds = minimum; rounds <= maximum; rounds += 1) {
     if (rounds > minimum && Date.now() - started > budgetMs) break;
     const rotation = fixedPositionRotation(input, rounds, frozenSlots);
+    // Not varied further: rebuilding later rounds has to recognise the rotation in the played ones.
     if (rotation) return { ok: true, plan: rotation };
     const first = buildPlan(input, seed, rounds, frozenSlots, shortfallCache);
-    if (first.ok) return first;
+    if (first.ok) return varied(first.plan);
     lastCandidates = [first];
     if (!first.ok && 'terminal' in first && first.terminal) terminalFailures.set(seed, first);
     for (const candidateSeed of [seed + 1, seed + 2]) {
@@ -675,7 +652,7 @@ function searchPlans(input: PlannerInput, seed: number, minimum: number, maximum
       const result = cached ?? buildPlan(input, candidateSeed, rounds, frozenSlots, shortfallCache);
       if (!result.ok && 'terminal' in result && result.terminal) terminalFailures.set(candidateSeed, result);
       lastCandidates.push(result);
-      if (result.ok) return chooseBest(lastCandidates, input)!;
+      if (result.ok) return varied(result.plan);
     }
     if (terminalFailures.size === 3) break;
   }

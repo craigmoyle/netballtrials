@@ -257,5 +257,15 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     await h.expectAccessible(page);
   }
+  await page.goto(`/admin/events/${h.fixtures.mainEventId}/games`);
+  await h.openRosterChanges(page);
+  await h.expectAccessible(page);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: `Return ${playerOneName} to play` }).click();
+  await expect(page.getByText(`${playerOneName} can play again.`)).toBeVisible();
+  const returnedPlan = await h.adminGet(page, request, `${planUrl}?published=true`).then((response) => response.json());
+  expect(returnedPlan.revision).toBe(finalPlan.revision + 1);
+  expect(returnedPlan.players.find((player: { registrationId: string }) => player.registrationId === playerOneId)?.active).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(externalRequests).toEqual([]);
 });

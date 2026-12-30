@@ -6,6 +6,37 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: '2026-12-30',
+    title: 'More varied opponents, and clearer times and totals',
+    changes: [
+      'Plans now give players far fewer repeat opponents. Court visits, positions and minimum games follow the same rules as before.',
+      'Confirmation emails show both arrival time and start time, and the calendar entry now starts at arrival time.',
+      'Families can’t start a payment once the event date has passed.',
+      'Registration overview shows only today’s and upcoming events, and says “Today” all day. Past events count in the comparison even if registration was never closed by hand. Duplicates are left out.',
+      'Player history now counts direct opponents only, the same way as Player Statistics, so its numbers may be lower than before.',
+    ],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Trial-day fixes',
+    changes: [
+      'Check-in search now finds names with apostrophes, hyphens and accents, however they’re typed. Registering the same player with a different style of apostrophe now counts as a duplicate.',
+      'You can complete a round even if someone checked in late or was removed while it was played. Round planner and Full Game List tell you when who is playing no longer matches the live plan.',
+      'Changing an event’s name, venue, date or times no longer locks its live plan. Later rounds use the new finish time and minimum games. Courts and game length still can’t change once a round is complete, and the app now warns you before you save.',
+      'Selector sheets print the event’s current name, date and venue.',
+      'Removing someone who never checked in no longer creates a new draft plan.',
+      'Event communications opens faster when past emails had attachments.',
+    ],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Bring players back, and policy links in emails',
+    changes: [
+      'A player taken out of later rounds can come back. In Full Game List, open Roster changes and choose the player under Taken out of later rounds. They must have paid and be checked in. Games don’t change until you place the player or update the plan.',
+      'Event emails to families now link to the selection policy instead of attaching the PDF. If the event has a policy PDF, the link is added for you. Use {{policyUrl}} to choose where it goes.',
+    ],
+  },
+  {
     date: '2026-12-23',
     title: 'Reminder times you can set',
     changes: [

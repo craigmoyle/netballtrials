@@ -43,11 +43,12 @@ export function PlayerHistoryPage({ client }: { client: Client }) {
           <h2 id="history-results-heading">Possible matching registrations</h2>
           <p role="note">Confirm these records are for the same player before relying on this history. A matching name and date of birth is not proof of identity.</p>
           {truncated ? <p role="note">Showing the newest 50 matches. Check the name and date of birth again if an expected event is missing.</p> : null}
+          <p>Opponent counts are direct match-ups only (GS–GK, GA–GD, WA–WD and C–C), as in Player Statistics.</p>
           <p className="scroll-region-note">Scroll sideways to compare all trial details.</p>
           <div className="table-scroll" role="region" aria-label="Player trial history" tabIndex={0}>
             <table className="player-history-table">
               <caption>Trial records for {history[0]?.playerName}</caption>
-              <thead><tr><th scope="col">Event</th><th scope="col">Association</th><th scope="col">Position choices</th><th scope="col">Attendance</th><th scope="col">Games</th><th scope="col">Courts</th><th scope="col">Positions played</th><th scope="col">Rounds</th><th scope="col">Different opponents</th><th scope="col">Repeat meetings</th></tr></thead>
+              <thead><tr><th scope="col">Event</th><th scope="col">Association</th><th scope="col">Position choices</th><th scope="col">Attendance</th><th scope="col">Games</th><th scope="col">Courts</th><th scope="col">Positions played</th><th scope="col">Rounds</th><th scope="col">Unique opponent games</th><th scope="col">Repeat-opponent games</th></tr></thead>
               <tbody>{history.map((entry) => {
                 const eventContext = [entry.division, entry.section].filter(Boolean).join(' ');
                 const eventLabel = eventContext && entry.eventName.toLocaleLowerCase().includes(eventContext.toLocaleLowerCase())

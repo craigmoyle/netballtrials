@@ -55,7 +55,6 @@ function scheduledMessageDto(row: ScheduledMessage): ScheduledMessageDTO {
   return {
     id: row.id, eventId: row.eventId, audience: row.audience as CommunicationAudience,
     recipientIds: row.recipientIds as string[], batchId: row.batchId, subject: row.subject, body: row.body,
-    attachmentName: (row.policyAttachment as { fileName?: string } | null)?.fileName ?? null,
     scheduledAt: row.scheduledAt.toISOString(), status: row.status, attempts: row.attempts, error: row.error,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -189,8 +188,6 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
     if (!preview) return reply.code(404).send({ error: 'not_found' });
     if (preview.length === 0) return reply.code(422).send({ error: 'no_eligible_recipients' });
     if (!previewMatches(preview, parsed.data.previewedRecipients)) return reply.code(409).send({ error: 'recipients_changed' });
-    const policyDocument = await deps.prisma.eventPolicyDocument.findUnique({ where: { eventId: id }, select: { fileName: true, bytes: true } });
-    const policyAttachment = policyDocument ? { fileName: policyDocument.fileName, contentBase64: Buffer.from(policyDocument.bytes).toString('base64') } : undefined;
     let row: ScheduledMessage;
     try {
       row = await deps.prisma.scheduledMessage.create({
@@ -198,7 +195,6 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
           eventId: id, senderUserId: req.adminUserId, audience: parsed.data.audience,
           recipientIds: [...new Set(parsed.data.recipientIds)], batchId,
           subject: parsed.data.subject, body: parsed.data.text, scheduledAt,
-          ...(policyAttachment ? { policyAttachment } : {}),
         },
       });
     } catch (error) {
@@ -230,8 +226,6 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
     if (!preview) return reply.code(404).send({ error: 'not_found' });
     if (preview.length === 0) return reply.code(422).send({ error: 'no_eligible_recipients' });
     if (!previewMatches(preview, parsed.data.previewedRecipients)) return reply.code(409).send({ error: 'recipients_changed' });
-    const policyDocument = await deps.prisma.eventPolicyDocument.findUnique({ where: { eventId: id }, select: { fileName: true, bytes: true } });
-    const policyAttachment = policyDocument ? { fileName: policyDocument.fileName, contentBase64: Buffer.from(policyDocument.bytes).toString('base64') } : null;
     const updated = await deps.prisma.scheduledMessage.updateMany({
       where: { id: scheduleId, eventId: id, status: 'SCHEDULED', updatedAt: new Date(parsed.data.expectedUpdatedAt) },
       data: {
@@ -240,7 +234,6 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
         subject: parsed.data.subject,
         body: parsed.data.text,
         scheduledAt,
-        policyAttachment: policyAttachment ?? Prisma.DbNull,
         error: null,
       },
     });
@@ -324,7 +317,7 @@ export function registerCommunicationRoutes(app: FastifyInstance, deps: AppDeps)
     const event = await deps.prisma.event.findUnique({ where: { id }, select: { id: true } });
     if (!event) return reply.code(404).send({ error: 'not_found' });
     await reconcileStaleDeliveries(deps.prisma, new Date());
-    const rows = await deps.prisma.emailLog.findMany({ where: { eventId: id, siteCommunicationId: null }, orderBy: { createdAt: 'desc' } });
+    const rows = await deps.prisma.emailLog.findMany({ where: { eventId: id, siteCommunicationId: null }, orderBy: { createdAt: 'desc' }, omit: { messagePayload: true } });
     return rows.map((row) => ({
       id: row.id, registrationId: row.registrationId, associationId: row.associationId,
       senderUserId: row.senderUserId, batchId: row.batchId, to: row.to, subject: row.subject,

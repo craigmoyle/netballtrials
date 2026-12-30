@@ -37,7 +37,7 @@ This specificity is the product's advantage over a generic trials platform. It b
 
 - One event per age group or division, including 15/U, 17/U, Open, All Abilities and occasional boys trials; one date per event.
 - Typical scale: 60 to 100 players, 4 to 6 courts, a handful of Admins and event-day helpers.
-- Event `startTime` means the published arrival/start time and controls automatic registration deadlines and reminders. `gameStartTime` controls planner and round timing only.
+- Event `startTime` means the published arrival/start time and controls automatic registration deadlines and reminders. `gameStartTime` controls planner and round timing only. Calendar entries start at `startTime`, and the confirmation email states both times.
 - Events use Australia/Melbourne time. Competition age is measured at 31 December of the event's explicit `competitionYear`.
 - Eligibility rules come from the club's published selection policy: <https://chisholmnetball.com/selection-policy/>. The policy reviewed on 27 August 2025 is current evidence, not permission to invent later changes.
 - Public registration uses the exact event link. The emailed link and the player's date of birth confirm the parent; the submitter separately confirms authority for the child's details.
@@ -150,6 +150,7 @@ Duplicate matching uses the event plus exact player name and DOB. A duplicate is
 - There are no automatic refunds. Removing or withdrawing a paid player does not call Stripe and does not promise a refund; the confirmation copy tells the guardian to contact the club about the payment.
 - After a valid confirmation, the application automatically creates or reuses Stripe Checkout and durably sends the secure continuation link. It must not send a known-expired or unusable Checkout link.
 - Repeated Checkout links remain governed by the normal hold and expiry rules. A new Checkout may be created after a prior session is confirmed expired, without reopening public registration.
+- No new or recovered Checkout is created after the event date (Melbourne time). Payment on the day still works.
 - An ambiguous Stripe outcome blocks a second payment attempt until the Admin checks the provider outcome.
 - If valid Checkout cannot be created at the final payment reminder, send the parent and the configured Admin mailbox (`chisholmnetball@gmail.com` in production) a clear warning that payment has not been received and the registration is incomplete; provide no dead link and tell both parties to contact the committee immediately.
 
@@ -173,12 +174,12 @@ A player removed on the day retains their registration, payment evidence and his
 
 The day-of form does not offer family contact details to the Admin browser's autofill.
 
-If removing or adding a player makes the current plan invalid, the Admin sees the exact shortfall. A late addition or removal regenerates only future rounds and never silently changes completed rounds.
+If removing or adding a player makes the current plan invalid, the Admin sees the exact shortfall. A late addition or removal regenerates only future rounds and never silently changes completed rounds. A removal that doesn't change who is playing leaves the plan alone.
 
 ### Check-in and Numbers
 
 - Check-in helpers use a six-to-eight-digit event PIN, available only during the Melbourne event date while check-in is open. A new PIN cannot be a simple run or repeat. After 30 wrong PINs, only one guess every 30 seconds is checked. Existing PINs keep working.
-- A volunteer can end check-in on their own phone, and a name search returns nothing until two characters are typed.
+- A volunteer can end check-in on their own phone, and a name search returns nothing until two characters are typed. Search and duplicate matching ignore case, accents, hyphens and straight or curly apostrophes.
 - Admin check-in does not need the event PIN but has the same event-day restriction.
 - When Admin check-in is opened on any other date, the screen says it only opens on the day of the event (Melbourne time) and offers no retry. A closed check-in says so and points to Event operations.
 - QR codes contain only a random token; identifying data is retrieved server-side.
@@ -196,9 +197,12 @@ If removing or adding a player makes the current plan invalid, the Admin sees th
 - Every active player should be seen on every court. The planner enforces minimum games for each chosen rank, balances extra-position appearances and varies opponents where feasible.
 - Never silently relax a constraint. Return the exact shortage, surplus, missing court or position, or time-window problem. Ask the Admin to adjust settings, or accept an explicit warning only where policy allows it.
 - Completed rounds are frozen. Manual changes apply only to unfrozen rounds. An Admin may complete/freeze the next round, and regenerate future rounds after a late arrival or early leaver.
+- Completing a round records what was played, so a later roster or settings change never blocks it. The planner says when who is playing no longer matches the live plan.
+- Event name, venue, date, times and minimum games may change while a plan is live: later rounds are checked against the current values, and printed sheets show the current name, date and venue. Courts, game length and changeover can't change once a round is frozen. The Admin is warned before saving a change that affects the schedule.
+- An Admin may return a player who was taken out of later rounds, once the player is paid and checked in. Returning them publishes a revision with unchanged assignments and records what they still need as warnings. The Admin then places them by hand or updates the plan under the normal rules.
 - Full Game List, Player Statistics and Player Reference are the three planning views. A separate Position View is not maintained because the Full Game List already shows every court and position.
 - Player Statistics is sortable by every column and responsive as player summary cards on narrower screens. It labels ranked position counts as Position 1, Position 2 and Position 3 and shows each player's selected positions beside their name.
-- Opponent statistics use direct position matchups only: GS–GK, GA–GD, WA–WD and C–C. Unique opponent games counts appearances against opponents faced exactly once. Repeat-opponent games counts every appearance against opponents faced more than once. Together they equal Games. Repeated pairing rows show the number of meetings for each symmetric pair. Other opposing-team players are excluded.
+- Opponent statistics use direct position matchups only: GS–GK, GA–GD, WA–WD and C–C. Unique opponent games counts appearances against opponents faced exactly once. Repeat-opponent games counts every appearance against opponents faced more than once. Together they equal Games. Repeated pairing rows show the number of meetings for each symmetric pair. Other opposing-team players are excluded. Player history uses the same counts.
 - The on-screen schedule, statistics and player-reference views support operational decisions; printed selector sheets are the final selection workspace.
 - Selector sheets are A4 landscape and show round/court/event header, Team A/Team B written bib-colour names and swatches, position, player Number/name, ranked choices, rating and notes/feedback. When a draft is generated, the Admin chooses selector-sheet position order: default Team A GS–GK / Team B GK–GS, the reverse Team A GK–GS / Team B GS–GK, or GS–GK on both sides. This changes selector-sheet display order only, not generated assignments.
 - Round handouts include a Not playing this round list with each resting player's name and Number.
@@ -229,7 +233,7 @@ Reminder copy keeps system-controlled statements such as “registration is inco
 
 An unresolved, failed or ambiguous delivery appears in the Needs attention/Communications workflow. Never automatically retry a delivery with an ambiguous provider outcome. An Admin must first confirm that they accept the risk of a duplicate message.
 
-Association messages link to each event's selection policy (the event's policy URL, or the club default) in `{{eventList}}` and, for a single event, `{{policyUrl}}`. They never attach the policy PDF. Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
+Association messages link to each event's selection policy (the event's policy URL, or the club default) in `{{eventList}}` and, for a single event, `{{policyUrl}}`. They never attach the policy PDF. Event messages to families don't attach it either: they accept `{{policyUrl}}`, and when the event has a policy PDF the link is added automatically if the message doesn't include it. Each member association has a primary contact name and email. These details are Admin-only and remain until an Admin changes or clears them. Deactivating an association does not erase its contact. For a scheduled association campaign, ineligible contacts are excluded at send time and the remaining valid recipients continue when at least one is eligible.
 
 ### Review, audit and exception handling
 

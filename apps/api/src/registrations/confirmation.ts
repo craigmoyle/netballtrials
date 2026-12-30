@@ -13,6 +13,7 @@ export type ConfirmationInput = {
     name: string;
     eventDate: string;
     venue: string;
+    startTime: string;
     gameStartTime: string;
   };
   ticketUrl: string;
@@ -36,9 +37,12 @@ export function buildConfirmation(
   const values = { playerName, eventName: event.name, eventDate: event.eventDate, venue: event.venue, gameStartTime: event.gameStartTime };
   const subject = renderAutomaticEmailSubject(template.confirmationSubject, values);
   const body = renderAutomaticEmailTemplate(template.confirmationBody, values);
+  // Added here, not in the editable template, so every family is told when to arrive.
+  const times = `Arrive by ${event.startTime}. Games start at ${event.gameStartTime}.`;
   const text = [
     body,
     '',
+    times,
     `Your QR ticket: ${ticketUrl}`,
     `Manage registrations: ${manageUrl}`,
     `Selection policy: ${policyUrl}`,
@@ -52,6 +56,7 @@ export function buildConfirmation(
   <body>
     <h1>Registration confirmed</h1>
     <p>${htmlBody}</p>
+    <p>${escapeHtml(times)}</p>
     <p><img src="cid:${escapeHtml(qrCid)}" alt="Check-in QR code" width="240" height="240" /></p>
     <p><a href="${escapeHtml(ticketUrl)}">Your QR ticket</a></p>
     <p><a href="${escapeHtml(manageUrl)}">Manage registrations</a></p>
@@ -92,7 +97,7 @@ export async function sendConfirmation(
   const template = deps.prisma ? await getAutomaticEmailSettings(deps.prisma) : DEFAULT_AUTOMATIC_EMAIL_SETTINGS;
   const email = buildConfirmation({
     playerName: `${registration.playerFirstName} ${registration.playerLastName}`.trim(),
-    event: { name: event.name, eventDate, venue: event.venue, gameStartTime: event.gameStartTime },
+    event: { name: event.name, eventDate, venue: event.venue, startTime: event.startTime, gameStartTime: event.gameStartTime },
     ticketUrl,
     qrCid: 'ticket-qr',
     policyUrl: registration.policyReference,

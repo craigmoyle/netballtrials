@@ -57,6 +57,23 @@ describe('registration overview', () => {
     });
   });
 
+  it('treats an event as past once its date passes, even if an Admin never closed it', async () => {
+    const past = await prisma.event.create({ data: eventFixture({
+      competitionYear: 2026, eventDate: new Date('2026-09-12T00:00:00.000Z'), status: 'OPEN',
+    }) as never });
+    const current = await prisma.event.create({ data: eventFixture({
+      competitionYear: 2027, eventDate: new Date('2027-09-12T00:00:00.000Z'), status: 'OPEN',
+    }) as never });
+    const early = new Date('2026-07-01T00:00:00.000Z');
+    const kept = await prisma.registration.create({ data: registration(past.id, { status: 'PAID', paidAt: early }) });
+    await prisma.registration.create({ data: registration(past.id, { status: 'DUPLICATE', paidAt: early, duplicateOfRegistrationId: kept.id, removedAt: early, removalReason: 'Duplicate' }) });
+
+    // 7 am on the event day in Melbourne, before arrival time.
+    const [only, ...others] = await getRegistrationOverview(prisma, new Date('2027-09-11T21:00:00.000Z'));
+    expect(others).toEqual([]);
+    expect(only).toMatchObject({ id: current.id, daysUntilStart: 0, priorYears: [{ competitionYear: 2026, paidRegistrationsAtSameLeadTime: 1 }] });
+  });
+
   it('protects the aggregate endpoint and returns an empty list when there are no open events', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/admin/registration-overview' })).statusCode).toBe(401);
     const response = await app.inject({ method: 'GET', url: '/api/admin/registration-overview', cookies: { nt_session: cookie } });

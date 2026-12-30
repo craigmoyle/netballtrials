@@ -89,7 +89,10 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
     setGaps([]);
     try {
       const result = await client.publishPlan(eventId, plan.id);
-      if (mounted.current) applyAction(result);
+      if (!mounted.current) return;
+      applyAction(result);
+      // The API only publishes a plan that matches who is playing.
+      if (result.ok) setPreview((current) => current && { ...current, rosterChanged: false });
     } catch (error) {
       if (!mounted.current) return;
       setActionError(error instanceof ApiError && error.status === 409
@@ -220,6 +223,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
       {publishedPlan ? (
         <section aria-labelledby="planner-live-heading">
           <h2 id="planner-live-heading">During the trial</h2>
+          {canRegenerate && preview.rosterChanged ? <p role="note" className="planner-roster-changed"><strong>Who is playing has changed since this plan went live.</strong> Complete any round that has been played, then update the plan.</p> : null}
           {publishedPlan.frozenThroughRound < publishedPlan.rounds ? (
             <p><button type="button" onClick={onCompleteRound} disabled={busy}>{busy ? 'Working...' : `Complete round ${publishedPlan.frozenThroughRound + 1}`}</button></p>
           ) : <p>All rounds are complete.</p>}

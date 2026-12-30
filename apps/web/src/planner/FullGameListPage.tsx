@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useBlocker, useSearchParams } from 'react-router-dom';
-import { POSITIONS, type EventCourtColorDTO, type EventDTO, type GamePlayerDTO, type ManualRoundInputDTO, type ManualSuffixInputDTO, type PlanRevisionSummaryDTO, type PlannerGapDTO, type RoundPlanDTO, type RoundPlanPlayerDTO, type RoundSlotDTO, type PlanSlotInputDTO } from '@netball-trials/types';
+import { measureOpponentVariety, POSITIONS, type EventCourtColorDTO, type EventDTO, type GamePlayerDTO, type ManualRoundInputDTO, type ManualSuffixInputDTO, type PlanRevisionSummaryDTO, type PlannerGapDTO, type RoundPlanDTO, type RoundPlanPlayerDTO, type RoundSlotDTO, type PlanSlotInputDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { useUnsavedSignOut } from '../useUnsavedSignOut';
-import { measureOpponentVariety } from './opponent-variety';
 import { GAME_VIEWS, gameViewFromSearch, type GameView } from './game-views';
 import { PlayerReferenceReport, PlayerStatisticsReport } from './PlayerReports';
 
@@ -38,7 +37,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   const promptedLocation = useRef<string | null>(null);
   const [event, setEvent] = useState<EventDTO | null>(null);
   const [plan, setPlan] = useState<RoundPlanDTO | null>(null);
-  const [roster, setRoster] = useState<GamePlayerDTO[]>([]);
+  const [checkedIn, setCheckedIn] = useState<GamePlayerDTO[]>([]);
   const [revisions, setRevisions] = useState<PlanRevisionSummaryDTO[]>([]);
   const [courtColors, setCourtColors] = useState<EventCourtColorDTO[]>([]);
   const [historyPlan, setHistoryPlan] = useState<RoundPlanDTO | null>(null);
@@ -90,7 +89,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     setLoadError(null);
     setEvent(null);
     setPlan(null);
-    setRoster([]);
+    setCheckedIn([]);
     setRevisions([]);
     setCourtColors([]);
     setHistoryPlan(null);
@@ -123,7 +122,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
         if (!active) return;
         setEvent(loadedEvent);
         setPlan(loadedPlan);
-        setRoster(loadedRoster);
+        setCheckedIn(loadedRoster);
         setRevisions(loadedRevisions);
         setCourtColors(loadedColors);
         setSuffixFromRound(loadedPlan ? Math.max(1, Math.min(loadedPlan.rounds, loadedPlan.frozenThroughRound + 1)) : 1);
@@ -133,6 +132,13 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     return () => { active = false; };
   }, [client, eventId, retry]);
 
+  const { roster, takenOut } = useMemo(() => {
+    const inactive = new Set(plan?.players.filter((player) => !player.active).map((player) => player.registrationId));
+    return {
+      roster: checkedIn.filter((player) => !inactive.has(player.registrationId)),
+      takenOut: checkedIn.filter((player) => inactive.has(player.registrationId)),
+    };
+  }, [checkedIn, plan]);
   const displayedPlan = historyPlan ?? plan;
   const availablePlan = displayedPlan;
   const readOnly = historyPlan !== null;
@@ -242,6 +248,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     () => plan ? roster.filter((player) => !snapshotById.has(player.registrationId)) : [],
     [plan, roster, snapshotById],
   );
+  const rosterChanged = lateArrivalPlayers.length > 0 ||
+    Boolean(plan?.players.some((player) => player.active && !rosterById.has(player.registrationId)));
   const affectedSuffixKeys = useMemo(() => new Set(
     plan?.slots.filter((slot) => slot.round >= suffixFromRound && earlyLeaverSet.has(slot.registrationId)).map(slotKey) ?? [],
   ), [plan, suffixFromRound, earlyLeaverSet]);
@@ -604,6 +612,32 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     }
   }
 
+  async function returnToPlay(player: GamePlayerDTO) {
+    if (!plan || busy || stalePlan || editing || suffixEditing) return;
+    if (!window.confirm(`Return ${player.playerName} to play from round ${plan.frozenThroughRound + 1}? They won't have any games until you place them or update the plan.`)) return;
+    setBusy(true);
+    setActionError(null);
+    setSavedMessage(null);
+    try {
+      const result = await client.returnPlayerToPlan(eventId, player.registrationId, plan.id);
+      if (!mounted.current) return;
+      if (!result.ok) {
+        setActionError(result.gaps.map((gap) => gap.message).join(' ') || `${player.playerName} couldn't be returned to play.`);
+        return;
+      }
+      activateRevision(result.plan);
+      setSavedMessage(`${player.playerName} can play again. Edit a round to place them, or use Update plan for roster changes in Plan rounds.`);
+    } catch (error) {
+      if (!mounted.current) return;
+      if (error instanceof ApiError && error.status === 409) {
+        setStalePlan(true);
+        setActionError('The live plan or event settings changed. Refresh before returning a player.');
+      } else setActionError(`${player.playerName} couldn't be returned to play. The active schedule hasn't changed.`);
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }
+
   async function rebuildSuffix() {
     if (!plan || earlyLeaverIds.length === 0 || stalePlan) return;
     setBusy(true);
@@ -804,6 +838,9 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
           ) : (
             <>
               <p className="game-plan-revision">Revision {availablePlan.revision} · {availablePlan.rounds} rounds</p>
+              {!readOnly && rosterChanged && plan && plan.frozenThroughRound < plan.rounds ? (
+                <p role="note" className="planner-roster-changed"><strong>Who is playing has changed since this plan went live.</strong> Complete any round that has been played, then <Link to={`/admin/events/${eventId}/plan`}>update the plan</Link> or edit the later rounds.</p>
+              ) : null}
               {!readOnly && plan && plan.frozenThroughRound < plan.rounds ? (
                 <p><button type="button" onClick={() => void completeNextRound()} disabled={busy || stalePlan || editing || suffixEditing}>{busy ? 'Working...' : `Complete round ${plan.frozenThroughRound + 1}`}</button></p>
               ) : null}
@@ -851,6 +888,14 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                 <details className="game-roster-changes">
                   <summary>Roster changes</summary>
                   {lateArrivalPlayers.length > 0 ? <p>{lateArrivalPlayers.length} more {lateArrivalPlayers.length === 1 ? 'player' : 'players'} can now play. See Not playing / resting players.</p> : null}
+                  {takenOut.length > 0 ? (
+                    <div role="group" aria-label="Players taken out of later rounds">
+                      <p>Taken out of later rounds:</p>
+                      <p className="button-row">{takenOut.map((player) => (
+                        <button key={player.registrationId} type="button" className="button-secondary" disabled={busy || stalePlan || editing || suffixEditing} onClick={() => void returnToPlay(player)}>Return {player.playerName} to play</button>
+                      ))}</p>
+                    </div>
+                  ) : null}
                   {!earlyLeaverPanelOpen && !suffixEditing ? (
                     <button type="button" className="button-secondary" disabled={busy || stalePlan || editing} onClick={() => setEarlyLeaverPanelOpen(true)}>Remove early leaver</button>
                   ) : null}
