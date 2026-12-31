@@ -80,7 +80,9 @@ describe('check-in', () => {
     const after = await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } });
     expect(after.status).toBe('WITHDRAWN');
     // Attendance is kept only if the volunteer was told the check-in worked.
+    expect(checkIn.statusCode, checkIn.body).toBe(200);
     const arrivedFirst = checkIn.json().result === 'checked_in';
+    if (!arrivedFirst) expect(checkIn.json()).toMatchObject({ result: 'refused', reason: 'not_paid' });
     expect(after.checkedInAt !== null).toBe(arrivedFirst);
     expect(after.bibNumber).toBe(arrivedFirst ? 1 : null);
   });

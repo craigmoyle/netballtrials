@@ -94,7 +94,10 @@ export async function getPlanPreview(
   const live = built.event.publishedPlanId
     ? await prisma.roundPlan.findUnique({ where: { id: built.event.publishedPlanId }, include: { players: true } })
     : null;
-  const minimumRounds = computeMinimumRounds(built.input);
+  const minimumRounds = computeMinimumRounds({
+    ...built.input,
+    inactiveRegistrationIds: live?.players.filter((player) => !player.active).map((player) => player.registrationId),
+  });
   const requiredMinutes = totalTimeMinutes(minimumRounds, built.input.playMinutes, built.input.changeoverMinutes);
   return {
     checkedInPlayers: built.input.players.length,
@@ -405,10 +408,12 @@ export async function publishPlan(
     const source = publishedPlanId ? await tx.roundPlan.findUnique({ where: { id: publishedPlanId }, include }) : null;
     const candidateSlots = candidate.slots.map((slot) => ({ ...slot, team: slot.team as PlanSlot['team'] }));
     if (source) {
+      if (candidate.frozenThroughRound !== source.frozenThroughRound) {
+        return failure('This draft doesn’t match the rounds completed in the live schedule. Regenerate the remaining rounds, then publish the new draft.');
+      }
       const sourcePrefix = new Set(source.slots.filter((slot) => slot.round <= candidate.frozenThroughRound).map(slotKey));
       const candidatePrefix = candidateSlots.filter((slot) => slot.round <= candidate.frozenThroughRound);
-      if (candidate.frozenThroughRound < source.frozenThroughRound || candidate.frozenThroughRound > source.rounds ||
-        candidatePrefix.length !== sourcePrefix.size || candidatePrefix.some((slot) => !sourcePrefix.has(slotKey(slot))) ||
+      if (candidatePrefix.length !== sourcePrefix.size || candidatePrefix.some((slot) => !sourcePrefix.has(slotKey(slot))) ||
         source.players.some((player) => !player.active && !candidate.players.some((next) => next.registrationId === player.registrationId && !next.active))) {
         return failure('The draft changes frozen rounds or brings back a player who was taken out. Regenerate the remaining rounds from the live schedule.');
       }
@@ -472,9 +477,8 @@ export async function regenerateFromRound(
   const currentPlayers = new Map(built.input.players.map((player) => [player.registrationId, player]));
   const sourcePlayers = new Map(source.players.map((player) => [player.registrationId, player]));
   const removedIds = [...uniqueRemovedIds];
-  if (removedIds.some((id) => !currentPlayers.has(id) || !sourcePlayers.has(id) || !playsInRound(sourcePlayers.get(id)!, fromRound) ||
-    !source.slots.some((slot) => slot.round >= fromRound && slot.registrationId === id))) {
-    return failure('Each early leaver must be playing, paid, checked in and in one of the later rounds you chose.');
+  if (removedIds.some((id) => !currentPlayers.has(id) || !sourcePlayers.has(id) || !playsInRound(sourcePlayers.get(id)!, fromRound))) {
+    return failure('Each early leaver must be in the live plan, paid, checked in and still available from the round you chose.');
   }
 
   const frozenRows = source.slots.filter((slot) => slot.round < fromRound);
