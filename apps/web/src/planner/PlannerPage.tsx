@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import type { EventDTO, PlannerGapDTO, PlannerPreviewDTO, RoundPlanDTO, SelectorPositionOrder } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { HelpTip } from '../admin/HelpTip';
-import { lockedRoundsNote } from './locked-rounds';
 
 type PlanAction = { ok: true; plan: RoundPlanDTO } | { ok: false; gaps: PlannerGapDTO[] };
 
@@ -84,7 +83,7 @@ function EventPlanner({ client, eventId }: { client: Client; eventId: string }) 
 
   async function onPublish() {
     if (!plan || plan.status !== 'DRAFT' || busy) return;
-    if (publishedPlan && !window.confirm(`Publish revision ${plan.revision}? It replaces the live schedule, revision ${publishedPlan.revision}.${lockedRoundsNote(publishedPlan.frozenThroughRound, plan.frozenThroughRound)}`)) return;
+    if (publishedPlan && !window.confirm(`Publish revision ${plan.revision}? It replaces the live schedule, revision ${publishedPlan.revision}. Any round not marked complete can change, so complete the ones already played first.`)) return;
     setBusy(true);
     setActionError(null);
     setGaps([]);

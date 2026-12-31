@@ -71,16 +71,18 @@ describe('check-in', () => {
     expect(after.bibNumber).toBeNull();
   });
 
-  it('does not check in a registration concurrently withdrawn by staff', async () => {
+  it('leaves a player removed whichever of a check-in and a removal lands first', async () => {
     const registration = await paid('w'.repeat(43));
-    await Promise.all([
+    const [checkIn] = await Promise.all([
       app.inject({ method: 'POST', url: `/api/check-in/registrations/${registration.id}`, cookies: { nt_checkin: cookie }, headers: header }),
       withdrawPlayer(eventId, registration.id),
     ]);
     const after = await prisma.registration.findUniqueOrThrow({ where: { id: registration.id } });
     expect(after.status).toBe('WITHDRAWN');
-    expect(after.checkedInAt).toBeNull();
-    expect(after.bibNumber).toBeNull();
+    // Attendance is kept only if the volunteer was told the check-in worked.
+    const arrivedFirst = checkIn.json().result === 'checked_in';
+    expect(after.checkedInAt !== null).toBe(arrivedFirst);
+    expect(after.bibNumber).toBe(arrivedFirst ? 1 : null);
   });
 
   it('revokes existing sessions when the event PIN is cleared or rotated', async () => {

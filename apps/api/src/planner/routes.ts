@@ -102,6 +102,7 @@ function serializePlan(plan: RoundPlan & { slots: RoundSlot[]; players: RoundPla
         rank3Position: player.rank3Position,
         optInExtraPositions: player.optInExtraPositions,
         active: player.active,
+        leavesAfterRound: player.leavesAfterRound,
       })),
     validationWarnings: Array.isArray(plan.validationWarnings) ? plan.validationWarnings as unknown as PlannerGapDTO[] : [],
   };

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
-import { seedEventWithPlayers } from '../helpers/planner';
+import { completeRoundsThrough, seedEventWithPlayers } from '../helpers/planner';
 import { generateDraftPlan, publishPlan, regenerateFromRound } from '../../planner/service';
 import { saveManualRoundRevision } from '../../planner/games';
 import type { PlanSlot } from '../../planner/types';
@@ -25,7 +25,7 @@ async function published(count = 29, courts = 2, rank1Min = 1) {
 it('blocks root generation and legacy root publication after publishing an early-leaver suffix', async () => {
   const { event, plan } = await published();
   const leaver = plan.slots.find((slot) => slot.round === 2)!.registrationId;
-  const suffix = await regenerateFromRound(prisma, event.id, 2, now, plan.id, [leaver]);
+  const suffix = await regenerateFromRound(prisma, event.id, 2, now, await completeRoundsThrough(event.id, 1), [leaver]);
   expect(suffix.ok, JSON.stringify(suffix)).toBe(true);
   if (!suffix.ok) return;
   expect((await publishPlan(prisma, event.id, suffix.plan.id)).ok).toBe(true);
@@ -51,7 +51,8 @@ it('blocks root generation and legacy root publication after publishing an early
   expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).publishedPlanId).toBe(suffix.plan.id);
   const active = await load(suffix.plan.id);
   expect(active.players.find((player) => player.registrationId === leaver)?.active).toBe(false);
-  expect(slots(active.slots.filter((slot) => slot.round === 1))).toEqual(slots(plan.slots.filter((slot) => slot.round === 1)));
+  const roundOne = (rows: typeof plan.slots) => slots(rows.filter((slot) => slot.round === 1)).map((slot) => JSON.stringify(slot)).sort();
+  expect(roundOne(active.slots)).toEqual(roundOne(plan.slots));
 });
 
 it.each(['12:00', '09:18'])('refreshes a non-frozen published plan using the active roster minimum (finish %s)', async (endTime) => {

@@ -256,16 +256,16 @@ describe('PlannerPage', () => {
     expect(screen.getByRole('button', { name: label })).toBeEnabled();
   });
 
-  it('warns that publishing will lock rounds nobody has completed', async () => {
+  it('reminds the Admin to complete played rounds before replacing the live plan', async () => {
     const confirm = vi.fn().mockReturnValue(false);
     vi.stubGlobal('confirm', confirm);
     renderPlanner({
       getEvent: vi.fn().mockResolvedValue(event), getPlanPreview: vi.fn().mockResolvedValue(preview()),
-      getPlan: vi.fn().mockResolvedValue({ ...plan(), id: 'draft-3', revision: 3, frozenThroughRound: 3 }),
+      getPlan: vi.fn().mockResolvedValue({ ...plan(), id: 'draft-3', revision: 3, frozenThroughRound: 1 }),
       getPublishedPlan: vi.fn().mockResolvedValue({ ...plan('PUBLISHED'), frozenThroughRound: 1 }), publishPlan: vi.fn(),
     });
     fireEvent.click(await screen.findByRole('button', { name: 'Publish revision' }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Rounds 2–3 will be marked complete and can't be changed"));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('complete the ones already played first'));
   });
 
   it('asks before a draft replaces the published schedule', async () => {

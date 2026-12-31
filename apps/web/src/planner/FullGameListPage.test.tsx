@@ -820,6 +820,26 @@ describe('FullGameListPage', () => {
     expect(screen.queryByRole('button', { name: 'Discard changes and refresh' })).not.toBeInTheDocument();
   });
 
+  it('keeps a player who leaves later available until their last round', async () => {
+    vi.stubGlobal('confirm', vi.fn().mockReturnValue(false));
+    const leaving = makePlan({ players: makePlayers().map((player) => player.registrationId === 'player-0' ? { ...player, active: false, leavesAfterRound: 1 } : player),
+      slots: plan.slots.filter((slot) => slot.registrationId !== 'player-0') });
+    renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(leaving) }));
+    await screen.findByText('Active revision 1');
+    expect(screen.queryByText(/Who is playing has changed/)).not.toBeInTheDocument();
+    openRosterChanges();
+    expect(screen.getByText('Player 1 — plays until round 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Return Player 1 to play' }));
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('after round 1'));
+
+    const option = () => within(screen.getByLabelText('Player to move')).queryByRole('option', { name: /^Player 1 — Number 1,/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit round 1' }));
+    expect(option()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit round 2' }));
+    expect(option()).not.toBeInTheDocument();
+  });
+
   it('returns a taken-out player to play and makes them available again', async () => {
     vi.stubGlobal('confirm', vi.fn().mockReturnValue(true));
     const away = makePlan({ frozenThroughRound: 1, players: makePlayers().map((player) => ({ ...player, active: player.registrationId !== 'player-0' })),

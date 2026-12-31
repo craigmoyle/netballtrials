@@ -26,9 +26,18 @@ export interface PlannerInput {
   rank2Min: number;
   rank3Min: number;
   players: PlannerPlayer[];
+  /** Players taken out of the plan. The rules for a full trial don't apply to them. */
   inactiveRegistrationIds?: string[];
+  /** The last round each of those players still plays. Missing means none beyond the frozen rounds. */
+  leavesAfter?: Record<string, number>;
   frozenThroughRound?: number;
   approvedFrozenSlots?: PlanSlot[];
+}
+
+/** Whether a player can be given a seat in a round. */
+export function isAvailable(input: Pick<PlannerInput, 'inactiveRegistrationIds' | 'leavesAfter'>): (registrationId: string, round: number) => boolean {
+  const inactive = new Set(input.inactiveRegistrationIds ?? []);
+  return (registrationId, round) => !inactive.has(registrationId) || round <= (input.leavesAfter?.[registrationId] ?? 0);
 }
 
 export interface PlanSlot {

@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient, type RoundPlan } from '@prisma/client';
-import type { PlanningChangeDTO } from '@netball-trials/types';
+import { playsInRound, type PlanningChangeDTO } from '@netball-trials/types';
 import { computeMinimumRounds, totalTimeMinutes } from './minimum';
 import { runGeneration } from './worker';
 import { verifyPlan } from './verify';
@@ -33,6 +33,7 @@ export type PlanPlayerSnapshot = {
   rank3Position: PlannerPlayer['rank3'];
   optInExtraPositions: boolean;
   active: boolean;
+  leavesAfterRound: number | null;
 };
 
 type EventSettings = Prisma.EventGetPayload<{}>;
@@ -101,7 +102,7 @@ export async function getPlanPreview(
     requiredMinutes,
     windowMinutes: built.input.windowMinutes,
     fitsTimeWindow: requiredMinutes <= built.input.windowMinutes,
-    rosterChanged: live !== null && live.frozenThroughRound < live.rounds && !rosterMatches(live.players, built.input.players),
+    rosterChanged: live !== null && live.frozenThroughRound < live.rounds && !rosterMatches(live, built.input.players),
   };
 }
 
@@ -126,6 +127,7 @@ function playerSnapshots(input: PlannerInput) {
     rank3Position: player.rank3,
     optInExtraPositions: player.optInExtra,
     active: !inactive.has(player.registrationId),
+    leavesAfterRound: inactive.has(player.registrationId) ? input.leavesAfter?.[player.registrationId] ?? 0 : null,
   }));
 }
 
@@ -141,6 +143,7 @@ export function inputFromSnapshot(plan: Omit<RoundPlan, 'id'> & { players: PlanP
     rank3Min: plan.rank3Min,
     frozenThroughRound: plan.frozenThroughRound,
     inactiveRegistrationIds: plan.players.filter((player) => !player.active).map((player) => player.registrationId),
+    leavesAfter: Object.fromEntries(plan.players.filter((player) => !player.active).map((player) => [player.registrationId, player.leavesAfterRound ?? 0])),
     players: plan.players.map((player) => ({
       registrationId: player.registrationId,
       name: player.playerName,
@@ -209,7 +212,7 @@ async function saveDraftRevision(
   built: BuiltInput,
   plan: PlannerPlan,
   seed: number,
-  options: { sourcePlanId?: string; frozenThroughRound?: number; players?: PlannerPlayer[]; inactiveRegistrationIds?: string[]; warnings?: PlannerGap[]; selectorPositionOrder?: 'MIRRORED' | 'REVERSED' | 'SAME' } = {},
+  options: { sourcePlanId?: string; frozenThroughRound?: number; players?: PlannerPlayer[]; inactiveRegistrationIds?: string[]; leavesAfter?: Record<string, number>; warnings?: PlannerGap[]; selectorPositionOrder?: 'MIRRORED' | 'REVERSED' | 'SAME' } = {},
 ): Promise<RoundPlan> {
   if (!(await lockEvent(tx, built.event.id))) throw new Error('event not found');
   const revision = await nextRevision(tx, built.event.id);
@@ -217,6 +220,7 @@ async function saveDraftRevision(
     ...built.input,
     players: options.players ?? built.input.players,
     inactiveRegistrationIds: options.inactiveRegistrationIds ?? [],
+    leavesAfter: options.leavesAfter,
     frozenThroughRound: options.frozenThroughRound ?? 0,
   };
   const created = await tx.roundPlan.create({
@@ -250,16 +254,21 @@ async function saveDraftRevision(
   return created;
 }
 
-function rosterMatches(
-  snapshotPlayers: PlanPlayerSnapshot[],
-  currentPlayers: PlannerPlayer[],
-): boolean {
-  const activeSnapshots = snapshotPlayers.filter((player) => player.active);
-  const snapshotsById = new Map(snapshotPlayers.map((player) => [player.registrationId, player]));
-  const current = new Map(currentPlayers.map((player) => [player.registrationId, player]));
-  const expectedActivePlayers = currentPlayers.filter((player) => snapshotsById.get(player.registrationId)?.active !== false);
-  if (activeSnapshots.length !== expectedActivePlayers.length) return false;
-  return activeSnapshots.every((snapshot) => {
+/** The last round each taken-out player still plays: the round they chose, or none if they've already gone. */
+function remainingRounds(source: { players: PlanPlayerSnapshot[]; frozenThroughRound: number } | null, currentPlayers: PlannerPlayer[]): Record<string, number> {
+  const here = new Set(currentPlayers.map((player) => player.registrationId));
+  return Object.fromEntries((source?.players ?? []).filter((player) => !player.active).map((player) =>
+    [player.registrationId, here.has(player.registrationId) ? player.leavesAfterRound ?? 0 : 0]));
+}
+
+/** True when everyone still to play in the plan is checked in with the same details, and nobody else is. */
+function rosterMatches(plan: { players: PlanPlayerSnapshot[]; frozenThroughRound: number }, currentPlayers: PlannerPlayer[]): boolean {
+  const stillToPlay = (player: PlanPlayerSnapshot) => playsInRound(player, plan.frozenThroughRound + 1);
+  const expected = plan.players.filter(stillToPlay);
+  const finished = new Set(plan.players.filter((player) => !stillToPlay(player)).map((player) => player.registrationId));
+  const current = new Map(currentPlayers.filter((player) => !finished.has(player.registrationId)).map((player) => [player.registrationId, player]));
+  if (expected.length !== current.size) return false;
+  return expected.every((snapshot) => {
     const player = current.get(snapshot.registrationId);
     return Boolean(player && snapshot.playerName === player.name && snapshot.bibNumber === (player.bibNumber || null) &&
       snapshot.rank1Position === player.rank1 && snapshot.rank2Position === player.rank2 &&
@@ -313,7 +322,8 @@ export async function generateDraftPlan(
     source.players.some((snapshot) => snapshot.registrationId === player.registrationId && !snapshot.active)) : [];
   const inactiveRegistrationIds = inactivePlayers.map((player) => player.registrationId);
   const players = [...built.input.players.filter((player) => !inactiveRegistrationIds.includes(player.registrationId)), ...inactivePlayers];
-  const input = { ...built.input, players, inactiveRegistrationIds };
+  const leavesAfter = remainingRounds(source, built.input.players);
+  const input = { ...built.input, players, inactiveRegistrationIds, leavesAfter };
   input.rounds = computeMinimumRounds(input);
   const result = await runGeneration({ input, seed });
   if (!result.ok) return { ok: false, gaps: result.gaps };
@@ -323,7 +333,7 @@ export async function generateDraftPlan(
     const current = await buildInput(tx, eventId);
     if (!current || current.event.publishedPlanId !== built.event.publishedPlanId ||
       !sameEvent(built, current) || !sameRoster(built.input, current.input)) return null;
-    return saveDraftRevision(tx, built, result.plan, seed, { sourcePlanId: source?.id, players, inactiveRegistrationIds, selectorPositionOrder });
+    return saveDraftRevision(tx, built, result.plan, seed, { sourcePlanId: source?.id, players, inactiveRegistrationIds, leavesAfter, selectorPositionOrder });
   });
   return plan ? { ok: true, plan } : { ok: false, gaps: [stalePlanGap()] };
 }
@@ -389,7 +399,7 @@ export async function publishPlan(
     if (candidate.sourcePlanId !== publishedPlanId || newerPublished > 0) {
       return failure('A newer revision has been published since this draft was created. Review the current plan and regenerate if needed.');
     }
-    if (!settingsMatch(candidate, built.event) || !rosterMatches(candidate.players, built.input.players)) {
+    if (!settingsMatch(candidate, built.event) || !rosterMatches(candidate, built.input.players)) {
       return { ok: false, gaps: [stalePlanGap()] };
     }
     const source = publishedPlanId ? await tx.roundPlan.findUnique({ where: { id: publishedPlanId }, include }) : null;
@@ -403,7 +413,7 @@ export async function publishPlan(
         return failure('The draft changes frozen rounds or brings back a player who was taken out. Regenerate the remaining rounds from the live schedule.');
       }
     }
-    const exceptions = source ? frozenExceptions(source, candidateSlots, candidate.frozenThroughRound) : { slots: [], warnings: [] };
+    const exceptions = source ? frozenExceptions(source, candidateSlots) : { slots: [], warnings: [] };
     const gaps = verifyPlan({ ...inputFromSnapshot(candidate), approvedFrozenSlots: exceptions.slots }, {
       rounds: candidate.rounds,
       slots: candidateSlots,
@@ -462,7 +472,7 @@ export async function regenerateFromRound(
   const currentPlayers = new Map(built.input.players.map((player) => [player.registrationId, player]));
   const sourcePlayers = new Map(source.players.map((player) => [player.registrationId, player]));
   const removedIds = [...uniqueRemovedIds];
-  if (removedIds.some((id) => !currentPlayers.has(id) || !sourcePlayers.get(id)?.active ||
+  if (removedIds.some((id) => !currentPlayers.has(id) || !sourcePlayers.has(id) || !playsInRound(sourcePlayers.get(id)!, fromRound) ||
     !source.slots.some((slot) => slot.round >= fromRound && slot.registrationId === id))) {
     return failure('Each early leaver must be playing, paid, checked in and in one of the later rounds you chose.');
   }
@@ -471,6 +481,13 @@ export async function regenerateFromRound(
   const currentIds = new Set(currentPlayers.keys());
   const frozenIds = new Set(frozenRows.map((slot) => slot.registrationId));
   const retiredIds = [...frozenIds].filter((registrationId) => !currentIds.has(registrationId));
+  const played = source.frozenThroughRound;
+  const gone = [...new Set(frozenRows.filter((slot) => slot.round > played && !currentIds.has(slot.registrationId)).map((slot) => slot.registrationId))];
+  if (gone.length) {
+    const names = gone.map((id) => sourcePlayers.get(id)?.playerName ?? 'A former player').join(', ');
+    return failure(`${names} can’t stay in the rounds before round ${fromRound}, because they’re no longer checked in. If those rounds have been played, complete them first. Otherwise, update the plan from round ${played + 1}.`);
+  }
+  const leavesAfter = { ...remainingRounds(source, built.input.players), ...Object.fromEntries(removedIds.map((id) => [id, fromRound - 1])) };
   const inactiveRegistrationIds = [...new Set([
     ...source.players.filter((player) => !player.active).map((player) => player.registrationId),
     ...removedIds,
@@ -497,6 +514,8 @@ export async function regenerateFromRound(
     rounds: source.rounds,
     players,
     inactiveRegistrationIds,
+    leavesAfter,
+    // Kept as they are while planning. Only completed rounds are saved as frozen.
     frozenThroughRound: fromRound - 1,
   };
   const frozenSlots: PlanSlot[] = frozenRows.map((slot) => ({
@@ -506,7 +525,7 @@ export async function regenerateFromRound(
     team: slot.team as PlanSlot['team'],
     registrationId: slot.registrationId,
   }));
-  const exceptions = frozenExceptions(source, frozenSlots, fromRound - 1);
+  const exceptions = frozenExceptions(source, frozenSlots);
   input.approvedFrozenSlots = exceptions.slots;
   const seed = Math.floor(now.getTime() / 1000) % 1_000_000;
   const result = await runGeneration({ input, seed, frozenSlots, fromRound, minimumTotalRounds: source.rounds });
@@ -524,12 +543,13 @@ export async function regenerateFromRound(
       built,
       result.plan,
       seed,
-      { sourcePlanId: source.id, frozenThroughRound: fromRound - 1, players, inactiveRegistrationIds, warnings: exceptions.warnings, selectorPositionOrder: selectorPositionOrder ?? (['REVERSED', 'SAME'].includes(source.selectorPositionOrder) ? source.selectorPositionOrder as 'REVERSED' | 'SAME' : 'MIRRORED') },
+      { sourcePlanId: source.id, frozenThroughRound: played, players, inactiveRegistrationIds, leavesAfter, warnings: exceptions.warnings, selectorPositionOrder: selectorPositionOrder ?? (['REVERSED', 'SAME'].includes(source.selectorPositionOrder) ? source.selectorPositionOrder as 'REVERSED' | 'SAME' : 'MIRRORED') },
     );
     if (audit.actorUserId) await tx.auditEvent.create({ data: {
       eventId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: audit.action ?? 'PLAN_SUFFIX_REGENERATED',
       entityType: 'RoundPlan', entityId: draft.id, reason: audit.reason ?? `Regenerated rounds from ${fromRound}`,
-      beforeState: { sourcePlanId: source.id, fromRound }, afterState: { planId: draft.id }, createdAt: now,
+      beforeState: { sourcePlanId: source.id, fromRound },
+      afterState: { planId: draft.id, ...(removedIds.length ? { removedRegistrationIds: removedIds, leaveAfterRound: fromRound - 1 } : {}) }, createdAt: now,
     } });
     return draft;
   });
@@ -578,7 +598,7 @@ export async function updatePlanForRoster(
     const live = built?.event.publishedPlanId
       ? await prisma.roundPlan.findUnique({ where: { id: built.event.publishedPlanId }, include: { players: true } })
       : null;
-    if (!built || !live || rosterMatches(live.players, built.input.players)) return { draftPlanId: null, gaps: [] };
+    if (!built || !live || rosterMatches(live, built.input.players)) return { draftPlanId: null, gaps: [] };
     const result = await reconcileRosterChanges(prisma, eventId, now, actorUserId);
     return result.ok ? { draftPlanId: result.plan?.id ?? null, gaps: [] } : { draftPlanId: null, gaps: result.gaps };
   } catch {

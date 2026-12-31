@@ -4,7 +4,7 @@ import { prisma } from '../../db';
 import { resetDb } from '../helpers/db';
 import { signInAsNewAdmin } from '../helpers/auth';
 import { registrationFixture } from '../helpers/fixtures';
-import { seedEventWithPlayers } from '../helpers/planner';
+import { completeRoundsThrough, seedEventWithPlayers } from '../helpers/planner';
 import { completeRound, generateDraftPlan, publishPlan, regenerateFromRound } from '../../planner/service';
 import { withdrawPlayer } from '../helpers/roster';
 
@@ -111,7 +111,7 @@ describe('manual published-plan revisions', () => {
     const withdrawnSlot = original.slots.find((slot) => slot.round === 1)!;
     await withdrawPlayer(eventId, withdrawnSlot.registrationId);
 
-    const rebuilt = await regenerateFromRound(prisma, eventId, 2, new Date(), originalId);
+    const rebuilt = await regenerateFromRound(prisma, eventId, 2, new Date(), await completeRoundsThrough(eventId, 1));
     expect(rebuilt.ok, JSON.stringify(rebuilt)).toBe(true);
     if (!rebuilt.ok) return;
     const published = await publishPlan(prisma, eventId, rebuilt.plan.id);
@@ -231,7 +231,8 @@ describe('manual published-plan revisions', () => {
     const response = await saveSuffix({ sourcePlanId: source.id, fromRound, slots: suffix, removedRegistrationIds: [removed.registrationId], overrideWarnings: true });
 
     expect(response.statusCode, response.body).toBe(201);
-    expect(response.json()).toMatchObject({ status: 'PUBLISHED', revision: source.revision + 1, sourcePlanId: source.id, frozenThroughRound: fromRound - 1 });
+    expect(response.json()).toMatchObject({ status: 'PUBLISHED', revision: source.revision + 1, sourcePlanId: source.id, frozenThroughRound: 0 });
+    expect(response.json().players.find((player: { registrationId: string }) => player.registrationId === removed.registrationId)).toMatchObject({ active: false, leavesAfterRound: fromRound - 1 });
     const next = await prisma.roundPlan.findUniqueOrThrow({ where: { id: response.json().id }, include: { slots: true, players: true } });
     expect(sortedSlots(next.slots.filter((slot) => slot.round < fromRound).map(slotInput))).toEqual(sortedSlots(prefix));
     expect(next.slots.some((slot) => slot.round >= fromRound && slot.registrationId === removed.registrationId)).toBe(false);
