@@ -493,6 +493,8 @@ describe('plan service', () => {
     // A later rebuild that doesn't name them still leaves them out.
     const later = await regenerateFromRound(prisma, event.id, last, new Date(), rebuilt.plan.id);
     if (!later.ok) throw new Error(JSON.stringify(later.gaps));
+    expect(await prisma.roundPlanPlayer.findUniqueOrThrow({ where: { planId_registrationId: { planId: later.plan.id, registrationId: restingId } } }))
+      .toMatchObject({ active: false, leavesAfterRound: last - 1 });
     expect(await prisma.roundSlot.count({ where: { planId: { in: [rebuilt.plan.id, later.plan.id] }, round: { gte: last }, registrationId: restingId } })).toBe(0);
   });
 

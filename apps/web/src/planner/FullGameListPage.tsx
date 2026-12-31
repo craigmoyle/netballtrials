@@ -223,8 +223,14 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     const destination = `${blocker.location.pathname}${blocker.location.search}${blocker.location.hash}`;
     if (promptedLocation.current === destination) return;
     promptedLocation.current = destination;
-    if (window.confirm('Your schedule has unsaved changes. Leave and discard them?')) blocker.proceed();
-    else blocker.reset();
+    if (window.confirm('Your schedule has unsaved changes. Leave and discard them?')) {
+      // The statistics and reference views are this same page, so leaving for them doesn't clear the edit.
+      cancelEdit();
+      setSuffixEditing(false);
+      setEditedSuffixSlots([]);
+      setEarlyLeaverIds([]);
+      blocker.proceed();
+    } else blocker.reset();
   }, [blocker]);
 
   useEffect(() => {

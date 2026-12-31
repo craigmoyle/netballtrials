@@ -212,6 +212,27 @@ describe('FullGameListPage', () => {
     expect(confirm).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['round', 'early leaver'])('discards an unsaved %s edit when switching to Player Statistics', async (edit) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage();
+    await screen.findByText('Active revision 2');
+    if (edit === 'round') makeMove();
+    else {
+      openRosterChanges();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));
+      fireEvent.click(screen.getByLabelText('Remove Player 1 from round 1 onward'));
+      fireEvent.click(screen.getByRole('button', { name: 'Manual replacements' }));
+    }
+    expect(screen.getByRole('button', { name: 'Revision history' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Player Statistics' }));
+    await screen.findByRole('table', { name: 'Player Statistics' });
+    expect(screen.getByRole('button', { name: 'Revision history' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('link', { name: 'Player Reference' }));
+    await screen.findByRole('table', { name: 'Player Reference' });
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
   it('allows clean Full Game List navigation without a confirmation', async () => {
     const confirm = vi.spyOn(window, 'confirm');
     const router = renderPageWithRouter();
