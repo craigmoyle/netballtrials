@@ -66,6 +66,13 @@ describe('SiteCommunicationsPage', () => {
     await waitFor(() => expect(client.retrySiteAssociationCommunication).toHaveBeenCalledWith('campaign-1', ['mail-1'], true));
   });
 
+  it('says what to do when a send failed before any emails were prepared', async () => {
+    const client = makeClient();
+    client.listSiteAssociationCampaigns.mockResolvedValue([{ ...campaign, status: 'FAILED', error: 'scheduled_worker_interrupted', deliveries: [] }]);
+    render(<SiteCommunicationsPage client={client as any} />);
+    expect(await screen.findByText('Not sent to anyone. Write and preview it again to send it.')).toBeInTheDocument();
+  });
+
   it('edits a scheduled association campaign through the existing composer', async () => {
     const client = makeClient();
     client.listSiteAssociationCampaigns.mockResolvedValue([{ ...campaign, scheduledAt: '2099-01-15T23:30:00.000Z', status: 'SCHEDULED', deliveries: [] }]);

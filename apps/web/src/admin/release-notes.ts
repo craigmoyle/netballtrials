@@ -15,8 +15,8 @@ export const releaseNotes: ReleaseNote[] = [
       'If someone in a round you want to keep is no longer checked in, the planner names them and says what to do.',
       'Once a player is marked as leaving, they aren’t guaranteed every court, their minimum games or an even share of games.',
       'If you have an unpublished draft from before this update, generate it again. The app won’t publish an old draft that would lock rounds nobody has completed.',
-      'You can mark a player as leaving even if they have no games left. No games change, and later rebuilds won’t use them.',
-      'If sending to associations is interrupted before any emails are prepared, the message now shows as failed. Preview it again to send it, so it only goes to contacts you’ve checked.',
+      'You can mark a player as leaving even if they have no games left. No games change, and later rebuilds won’t use them. Save or cancel before you leave the page or open Revision history.',
+      'If sending to associations is interrupted before any emails are prepared, the message now shows as failed and says it wasn’t sent to anyone. Write and preview it again to send it, so it only goes to contacts you’ve checked.',
     ],
   },
   {

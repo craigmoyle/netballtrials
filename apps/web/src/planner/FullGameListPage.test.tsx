@@ -878,6 +878,11 @@ describe('FullGameListPage', () => {
     fireEvent.click(screen.getByLabelText('Remove Player 1 from round 2 onward'));
     fireEvent.click(screen.getByRole('button', { name: 'Manual replacements' }));
     expect(screen.getByText(/No later games need a replacement/)).toBeInTheDocument();
+    // Nothing on the schedule has changed yet, but the departure is still unsaved.
+    expect(screen.getByRole('button', { name: 'Revision history' })).toBeDisabled();
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Save future-round replacements' }));
 
     await waitFor(() => expect(client.saveManualSuffix).toHaveBeenCalledOnce());
