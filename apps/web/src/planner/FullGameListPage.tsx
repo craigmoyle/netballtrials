@@ -209,9 +209,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   const missingRoundReplacements = useMemo(() => editing && editedSlots.some((slot) => !slot.registrationId), [editing, editedSlots]);
   const dirty = useMemo(() => editing && editedSlots.some((slot) =>
     originalRoundSlotByKey.get(slotKey(slot))?.registrationId !== slot.registrationId), [editing, editedSlots, originalRoundSlotByKey]);
-  const suffixDirty = useMemo(() => suffixEditing && editedSuffixSlots.some((slot) =>
-    planSlotByKey.get(slotKey(slot))?.registrationId !== slot.registrationId), [suffixEditing, editedSuffixSlots, planSlotByKey]);
-  const dirtyAny = dirty || suffixDirty;
+  // Recording that a resting player is leaving changes no game, but it's still unsaved.
+  const dirtyAny = dirty || suffixEditing;
   const blocker = useBlocker(dirtyAny);
   useUnsavedSignOut(dirtyAny, 'Your schedule has unsaved changes. Leave and discard them?');
   const earlyLeaverSet = useMemo(() => new Set(earlyLeaverIds), [earlyLeaverIds]);
@@ -790,7 +789,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
             <section className="game-revision-history">
               <button type="button" aria-expanded={historyOpen} disabled={busy || dirtyAny} onClick={() => setHistoryOpen((open) => !open)}>Revision history</button>
               {editing && dirty ? <p className="game-revision-subtitle">Save or cancel the round changes before opening revision history.</p> : null}
-              {suffixEditing && suffixDirty ? <p className="game-revision-subtitle">Save or cancel the replacement changes before opening revision history.</p> : null}
+              {suffixEditing ? <p className="game-revision-subtitle">Save or cancel the replacement changes before opening revision history.</p> : null}
               {historyOpen ? (
                 <div>
                   <p className="game-revision-subtitle">Other revisions</p>
