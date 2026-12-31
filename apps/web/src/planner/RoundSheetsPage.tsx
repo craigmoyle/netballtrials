@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { EventDTO, RoundPlanDTO } from '@netball-trials/types';
 import type { ApiClient as Client } from '../api/client';
 import { HelpTip } from '../admin/HelpTip';
-import { POSITIONS } from '@netball-trials/types';
+import { playsInRound, POSITIONS } from '@netball-trials/types';
 import { useAuditedPrint } from './useAuditedPrint';
 
 type Orientation = 'portrait' | 'landscape';
@@ -79,7 +79,7 @@ export function RoundSheetsPage({ client, eventId }: { client: Client; eventId: 
           {Array.from({ length: plan.rounds }, (_, index) => {
             const round = index + 1;
             const playingIds = new Set(plan.slots.filter((slot) => slot.round === round).map((slot) => slot.registrationId));
-            const notPlaying = plan.players.filter((player) => player.active && !playingIds.has(player.registrationId));
+            const notPlaying = plan.players.filter((player) => playsInRound(player, round) && !playingIds.has(player.registrationId));
             return (
               <article className={`round-print-sheet${round === selectedRound ? ' is-current' : ''}`} aria-labelledby={`round-sheet-title-${round}`} key={round}>
                 <header className="round-print-heading">

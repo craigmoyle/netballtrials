@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useBlocker, useSearchParams } from 'react-router-dom';
-import { measureOpponentVariety, POSITIONS, type EventCourtColorDTO, type EventDTO, type GamePlayerDTO, type ManualRoundInputDTO, type ManualSuffixInputDTO, type PlanRevisionSummaryDTO, type PlannerGapDTO, type RoundPlanDTO, type RoundPlanPlayerDTO, type RoundSlotDTO, type PlanSlotInputDTO } from '@netball-trials/types';
+import { measureOpponentVariety, playsInRound, POSITIONS, type EventCourtColorDTO, type EventDTO, type GamePlayerDTO, type ManualRoundInputDTO, type ManualSuffixInputDTO, type PlanRevisionSummaryDTO, type PlannerGapDTO, type RoundPlanDTO, type RoundPlanPlayerDTO, type RoundSlotDTO, type PlanSlotInputDTO } from '@netball-trials/types';
 import { ApiError, type ApiClient as Client } from '../api/client';
 import { useUnsavedSignOut } from '../useUnsavedSignOut';
 import { GAME_VIEWS, gameViewFromSearch, type GameView } from './game-views';
-import { lockedRoundsNote } from './locked-rounds';
 import { colorFor, PlayerReferenceReport, PlayerStatisticsReport } from './PlayerReports';
 
 type ViewMode = GameView;
@@ -128,13 +127,15 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     return () => { active = false; };
   }, [client, eventId, retry]);
 
-  const { roster, takenOut } = useMemo(() => {
-    const inactive = new Set(plan?.players.filter((player) => !player.active).map((player) => player.registrationId));
-    return {
-      roster: checkedIn.filter((player) => !inactive.has(player.registrationId)),
-      takenOut: checkedIn.filter((player) => inactive.has(player.registrationId)),
-    };
-  }, [checkedIn, plan]);
+  const planPlayers = useMemo(() => new Map(plan?.players.map((player) => [player.registrationId, player])), [plan]);
+  // Someone who hasn't been in a plan yet is a late arrival, so every round is open to them.
+  const canPlay = useCallback((registrationId: string, round: number) => {
+    const player = planPlayers.get(registrationId);
+    return !player || playsInRound(player, round);
+  }, [planPlayers]);
+  const nextRound = (plan?.frozenThroughRound ?? 0) + 1;
+  const roster = useMemo(() => checkedIn.filter((player) => canPlay(player.registrationId, nextRound)), [checkedIn, canPlay, nextRound]);
+  const takenOut = useMemo(() => checkedIn.filter((player) => planPlayers.get(player.registrationId)?.active === false), [checkedIn, planPlayers]);
   const displayedPlan = historyPlan ?? plan;
   const availablePlan = displayedPlan;
   const readOnly = historyPlan !== null;
@@ -183,12 +184,12 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   );
   const selectedIds = useMemo(() => new Set(selectedRoundSlots.map((slot) => slot.registrationId)), [selectedRoundSlots]);
   const restingPlayers = useMemo(() => (readOnly
-    ? (displayedPlan?.players ?? []).filter((player) => player.active).map((player) => ({
+    ? (displayedPlan?.players ?? []).filter((player) => playsInRound(player, selectedRound)).map((player) => ({
         registrationId: player.registrationId, playerName: player.playerName, bibNumber: player.bibNumber,
         rank1Position: player.rank1Position, rank2Position: player.rank2Position, rank3Position: player.rank3Position,
         optInExtraPositions: player.optInExtraPositions,
       }))
-    : roster).filter((player) => !selectedIds.has(player.registrationId)), [displayedPlan, readOnly, roster, selectedIds]);
+    : roster.filter((player) => canPlay(player.registrationId, selectedRound))).filter((player) => !selectedIds.has(player.registrationId)), [canPlay, displayedPlan, readOnly, roster, selectedIds, selectedRound]);
   const originalRoundSlots = useMemo(
     () => plan?.slots.filter((slot) => slot.round === selectedRound).map(planSlot) ?? [],
     [plan, selectedRound],
@@ -238,14 +239,14 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   }, [dirtyAny]);
   const earlyLeaverCandidates = useMemo(() => {
     const assignedIds = new Set(plan?.slots.filter((slot) => slot.round >= suffixFromRound).map((slot) => slot.registrationId) ?? []);
-    return plan?.players.filter((player) => player.active && rosterById.has(player.registrationId) && assignedIds.has(player.registrationId)) ?? [];
+    return plan?.players.filter((player) => playsInRound(player, suffixFromRound) && rosterById.has(player.registrationId) && assignedIds.has(player.registrationId)) ?? [];
   }, [plan, rosterById, suffixFromRound]);
   const lateArrivalPlayers = useMemo(
     () => plan ? roster.filter((player) => !snapshotById.has(player.registrationId)) : [],
     [plan, roster, snapshotById],
   );
   const rosterChanged = lateArrivalPlayers.length > 0 ||
-    Boolean(plan?.players.some((player) => player.active && !rosterById.has(player.registrationId)));
+    Boolean(plan?.players.some((player) => playsInRound(player, nextRound) && !rosterById.has(player.registrationId)));
   const affectedSuffixKeys = useMemo(() => new Set(
     plan?.slots.filter((slot) => slot.round >= suffixFromRound && earlyLeaverSet.has(slot.registrationId)).map(slotKey) ?? [],
   ), [plan, suffixFromRound, earlyLeaverSet]);
@@ -329,7 +330,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     const assignedElsewhere = new Set(editedSuffixSlots
       .filter((other) => other.round === slot.round && slotKey(other) !== slotKey(slot) && other.registrationId)
       .map((other) => other.registrationId));
-    return roster.filter((player) => !earlyLeaverSet.has(player.registrationId) && !assignedElsewhere.has(player.registrationId));
+    return roster.filter((player) => canPlay(player.registrationId, slot.round) && !earlyLeaverSet.has(player.registrationId) && !assignedElsewhere.has(player.registrationId));
   }
 
   function cancelSuffixEdit() {
@@ -545,8 +546,6 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
 
   async function saveSuffix(overrideWarnings = false) {
     if (!plan || !suffixEditing || missingSuffixReplacements || !suffixDirty || stalePlan || busy) return;
-    const locked = lockedRoundsNote(plan.frozenThroughRound, suffixFromRound - 1);
-    if (locked && !overrideWarnings && !window.confirm(`Save these replacements?${locked}`)) return;
     setBusy(true);
     setWarnings([]);
     setActionError(null);
@@ -612,7 +611,8 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
 
   async function returnToPlay(player: GamePlayerDTO) {
     if (!plan || busy || stalePlan || editing || suffixEditing) return;
-    if (!window.confirm(`Return ${player.playerName} to play from round ${plan.frozenThroughRound + 1}? They won't have any games until you place them or update the plan.`)) return;
+    const until = planPlayers.get(player.registrationId)?.leavesAfterRound ?? 0;
+    if (!window.confirm(`Return ${player.playerName} to play ${until >= nextRound ? `after round ${until}` : `from round ${nextRound}`}? They won't have any games there until you place them or update the plan.`)) return;
     setBusy(true);
     setActionError(null);
     setSavedMessage(null);
@@ -889,9 +889,10 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                   {takenOut.length > 0 ? (
                     <div role="group" aria-label="Players taken out of later rounds">
                       <p>Taken out of later rounds:</p>
-                      <p className="button-row">{takenOut.map((player) => (
-                        <button key={player.registrationId} type="button" className="button-secondary" disabled={busy || stalePlan || editing || suffixEditing} onClick={() => void returnToPlay(player)}>Return {player.playerName} to play</button>
-                      ))}</p>
+                      <ul className="taken-out-players">{takenOut.map((player) => {
+                        const until = planPlayers.get(player.registrationId)?.leavesAfterRound ?? 0;
+                        return <li key={player.registrationId}><span>{player.playerName} — {until >= nextRound ? `plays until round ${until}` : 'finished playing'}</span> <button type="button" className="button-secondary" disabled={busy || stalePlan || editing || suffixEditing} onClick={() => void returnToPlay(player)}>Return {player.playerName} to play</button></li>;
+                      })}</ul>
                     </div>
                   ) : null}
                   {!earlyLeaverPanelOpen && !suffixEditing ? (
@@ -974,7 +975,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                       <label htmlFor="player-to-move">Player to move
                         <select id="player-to-move" value={playerToMove} disabled={busy || stalePlan} onChange={(changeEvent) => setPlayerToMove(changeEvent.target.value)}>
                           <option value="">Choose a player</option>
-                          {roster.map((player) => <option key={player.registrationId} value={player.registrationId}>{player.playerName} — Number {player.bibNumber}{selectedIds.has(player.registrationId) ? ', playing this round' : ', resting or available'}</option>)}
+                          {roster.filter((player) => canPlay(player.registrationId, selectedRound)).map((player) => <option key={player.registrationId} value={player.registrationId}>{player.playerName} — Number {player.bibNumber}{selectedIds.has(player.registrationId) ? ', playing this round' : ', resting or available'}</option>)}
                         </select>
                       </label>
                       <label htmlFor="destination-slot">Destination position

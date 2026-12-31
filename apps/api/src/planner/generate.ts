@@ -2,7 +2,7 @@ import { computeMinimumRounds, totalTimeMinutes } from './minimum';
 import { verifyPlan } from './verify';
 import { slotKey } from './frozen-exceptions';
 import { varyOpponents } from './fairness';
-import { COURT_POSITIONS } from './types';
+import { COURT_POSITIONS, isAvailable } from './types';
 import type {
   PlannerGap,
   PlannerInput,
@@ -283,7 +283,12 @@ function preflightGaps(input: PlannerInput, rounds: number): PlannerGap[] | null
   return gaps.length > 0 ? gaps : null;
 }
 
-function globalAssignmentPlan(input: PlannerInput, seed: number, rounds: number, frozenSlots: PlanSlot[]): PlannerPlan | null {
+function hasLeavers(input: PlannerInput): boolean {
+  return Object.values(input.leavesAfter ?? {}).some((round) => round > (input.frozenThroughRound ?? 0));
+}
+
+function globalAssignmentPlan(input: PlannerInput, seed: number, rounds: number, frozenSlots: PlanSlot[], leaversYield = false): PlannerPlan | null {
+  const available = isAvailable(input);
   const inactive = new Set(input.inactiveRegistrationIds ?? []);
   const states: PlayerState[] = input.players.map((player) => ({
     player,
@@ -294,7 +299,6 @@ function globalAssignmentPlan(input: PlannerInput, seed: number, rounds: number,
     positionGames: new Map<Position, number>(),
   }));
   const statesById = new Map(states.map((state) => [state.player.registrationId, state]));
-  const active = states.filter((state) => !inactive.has(state.player.registrationId));
   const slots = [...frozenSlots];
   for (const slot of frozenSlots) {
     const state = statesById.get(slot.registrationId);
@@ -309,16 +313,18 @@ function globalAssignmentPlan(input: PlannerInput, seed: number, rounds: number,
   );
 
   for (let round = (input.frozenThroughRound ?? 0) + 1; round <= rounds; round += 1) {
+    const active = states.filter((state) => available(state.player.registrationId, round));
     if (active.length < seats.length) return null;
     const maxAppearances = Math.max(...active.map((state) => state.appearances));
     const weights = seats.map(({ court, position }) => active.map((state) => {
       if (!(state.allowedMask & (1 << COURT_POSITIONS.indexOf(position)))) return -1_000_000_000_000; // must outweigh every legal weight total (<1e11 at 6 courts)
       const rank = [state.player.rank1, state.player.rank2, state.player.rank3].indexOf(position);
-      const quota = owedPositions(state, input).includes(position);
+      const yields = leaversYield && inactive.has(state.player.registrationId);
+      const quota = !yields && owedPositions(state, input).includes(position);
       const constraints = 7 - state.allowedMask.toString(2).replace(/0/g, '').length;
       return (quota ? 1_000_000_000 : 0) +
         (quota ? constraints * 10_000 : 0) +
-        (state.courtsSeen.has(court) ? 0 : 1_000_000) +
+        (yields || state.courtsSeen.has(court) ? 0 : 1_000_000) +
         (maxAppearances - state.appearances) * 10_000 +
         (rank < 0 ? 0 : (3 - rank) * 100) + random();
     }));
@@ -408,13 +414,17 @@ function buildPlan(
   input = { ...input, players: [...input.players].sort((a, b) => a.registrationId.localeCompare(b.registrationId)) };
   const preflight = preflightGaps(input, rounds);
   if (preflight) return { ok: false, gaps: preflight };
-  if (input.players.some((player) => player.rank2 || player.rank3 || player.optInExtra)) {
-    const globallyAssigned = globalAssignmentPlan(input, seed, rounds, frozenSlots);
+  const leavers = hasLeavers(input);
+  if (leavers || input.players.some((player) => player.rank2 || player.rank3 || player.optInExtra)) {
+    // Treat a leaver like everyone else first. If that breaks a rule for those staying, let them have first call.
+    const globallyAssigned = globalAssignmentPlan(input, seed, rounds, frozenSlots) ??
+      (leavers ? globalAssignmentPlan(input, seed, rounds, frozenSlots, true) : null);
     if (globallyAssigned) return { ok: true, plan: globallyAssigned };
   }
 
   const rand = mulberry32(seed);
-  const inactive = new Set(input.inactiveRegistrationIds ?? []);
+  const firstUnplayedRound = (input.frozenThroughRound ?? 0) + 1;
+  const available = isAvailable(input);
   const states: PlayerState[] = input.players.map((player) => ({
     player,
     allowedMask: COURT_POSITIONS.reduce((mask, position, index) =>
@@ -424,9 +434,9 @@ function buildPlan(
     positionGames: new Map<Position, number>(),
   }));
   const statesById = new Map(states.map((state) => [state.player.registrationId, state]));
-  const activeStates = states.filter((state) => !inactive.has(state.player.registrationId));
+  const playingStates = states.filter((state) => available(state.player.registrationId, firstUnplayedRound));
   const offsets = new Map<string, number>(
-    activeStates.map((state, index) => [state.player.registrationId, index % input.courts]),
+    playingStates.map((state, index) => [state.player.registrationId, index % input.courts]),
   );
   const slots = [...frozenSlots];
 
@@ -440,8 +450,8 @@ function buildPlan(
     state.positionGames.set(slot.position, (state.positionGames.get(slot.position) ?? 0) + 1);
   }
 
-  const firstUnplayedRound = (input.frozenThroughRound ?? 0) + 1;
   for (let round = firstUnplayedRound; round <= rounds; round += 1) {
+    const activeStates = playingStates.filter((state) => available(state.player.registrationId, round));
     const groups = new Map<number, PlayerState[]>();
     for (let court = 1; court <= input.courts; court += 1) groups.set(court, []);
     for (const state of activeStates) {
@@ -598,7 +608,7 @@ export function generatePlanFromPrefix(
 // Fixed-position rosters need no seat matching: rotate each position's queue by one
 // court per round, with overflow seats resting. Defenders rotate the other way, to meet new attackers. Verification still decides feasibility.
 function fixedPositionRotation(input: PlannerInput, rounds: number, frozenSlots: PlanSlot[]): PlannerPlan | null {
-  if (input.players.some((player) => player.optInExtra || player.rank2 || player.rank3)) return null;
+  if (hasLeavers(input) || input.players.some((player) => player.optInExtra || player.rank2 || player.rank3)) return null;
   const inactive = new Set(input.inactiveRegistrationIds ?? []);
   const players = input.players.filter((player) => !inactive.has(player.registrationId))
     .sort((a, b) => a.registrationId.localeCompare(b.registrationId));

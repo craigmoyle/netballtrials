@@ -46,9 +46,9 @@ it('does not broaden a partial, mismatched, or unrelated approval', () => {
     { code: 'position_preference_warning', message: 'Different round', detail: { ...slot, round: 2 } },
     { code: 'position_preference_warning', message: 'Missing court', detail: { registrationId: slot.registrationId, position: slot.position, round: 1 } },
   ]) {
-    expect(frozenExceptions({ slots: plan.slots, validationWarnings: [warning] }, plan.slots, 1)).toEqual({ slots: [], warnings: [] });
+    expect(frozenExceptions({ slots: plan.slots, validationWarnings: [warning] }, plan.slots)).toEqual({ slots: [], warnings: [] });
   }
   const changed = structuredClone(plan.slots);
   changed[0].team = 1;
-  expect(frozenExceptions({ slots: plan.slots, validationWarnings: [{ code: 'position_preference_warning', message: 'Approved', detail: { ...slot } }] }, changed, 1).slots).toEqual([]);
+  expect(frozenExceptions({ slots: plan.slots, validationWarnings: [{ code: 'position_preference_warning', message: 'Approved', detail: { ...slot } }] }, changed).slots).toEqual([]);
 });

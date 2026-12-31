@@ -753,6 +753,8 @@ thead { background: var(--blue-pale); }
 .game-roster-changes:not([open]) { margin-block: 0.25rem; padding-block: 0; border: 0; }
 .game-roster-changes:not([open]) > summary { padding-block: 0; }
 .game-roster-changes > p { margin-block: 0.5rem; }
+.taken-out-players { margin: 0; padding: 0; list-style: none; }
+.taken-out-players li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding-block: 0.4rem; border-top: 1px solid var(--line); }
 .early-leaver-selection { display: grid; gap: 0.75rem; margin-top: 1rem; }
 .early-leaver-selection fieldset { max-height: 18rem; overflow: auto; padding: 0.75rem; border: 1px solid var(--line); }
 .early-leaver-selection legend { font-weight: 650; }

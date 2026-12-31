@@ -4,7 +4,8 @@ import type { CommunicationRecipientDTO, ScheduledMessageDTO } from '@netball-tr
 import { lockMailEvent, mailRegistrationEligibility } from '../mail/lifecycle';
 import { DEFAULT_POLICY_URL } from '../policy';
 import { isPastRetentionCutoff } from '../retention/service';
-import { deliveryStatusesByBatch, dispatchSelectedRows, prepareDeliveryRows, type DeliverySummary } from './service';
+import { recoverStaleSends, runDueSends, sendOutcome, staleSendsWhere, type RunCounts } from './scheduled-sends';
+import { dispatchSelectedRows, prepareDeliveryRows, type DeliverySummary } from './service';
 import { renderEmailTemplate } from './template-renderer';
 import { runDueSiteAssociationCommunications } from './site-association-communications';
 
@@ -202,96 +203,42 @@ export async function getScheduledMessages(prisma: PrismaClient, eventId: string
   }));
 }
 
-const STALE_SCHEDULE_MS = 10 * 60_000;
-
-async function recoverStaleScheduledMessages(prisma: PrismaClient, now: Date): Promise<{ completed: number; failed: number }> {
-  const stale = await prisma.scheduledMessage.findMany({
-    where: { OR: [
-      { status: 'SENDING', lastAttemptAt: { lt: new Date(now.getTime() - STALE_SCHEDULE_MS) } },
-      { status: 'FAILED', error: 'scheduled_worker_interrupted' },
-    ] },
-    select: { id: true, batchId: true, attempts: true, lastAttemptAt: true, status: true },
-    orderBy: { id: 'asc' },
-  });
-  let completed = 0;
-  let failed = 0;
-  const deliveryStates = await deliveryStatusesByBatch(prisma, stale.map((scheduled) => scheduled.batchId));
-  for (const scheduled of stale) {
-    const statuses = deliveryStates.get(scheduled.batchId) ?? [];
-    const allSent = statuses.length > 0 && statuses.every((status) => status === 'SENT');
-    if (scheduled.status === 'FAILED') {
-      if (allSent) await prisma.scheduledMessage.updateMany({
-        where: { id: scheduled.id, status: 'FAILED', error: 'scheduled_worker_interrupted' },
-        data: { status: 'COMPLETED', completedAt: now, error: null },
-      });
-      continue;
-    }
-    const safeToResume = statuses.every((status) => status === 'PENDING' || status === 'SENT');
-    const status = allSent ? 'COMPLETED' : safeToResume ? 'SCHEDULED' : 'FAILED';
-    const changed = await prisma.scheduledMessage.updateMany({
-      where: { id: scheduled.id, status: 'SENDING', attempts: scheduled.attempts, lastAttemptAt: scheduled.lastAttemptAt },
-      data: {
-        status,
-        completedAt: status === 'COMPLETED' ? now : null,
-        error: status === 'FAILED' ? 'scheduled_worker_interrupted' : null,
-      },
-    });
-    if (changed.count !== 1) continue;
-    if (status === 'COMPLETED') completed += 1;
-    if (status === 'FAILED') failed += 1;
-  }
-  return { completed, failed };
-}
-
 export async function runDueScheduledMessages(
   deps: { prisma: PrismaClient; mailer: import('../mail/provider').EmailProvider },
   now: Date,
-): Promise<{ completed: number; failed: number }> {
-  const recovered = await recoverStaleScheduledMessages(deps.prisma, now);
-  const due = await deps.prisma.scheduledMessage.findMany({
+): Promise<RunCounts> {
+  const messages = deps.prisma.scheduledMessage;
+  const recovered = await recoverStaleSends(deps.prisma, await messages.findMany({
+    where: staleSendsWhere(now),
+    select: { id: true, batchId: true, attempts: true, lastAttemptAt: true, status: true },
+    orderBy: { id: 'asc' },
+  }), now, (row, claim, data) => messages.updateMany({ where: { id: row.id, ...claim }, data }));
+
+  const due = await messages.findMany({
     where: { status: 'SCHEDULED', scheduledAt: { lte: now } }, orderBy: { scheduledAt: 'asc' }, take: 20,
   });
-  let completed = recovered.completed;
-  let failed = recovered.failed;
-  for (const scheduled of due) {
-    const claim = await deps.prisma.scheduledMessage.updateMany({
+  const claimed = (row: { id: string; attempts: number }) => ({ id: row.id, status: 'SENDING' as const, attempts: row.attempts + 1 });
+  const sent = await runDueSends(due, {
+    // Match everything an Admin can edit, so a change made since the read is never overwritten or half-sent.
+    claim: (row) => messages.updateMany({
       where: {
-        id: scheduled.id,
-        status: 'SCHEDULED',
-        audience: scheduled.audience,
-        recipientIds: { equals: scheduled.recipientIds as Prisma.InputJsonValue },
-        subject: scheduled.subject,
-        body: scheduled.body,
-        scheduledAt: scheduled.scheduledAt,
-        updatedAt: scheduled.updatedAt,
-        attempts: scheduled.attempts,
+        id: row.id, status: 'SCHEDULED', audience: row.audience, recipientIds: { equals: row.recipientIds as Prisma.InputJsonValue },
+        subject: row.subject, body: row.body, scheduledAt: row.scheduledAt, updatedAt: row.updatedAt, attempts: row.attempts,
       },
       data: { status: 'SENDING', attempts: { increment: 1 }, lastAttemptAt: now, error: null },
-    });
-    if (claim.count !== 1) continue;
-    try {
-      const result = await sendSelectedCommunication(deps, scheduled.eventId, {
-        audience: scheduled.audience as CommunicationAudience,
-        recipientIds: scheduled.recipientIds as string[],
-      }, { subject: scheduled.subject, text: scheduled.body }, now, {
-        batchId: scheduled.batchId, senderUserId: scheduled.senderUserId ?? undefined,
-      });
-      const done = result.deliveryIds.length > 0 && result.failed === 0 && result.ambiguous === 0 && result.pending === 0;
-      await deps.prisma.scheduledMessage.updateMany({
-        where: { id: scheduled.id, status: 'SENDING', attempts: scheduled.attempts + 1 },
-        data: { status: done ? 'COMPLETED' : 'FAILED', completedAt: done ? now : null,
-          error: done ? null : `delivery_${result.failed}_failed_${result.ambiguous}_unknown_${result.pending}_pending` },
-      });
-      if (done) completed += 1;
-      else failed += 1;
-    } catch {
-      await deps.prisma.scheduledMessage.updateMany({
-        where: { id: scheduled.id, status: 'SENDING', attempts: scheduled.attempts + 1 },
-        data: { status: 'FAILED', error: 'scheduled_send_failed' },
-      });
-      failed += 1;
-    }
-  }
-  const siteResults = await runDueSiteAssociationCommunications(deps.prisma, deps, now);
-  return { completed: completed + siteResults.completed, failed: failed + siteResults.failed };
+    }),
+    send: async (row) => {
+      const outcome = sendOutcome(await sendSelectedCommunication(deps, row.eventId, {
+        audience: row.audience as CommunicationAudience, recipientIds: row.recipientIds as string[],
+      }, { subject: row.subject, text: row.body }, now, { batchId: row.batchId, senderUserId: row.senderUserId ?? undefined }), now);
+      await messages.updateMany({ where: claimed(row), data: outcome });
+      return outcome.status === 'COMPLETED';
+    },
+    fail: (row) => messages.updateMany({ where: claimed(row), data: { status: 'FAILED', error: 'scheduled_send_failed' } }),
+  });
+  const site = await runDueSiteAssociationCommunications(deps.prisma, deps, now);
+  return {
+    completed: recovered.completed + sent.completed + site.completed,
+    failed: recovered.failed + sent.failed + site.failed,
+  };
 }

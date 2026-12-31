@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient, RoundPlanPlayer } from '@prisma/client';
-import type { GamePlayerDTO, ManualRoundInputDTO, ManualSuffixInputDTO } from '@netball-trials/types';
+import type { Prisma, PrismaClient } from '@prisma/client';
+import { playsInRound, type GamePlayerDTO, type ManualRoundInputDTO, type ManualSuffixInputDTO } from '@netball-trials/types';
 import { createPublishedRevision, eventWindowMinutes, formatChange, inputFromSnapshot, lockEvent, type LoadedPlan, type PlanPlayerSnapshot } from './service';
 import { verifyPlan } from './verify';
 import { COURT_POSITIONS, type PlannerGap, type PlannerPlayer, type PlanSlot } from './types';
@@ -52,30 +52,18 @@ function toSnapshot(player: PlannerPlayer): PlanPlayerSnapshot {
     rank3Position: player.rank3,
     optInExtraPositions: player.optInExtra,
     active: true,
+    leavesAfterRound: null,
   };
 }
 
-function snapshotFromSource(player: RoundPlanPlayer): PlanPlayerSnapshot {
-  return {
-    registrationId: player.registrationId,
-    playerName: player.playerName,
-    bibNumber: player.bibNumber,
-    rank1Position: player.rank1Position,
-    rank2Position: player.rank2Position,
-    rank3Position: player.rank3Position,
-    optInExtraPositions: player.optInExtraPositions,
-    active: false,
-  };
-}
-
-function mergePlayers(source: LoadedPlan, registrations: EligibleRegistration[], inactiveRegistrationIds: string[] = []): PlanPlayerSnapshot[] {
+function mergePlayers(source: LoadedPlan, registrations: EligibleRegistration[], removed: ReadonlySet<string> = new Set(), removedAfterRound = 0): PlanPlayerSnapshot[] {
   const eligible = new Map(registrations.map((registration) => [registration.id, toPlannerPlayer(registration)]));
-  const inactive = new Set(inactiveRegistrationIds);
   const sourceIds = new Set(source.players.map((player) => player.registrationId));
-  const snapshots = source.players.map((snapshot) => {
+  const snapshots = source.players.map(({ planId: _planId, ...snapshot }): PlanPlayerSnapshot => {
     const current = eligible.get(snapshot.registrationId);
-    if (snapshot.active && current && !inactive.has(snapshot.registrationId)) return toSnapshot(current);
-    return snapshotFromSource(snapshot);
+    if (removed.has(snapshot.registrationId)) return { ...snapshot, active: false, leavesAfterRound: removedAfterRound };
+    if (!current) return { ...snapshot, active: false, leavesAfterRound: 0 };
+    return snapshot.active ? toSnapshot(current) : snapshot;
   });
   for (const registration of registrations) {
     if (!sourceIds.has(registration.id)) snapshots.push(toSnapshot(toPlannerPlayer(registration)));
@@ -270,25 +258,21 @@ export async function saveManualSuffixRevision(
     const errors: PlannerGap[] = [];
     for (const id of removedIds) {
       const hasSuffixAssignment = source.slots.some((slot) => slot.round >= input.fromRound && slot.registrationId === id);
-      if (!eligibleIds.has(id) || !sourcePlayers.get(id)?.active || !hasSuffixAssignment) {
+      if (!eligibleIds.has(id) || !sourcePlayers.has(id) || !playsInRound(sourcePlayers.get(id)!, input.fromRound) || !hasSuffixAssignment) {
         errors.push(gap('Each early leaver must be playing, paid, checked in and in one of the later rounds you chose.', { registrationId: id }));
       }
     }
 
     const suffix = slotsForSuffix(source, input);
-    const inactiveIds = [
-      ...source.players.filter((player) => !player.active).map((player) => player.registrationId),
-      ...removedIds,
-    ];
-    const snapshots = mergePlayers(source, registrations, inactiveIds);
-    const { errors: ruleErrors, warnings } = checkManualPlan({ ...source, frozenThroughRound: input.fromRound - 1 }, suffix.slots, snapshots);
+    const snapshots = mergePlayers(source, registrations, removedIds, input.fromRound - 1);
+    const { errors: ruleErrors, warnings } = checkManualPlan(source, suffix.slots, snapshots);
     errors.push(...suffix.errors, ...ruleErrors);
     if (errors.length > 0) return { ok: false, reason: 'invalid_plan', errors, warnings: [] };
 
     if (warnings.length > 0 && !input.overrideWarnings) {
       return { ok: false, reason: 'warnings_required', errors: [], warnings };
     }
-    const plan = await createPublishedRevision(tx, eventId, source, suffix.slots, snapshots, warnings, now, input.fromRound - 1);
+    const plan = await createPublishedRevision(tx, eventId, source, suffix.slots, snapshots, warnings, now);
     await tx.auditEvent.create({ data: {
       eventId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: 'PLAN_SUFFIX_MANUALLY_EDITED',
       entityType: 'RoundPlan', entityId: plan.id, reason: audit.reason ?? `Manually changed rounds from ${input.fromRound}`,

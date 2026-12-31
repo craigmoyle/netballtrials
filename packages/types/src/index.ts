@@ -255,6 +255,13 @@ export interface RoundPlanPlayerDTO {
   rank3Position: Position | null;
   optInExtraPositions: boolean;
   active: boolean;
+  /** For a player taken out of the plan, the last round they still play. */
+  leavesAfterRound?: number | null;
+}
+
+/** Whether a player in a plan is available in a round. Someone taken out can still play until their last round. */
+export function playsInRound(player: { active: boolean; leavesAfterRound?: number | null }, round: number): boolean {
+  return player.active || round <= (player.leavesAfterRound ?? 0);
 }
 
 export interface PlanSlotInputDTO {

@@ -200,6 +200,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
 
   const finalPlan = await h.adminGet(page, request, `${planUrl}?published=true`).then((response) => response.json());
   expect(finalPlan.id).toBe(draft.id);
+  expect(finalPlan.frozenThroughRound).toBe(0);
   expect(finalPlan.players.find((player: { registrationId: string }) => player.registrationId === playerOneId)?.active).toBe(false);
   expect(finalPlan.slots.some((slot: { round: number; registrationId: string }) => slot.round === 1 && slot.registrationId === playerOneId)).toBe(true);
   expect(finalPlan.slots.some((slot: { round: number; registrationId: string }) => slot.round >= 2 && slot.registrationId === playerOneId)).toBe(false);
@@ -259,6 +260,7 @@ test('Admin manages a live plan safely after a late arrival and early leaver', a
   }
   await page.goto(`/admin/events/${h.fixtures.mainEventId}/games`);
   await h.openRosterChanges(page);
+  await expect(page.getByText(`${playerOneName} — plays until round 1`)).toBeVisible();
   await h.expectAccessible(page);
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: `Return ${playerOneName} to play` }).click();

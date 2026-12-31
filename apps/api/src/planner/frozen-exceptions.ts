@@ -5,14 +5,14 @@ export function slotKey(slot: { round: number; court: number; position: string; 
   return JSON.stringify([slot.round, slot.court, slot.position, slot.team, slot.registrationId]);
 }
 
-// Only the published source can authorize an exception; a draft's warnings are not authority.
+// Only the published source can authorize an exception, and only for a seat the draft leaves unchanged;
+// a draft's warnings are not authority.
 export function frozenExceptions(
   source: { slots: Array<Omit<PlanSlot, 'team'> & { team: number }>; validationWarnings: Prisma.JsonValue },
-  frozenSlots: PlanSlot[],
-  frozenThroughRound: number,
+  candidateSlots: PlanSlot[],
 ): { slots: PlanSlot[]; warnings: PlannerGap[] } {
   const sourceKeys = new Set(source.slots.map(slotKey));
-  const frozen = frozenSlots.filter((slot) => slot.round <= frozenThroughRound && sourceKeys.has(slotKey(slot)))
+  const unchanged = candidateSlots.filter((slot) => sourceKeys.has(slotKey(slot)))
     .map(({ round, court, position, team, registrationId }) => ({ round, court, position, team, registrationId }));
   const warnings: PlannerGap[] = [];
   const approved: PlanSlot[] = [];
@@ -24,7 +24,7 @@ export function frozenExceptions(
     // Older manual revisions recorded only player + position. Resolve those approvals
     // against that immutable published revision, then persist exact slot coordinates.
     const legacy = detail.round === undefined && detail.court === undefined && detail.team === undefined;
-    for (const slot of frozen) {
+    for (const slot of unchanged) {
       if (slot.position !== detail.position || slot.registrationId !== detail.registrationId ||
         (!legacy && (slot.round !== detail.round || slot.court !== detail.court || slot.team !== detail.team)) ||
         approved.some((previous) => slotKey(previous) === slotKey(slot))) continue;

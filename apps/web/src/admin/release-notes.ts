@@ -6,6 +6,18 @@ export type ReleaseNote = {
 
 export const releaseNotes: ReleaseNote[] = [
   {
+    date: '2026-12-31',
+    title: 'Plan ahead for players who leave early',
+    changes: [
+      'You can now take a player out from a later round before you get there. They keep playing until then, even if you update the plan in between. Roster changes in Full Game List shows each player’s last round.',
+      'Rounds are only marked complete when you choose Complete round. Rebuilding from a later round, or replacing an early leaver, no longer locks the rounds before it. This replaces yesterday’s warning about rounds being marked complete.',
+      'Before you publish over a live plan, the app reminds you to complete rounds already played, because any other round can change.',
+      'If someone in a round you want to keep is no longer checked in, the planner names them and says what to do.',
+      'Once a player is marked as leaving, they aren’t guaranteed every court, their minimum games or an even share of games.',
+      'If you have an unpublished draft from before this update, generate it again. Publishing the old one could still lock rounds that haven’t been played.',
+    ],
+  },
+  {
     date: '2026-12-30',
     title: 'Clearer follow-up for families and Admins',
     changes: [

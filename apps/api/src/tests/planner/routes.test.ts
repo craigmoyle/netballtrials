@@ -248,7 +248,7 @@ describe('planner routes', () => {
     });
 
     expect(response.statusCode, response.body).toBe(200);
-    expect(response.json()).toMatchObject({ status: 'DRAFT', sourcePlanId, frozenThroughRound: 1 });
+    expect(response.json()).toMatchObject({ status: 'DRAFT', sourcePlanId, frozenThroughRound: 0 });
     expect(response.json().slots.some((slot: { registrationId: string; round: number }) => slot.registrationId === removedId && slot.round >= 2)).toBe(false);
     const registrationAfter = await prisma.registration.findUniqueOrThrow({ where: { id: removedId } });
     expect(registrationAfter).toMatchObject({ status: registrationBefore.status, bibNumber: registrationBefore.bibNumber, checkedInAt: registrationBefore.checkedInAt });

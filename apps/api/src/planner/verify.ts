@@ -1,6 +1,6 @@
 import { totalTimeMinutes } from './minimum';
 import { slotKey } from './frozen-exceptions';
-import { COURT_POSITIONS } from './types';
+import { COURT_POSITIONS, isAvailable } from './types';
 import type { PlannerGap, PlannerInput, PlannerPlan, PlannerPlayer } from './types';
 
 function noSolution(message: string, detail?: Record<string, unknown>): PlannerGap {
@@ -12,6 +12,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
   const approved = new Set((input.approvedFrozenSlots ?? []).map(slotKey));
   const playersById = new Map<string, PlannerPlayer>(input.players.map((player) => [player.registrationId, player]));
   const inactive = new Set(input.inactiveRegistrationIds ?? []);
+  const available = isAvailable(input);
   const activePlayers = input.players.filter((player) => !inactive.has(player.registrationId));
 
   if (activePlayers.length < input.courts * 14) {
@@ -63,7 +64,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
       }));
       continue;
     }
-    if (inactive.has(slot.registrationId) && slot.round > (input.frozenThroughRound ?? 0)) {
+    if (slot.round > (input.frozenThroughRound ?? 0) && !available(slot.registrationId, slot.round)) {
       gaps.push(noSolution(`${player.name} isn’t playing but is in round ${slot.round}`, {
         registrationId: slot.registrationId,
         round: slot.round,
@@ -85,8 +86,7 @@ export function verifyPlan(input: PlannerInput, plan: PlannerPlan): PlannerGap[]
     positionCounts.set(positionKey, (positionCounts.get(positionKey) ?? 0) + 1);
 
     const selected = [player.rank1, player.rank2, player.rank3].filter(Boolean);
-    const approvedHistoricalSlot = slot.round <= (input.frozenThroughRound ?? 0) && approved.has(slotKey(slot));
-    if (!approvedHistoricalSlot && !player.optInExtra && !selected.includes(slot.position)) {
+    if (!approved.has(slotKey(slot)) && !player.optInExtra && !selected.includes(slot.position)) {
       const { round, court, team, position, registrationId } = slot;
       gaps.push({ code: 'position_preference_warning', message: `${player.name} is not opted in to ${position}`, detail: { round, court, team, position, registrationId } });
     }

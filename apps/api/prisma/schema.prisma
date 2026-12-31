@@ -477,6 +477,7 @@ model RoundPlanPlayer {
   rank3Position       Position?
   optInExtraPositions Boolean
   active              Boolean   @default(true)
+  leavesAfterRound    Int?
 
   @@id([planId, registrationId])
   @@index([registrationId])

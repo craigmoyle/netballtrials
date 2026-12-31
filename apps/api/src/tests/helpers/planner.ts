@@ -1,5 +1,6 @@
 import { COURT_POSITIONS, type PlannerInput, type PlannerPlayer, type Position } from '../../planner/types';
 import { prisma } from '../../db';
+import { completeRound } from '../../planner/service';
 import { eventFixture, registrationFixture } from './fixtures';
 
 export function player(
@@ -101,4 +102,15 @@ export async function seedEventWithPlayers(
   }
 
   return event;
+}
+
+/** Completes rounds in order on the live plan and returns the resulting live plan's id. */
+export async function completeRoundsThrough(eventId: string, round: number): Promise<string> {
+  let planId = (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).publishedPlanId!;
+  for (let next = 1; next <= round; next += 1) {
+    const completed = await completeRound(prisma, eventId, planId, next);
+    if (!completed.ok) throw new Error(completed.message);
+    planId = completed.plan.id;
+  }
+  return planId;
 }
