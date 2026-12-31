@@ -581,19 +581,27 @@ describe('event communications routes', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('recovers a stale site campaign that had not created any deliveries', async () => {
+  it('resumes an interrupted scheduled campaign but fails an immediate one whose reviewed recipients were lost', async () => {
     const event = await prisma.event.create({ data: { ...eventFixture(), eventDate: new Date('2027-09-12T00:00:00Z') } });
-    const association = await prisma.memberAssociation.create({ data: { name: 'Restart Association', primaryContactName: 'Restart contact', primaryContactEmail: 'restart@example.test' } });
+    const association = await prisma.memberAssociation.create({ data: { name: 'Restart Association', primaryContactName: 'Restart contact', primaryContactEmail: 'reviewed@example.test' } });
     const staleAt = new Date(Date.now() - 15 * 60_000);
-    const campaign = await prisma.siteAssociationCommunication.create({ data: {
-      anchorEventId: event.id, eventIds: [event.id], recipientIds: [association.id], batchId: 'site-interrupted-empty',
-      subject: 'Recovered site campaign', body: 'Hello', status: 'SENDING', attempts: 1, lastAttemptAt: staleAt,
+    const interrupted = (batchId: string, scheduledAt: Date | null) => prisma.siteAssociationCommunication.create({ data: {
+      anchorEventId: event.id, eventIds: [event.id], recipientIds: [association.id], batchId,
+      subject: 'Recovered site campaign', body: 'Hello', scheduledAt, status: 'SENDING', attempts: 1, lastAttemptAt: staleAt,
     } });
-    const result = await runDueScheduledMessages({ prisma, mailer: app.testDeps.mailer }, new Date());
+    const scheduled = await interrupted('site-interrupted-scheduled', staleAt);
+    const immediate = await interrupted('site-interrupted-immediate', null);
+    await prisma.memberAssociation.update({ where: { id: association.id }, data: { primaryContactEmail: 'changed@example.test' } });
 
-    expect(result).toEqual({ completed: 1, failed: 0 });
-    expect((await prisma.siteAssociationCommunication.findUniqueOrThrow({ where: { id: campaign.id } })).status).toBe('COMPLETED');
-    expect(await prisma.emailLog.count({ where: { siteCommunicationId: campaign.id, status: 'SENT' } })).toBe(1);
+    expect(await runDueScheduledMessages({ prisma, mailer: app.testDeps.mailer }, new Date())).toEqual({ completed: 1, failed: 1 });
+    expect((await prisma.siteAssociationCommunication.findUniqueOrThrow({ where: { id: scheduled.id } })).status).toBe('COMPLETED');
+    expect(await prisma.emailLog.count({ where: { siteCommunicationId: scheduled.id, status: 'SENT' } })).toBe(1);
+    expect(await prisma.siteAssociationCommunication.findUniqueOrThrow({ where: { id: immediate.id } }))
+      .toMatchObject({ status: 'FAILED', scheduledAt: null, error: 'scheduled_worker_interrupted' });
+
+    // Later runs leave it alone: only a new preview can send it.
+    expect(await runDueScheduledMessages({ prisma, mailer: app.testDeps.mailer }, new Date())).toEqual({ completed: 0, failed: 0 });
+    expect(await prisma.emailLog.count({ where: { siteCommunicationId: immediate.id } })).toBe(0);
   });
 
   it('revalidates scheduled participant eligibility at send time', async () => {

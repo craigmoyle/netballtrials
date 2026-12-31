@@ -443,19 +443,27 @@ describe('plan service', () => {
     expect((await publishPlan(prisma, event.id, rebuilt.plan.id)).ok).toBe(true);
     expect((await rounds(rebuilt.plan.id)).some((round) => round === 2 || round === 3)).toBe(true);
     expect(Math.max(...await rounds(rebuilt.plan.id))).toBeLessThanOrEqual(3);
-    const place = async (round: number) => {
-      const slots = (await load(rebuilt.plan.id)).slots.filter((slot) => slot.round === round && slot.registrationId !== leaverId)
-        .map(({ court, position, team, registrationId }) => ({ round, court, position, team: team as 0 | 1, registrationId }));
-      if (slots.length === 28) slots[0].registrationId = leaverId;
-      else {
-        const own = (await load(rebuilt.plan.id)).slots.find((slot) => slot.round === round && slot.registrationId === leaverId)!;
-        slots.push({ round, court: own.court, position: own.position, team: own.team as 0 | 1, registrationId: leaverId });
-      }
-      return saveManualRoundRevision(prisma, event.id, round, { sourcePlanId: rebuilt.plan.id, slots, overrideWarnings: true }, new Date());
+    const seat = (slot: { court: number; position: string; team: number }) => `${slot.court}:${slot.position}:${slot.team}`;
+    const seatIn = async (id: string, round: number) => {
+      const slot = (await load(id)).slots.find((candidate) => candidate.round === round && candidate.registrationId === leaverId);
+      return slot && seat(slot);
     };
-    expect(await place(4)).toMatchObject({ ok: false, reason: 'invalid_plan', errors: [{ message: expect.stringMatching(/isn’t playing but is in round 4/) }] });
-    const edited = await place(3);
+    // Puts the leaver in a seat they don't already have, swapping if they're playing that round.
+    const place = async (round: number) => {
+      const slots = (await load(rebuilt.plan.id)).slots.filter((slot) => slot.round === round)
+        .map(({ court, position, team, registrationId }) => ({ round, court, position, team: team as 0 | 1, registrationId }));
+      const own = slots.find((slot) => slot.registrationId === leaverId);
+      const target = slots.find((slot) => slot.registrationId !== leaverId)!;
+      if (own) own.registrationId = target.registrationId;
+      target.registrationId = leaverId;
+      return { target: seat(target), result: await saveManualRoundRevision(prisma, event.id, round, { sourcePlanId: rebuilt.plan.id, slots, overrideWarnings: true }, new Date()) };
+    };
+    expect((await place(4)).result).toMatchObject({ ok: false, reason: 'invalid_plan', errors: [{ message: expect.stringMatching(/isn’t playing but is in round 4/) }] });
+    const seatBefore = await seatIn(rebuilt.plan.id, 3);
+    const { target, result: edited } = await place(3);
     if (!edited.ok) throw new Error(JSON.stringify(edited.errors));
+    expect(target).not.toBe(seatBefore);
+    expect(await seatIn(edited.plan.id, 3)).toBe(target);
 
     // Leaving sooner than planned counts as a change of who is playing.
     await prisma.registration.update({ where: { id: leaverId }, data: { checkedInAt: null } });
@@ -464,6 +472,36 @@ describe('plan service', () => {
     if (!gone.ok) throw new Error(JSON.stringify(gone.gaps));
     expect((await rounds(gone.plan!.id)).every((round) => round === 1)).toBe(true);
     expect((await publishPlan(prisma, event.id, gone.plan!.id)).ok).toBe(true);
+  });
+
+  it('records that a player resting in every later round is leaving, so a rebuild cannot schedule them', async () => {
+    const event = await seedEventWithPlayers(40, { courts: 2, checkedIn: 40 });
+    await prisma.registration.updateMany({ where: { eventId: event.id }, data: { optInExtraPositions: true } });
+    const draft = await generateDraftPlan(prisma, event.id, 1);
+    if (!draft.ok || !(await publishPlan(prisma, event.id, draft.plan.id)).ok) throw new Error('setup failed');
+    const slots = await prisma.roundSlot.findMany({ where: { planId: draft.plan.id } });
+    const last = draft.plan.rounds;
+    const playing = new Set(slots.filter((slot) => slot.round === last).map((slot) => slot.registrationId));
+    const restingId = slots.find((slot) => !playing.has(slot.registrationId))!.registrationId;
+
+    const rebuilt = await regenerateFromRound(prisma, event.id, last, new Date(), draft.plan.id, [restingId]);
+    if (!rebuilt.ok) throw new Error(JSON.stringify(rebuilt.gaps));
+    expect(await prisma.roundPlanPlayer.findUniqueOrThrow({ where: { planId_registrationId: { planId: rebuilt.plan.id, registrationId: restingId } } }))
+      .toMatchObject({ active: false, leavesAfterRound: last - 1 });
+    expect(await prisma.roundSlot.count({ where: { planId: rebuilt.plan.id, round: { gte: last }, registrationId: restingId } })).toBe(0);
+  });
+
+  it('leaves early leavers out of the preview minimum, as generating a plan does', async () => {
+    const event = await seedEventWithPlayers(29, { courts: 2, checkedIn: 29, rank1Min: 1 });
+    await prisma.registration.updateMany({ where: { eventId: event.id }, data: { optInExtraPositions: true } });
+    const draft = await generateDraftPlan(prisma, event.id, 1);
+    if (!draft.ok || !(await publishPlan(prisma, event.id, draft.plan.id)).ok) throw new Error('setup failed');
+    expect(await getPlanPreview(prisma, event.id)).toMatchObject({ minimumRounds: 3 });
+
+    const leaver = await prisma.registration.findFirstOrThrow({ where: { eventId: event.id, bibNumber: 29 } });
+    const rebuilt = await regenerateFromRound(prisma, event.id, 1, new Date(), draft.plan.id, [leaver.id]);
+    if (!rebuilt.ok || !(await publishPlan(prisma, event.id, rebuilt.plan.id)).ok) throw new Error('rebuild failed');
+    expect(await getPlanPreview(prisma, event.id)).toMatchObject({ checkedInPlayers: 29, minimumRounds: 2 });
   });
 
   it('does not create a suffix draft when early leavers make the remaining roster too small', async () => {

@@ -863,6 +863,30 @@ describe('FullGameListPage', () => {
     expect(within(screen.getByLabelText('Player to move')).getByRole('option', { name: /^Player 1 — Number 1,/ })).toBeInTheDocument();
   });
 
+  it('records that a resting player is leaving without changing any game', async () => {
+    const slots = plan.slots.map((slot) => slot.registrationId === 'player-0' ? { ...slot, registrationId: 'stand-in', playerName: 'Stand In', bibNumber: 99 } : slot);
+    const standIn = { ...makePlayers()[0], registrationId: 'stand-in', playerName: 'Stand In', bibNumber: 99 };
+    const client = renderPage(makeClient({
+      getPublishedPlan: vi.fn().mockResolvedValue(makePlan({ slots, players: [...makePlayers(), standIn] })),
+      getGameRoster: vi.fn().mockResolvedValue([...roster, standIn]),
+      saveManualSuffix: vi.fn().mockResolvedValue({ ok: true, plan }),
+    }));
+    await screen.findByText('Active revision 1');
+    openRosterChanges();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove early leaver' }));
+    fireEvent.change(screen.getByLabelText('Remove future assignments from round'), { target: { value: '2' } });
+    fireEvent.click(screen.getByLabelText('Remove Player 1 from round 2 onward'));
+    fireEvent.click(screen.getByRole('button', { name: 'Manual replacements' }));
+    expect(screen.getByText(/No later games need a replacement/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save future-round replacements' }));
+
+    await waitFor(() => expect(client.saveManualSuffix).toHaveBeenCalledOnce());
+    const input = client.saveManualSuffix.mock.calls[0][1] as { slots: Array<{ round: number; court: number; position: string; team: number; registrationId: string }> };
+    expect(input).toMatchObject({ fromRound: 2, removedRegistrationIds: ['player-0'] });
+    const seats = (rows: typeof input.slots) => rows.map((slot) => `${slot.round}:${slot.court}:${slot.position}:${slot.team}:${slot.registrationId}`).sort();
+    expect(seats(input.slots)).toEqual(seats(slots.filter((slot) => slot.round === 2)));
+  });
+
   it('explains when a removed future slot has no eligible replacement', async () => {
     const currentPlan = makePlan({ frozenThroughRound: 1, revision: 2, sourcePlanId: 'plan-0' });
     renderPage(makeClient({ getPublishedPlan: vi.fn().mockResolvedValue(currentPlan) }));

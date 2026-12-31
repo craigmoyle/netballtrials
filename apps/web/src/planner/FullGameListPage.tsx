@@ -237,10 +237,10 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
     window.addEventListener('beforeunload', warnBeforeUnload);
     return () => window.removeEventListener('beforeunload', warnBeforeUnload);
   }, [dirtyAny]);
-  const earlyLeaverCandidates = useMemo(() => {
-    const assignedIds = new Set(plan?.slots.filter((slot) => slot.round >= suffixFromRound).map((slot) => slot.registrationId) ?? []);
-    return plan?.players.filter((player) => playsInRound(player, suffixFromRound) && rosterById.has(player.registrationId) && assignedIds.has(player.registrationId)) ?? [];
-  }, [plan, rosterById, suffixFromRound]);
+  const earlyLeaverCandidates = useMemo(
+    () => plan?.players.filter((player) => playsInRound(player, suffixFromRound) && rosterById.has(player.registrationId)) ?? [],
+    [plan, rosterById, suffixFromRound],
+  );
   const lateArrivalPlayers = useMemo(
     () => plan ? roster.filter((player) => !snapshotById.has(player.registrationId)) : [],
     [plan, roster, snapshotById],
@@ -545,7 +545,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
   }
 
   async function saveSuffix(overrideWarnings = false) {
-    if (!plan || !suffixEditing || missingSuffixReplacements || !suffixDirty || stalePlan || busy) return;
+    if (!plan || !suffixEditing || missingSuffixReplacements || stalePlan || busy) return;
     setBusy(true);
     setWarnings([]);
     setActionError(null);
@@ -908,7 +908,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                       </label>
                       {earlyLeaverCandidates.length > 0 ? (
                         <fieldset>
-                          <legend>Players assigned from round {suffixFromRound} onward</legend>
+                          <legend>Players available from round {suffixFromRound} onward</legend>
                           <ul>{earlyLeaverCandidates.map((player) => (
                             <li key={player.registrationId}>
                               <label><input type="checkbox" aria-label={`Remove ${player.playerName} from round ${suffixFromRound} onward`} checked={earlyLeaverSet.has(player.registrationId)} onChange={(changeEvent) => toggleEarlyLeaver(player.registrationId, changeEvent.target.checked)} />
@@ -917,7 +917,7 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                             </li>
                           ))}</ul>
                         </fieldset>
-                      ) : <p>No active players are assigned from round {suffixFromRound} onward.</p>}
+                      ) : <p>No players are available from round {suffixFromRound} onward.</p>}
                       <div className="game-edit-actions">
                         <button type="button" className="button-secondary" disabled={!earlyLeaverIds.length || busy || stalePlan} onClick={beginManualSuffix}>Manual replacements</button>
                         <button type="button" disabled={!earlyLeaverIds.length || busy || stalePlan} onClick={() => void rebuildSuffix()}>{busy ? 'Rebuilding...' : 'Rebuild future rounds'}</button>
@@ -947,9 +947,9 @@ function EventGameList({ client, eventId }: { client: Client; eventId: string })
                           </p>
                         );
                       })}
-                      {!missingSuffixReplacements ? <p>Every later game now has a replacement.</p> : null}
+                      {suffixReplacementSlots.length === 0 ? <p>No later games need a replacement. Save to record that they’re leaving.</p> : !missingSuffixReplacements ? <p>Every later game now has a replacement.</p> : null}
                       <div className="game-edit-actions">
-                        <button type="button" onClick={() => void saveSuffix(false)} disabled={busy || missingSuffixReplacements || !suffixDirty || stalePlan}>{busy ? 'Saving...' : 'Save future-round replacements'}</button>
+                        <button type="button" onClick={() => void saveSuffix(false)} disabled={busy || missingSuffixReplacements || stalePlan}>{busy ? 'Saving...' : 'Save future-round replacements'}</button>
                         <button type="button" className="button-secondary" disabled={busy} onClick={cancelSuffixEdit}>Cancel future-round changes</button>
                       </div>
                       {warnings.length > 0 ? (

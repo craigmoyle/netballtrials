@@ -243,6 +243,28 @@ describe('manual published-plan revisions', () => {
     });
   });
 
+  it('records a resting player leaving without changing assignments, then returns them from the round after they leave', async () => {
+    await resetDb();
+    adminCookie = await signInAsNewAdmin(app, 'manual-plan-admin@example.com');
+    await createPublishedEvent(30, true);
+    const source = await prisma.roundPlan.findUniqueOrThrow({ where: { id: activePlanId }, include: { slots: true, players: true } });
+    const last = source.rounds;
+    const suffix = source.slots.filter((slot) => slot.round === last).map(slotInput);
+    const resting = source.players.find((player) => !suffix.some((slot) => slot.registrationId === player.registrationId))!.registrationId;
+
+    const saved = await saveSuffix({ sourcePlanId: source.id, fromRound: last, slots: suffix, removedRegistrationIds: [resting], overrideWarnings: true });
+    expect(saved.statusCode, saved.body).toBe(201);
+    expect(sortedSlots(saved.json().slots)).toEqual(sortedSlots(source.slots));
+    expect(saved.json().players.find((player: { registrationId: string }) => player.registrationId === resting)).toMatchObject({ active: false, leavesAfterRound: last - 1 });
+
+    const returned = await app.inject({
+      method: 'POST', url: `/api/admin/events/${eventId}/plan/players/${resting}/return`, cookies: { nt_session: adminCookie }, payload: { sourcePlanId: saved.json().id },
+    });
+    expect(returned.statusCode, returned.body).toBe(201);
+    expect(last).toBeGreaterThan(1);
+    expect((await prisma.auditEvent.findFirstOrThrow({ where: { eventId, action: 'PLAN_PLAYER_RETURNED' } })).reason).toBe(`Returned a player to play from round ${last}`);
+  });
+
   it('blocks an incomplete manual suffix without creating a revision', async () => {
     await resetDb();
     adminCookie = await signInAsNewAdmin(app, 'manual-plan-admin@example.com');

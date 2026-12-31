@@ -257,9 +257,8 @@ export async function saveManualSuffixRevision(
     const sourcePlayers = new Map(source.players.map((player) => [player.registrationId, player]));
     const errors: PlannerGap[] = [];
     for (const id of removedIds) {
-      const hasSuffixAssignment = source.slots.some((slot) => slot.round >= input.fromRound && slot.registrationId === id);
-      if (!eligibleIds.has(id) || !sourcePlayers.has(id) || !playsInRound(sourcePlayers.get(id)!, input.fromRound) || !hasSuffixAssignment) {
-        errors.push(gap('Each early leaver must be playing, paid, checked in and in one of the later rounds you chose.', { registrationId: id }));
+      if (!eligibleIds.has(id) || !sourcePlayers.has(id) || !playsInRound(sourcePlayers.get(id)!, input.fromRound)) {
+        errors.push(gap('Each early leaver must be in the live plan, paid, checked in and still available from the round you chose.', { registrationId: id }));
       }
     }
 
@@ -298,7 +297,8 @@ export async function returnPlayerToPlan(
     if ('ok' in live) return live;
     const { source } = live;
     if (source.frozenThroughRound >= source.rounds) return refuse('Every round is complete, so there are no later rounds to play.');
-    if (!source.players.some((player) => player.registrationId === registrationId && !player.active)) {
+    const leaver = source.players.find((player) => player.registrationId === registrationId && !player.active);
+    if (!leaver) {
       return refuse('This player hasn’t been taken out of the plan.');
     }
     const registration = await tx.registration.findFirst({
@@ -313,7 +313,7 @@ export async function returnPlayerToPlan(
     const plan = await createPublishedRevision(tx, eventId, source, slots, snapshots, checkManualPlan(source, slots, snapshots).warnings, now);
     await tx.auditEvent.create({ data: {
       eventId, registrationId, actorType: 'ADMIN', actorUserId: audit.actorUserId, action: 'PLAN_PLAYER_RETURNED',
-      entityType: 'RoundPlan', entityId: plan.id, reason: `Returned a player to play from round ${source.frozenThroughRound + 1}`,
+      entityType: 'RoundPlan', entityId: plan.id, reason: `Returned a player to play from round ${Math.max(source.frozenThroughRound, leaver.leavesAfterRound ?? 0) + 1}`,
       beforeState: { sourcePlanId: source.id, active: false }, afterState: { planId: plan.id, active: true }, createdAt: now,
     } });
     return { ok: true, plan };

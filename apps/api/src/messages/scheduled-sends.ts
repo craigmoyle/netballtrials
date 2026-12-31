@@ -4,7 +4,7 @@ import { deliveryStatusesByBatch, type DeliverySummary } from './service';
 /** Event messages and association campaigns are separate tables with the same send lifecycle. */
 export type RunCounts = { completed: number; failed: number };
 type SendStatus = { status: ScheduledMessageStatus; completedAt: Date | null; error: string | null };
-type StaleSend = { id: string; batchId: string; attempts: number; lastAttemptAt: Date | null; status: ScheduledMessageStatus };
+type StaleSend = { id: string; batchId: string; attempts: number; lastAttemptAt: Date | null; scheduledAt: Date | null; status: ScheduledMessageStatus };
 
 const STALE_MS = 10 * 60_000;
 const INTERRUPTED = 'scheduled_worker_interrupted';
@@ -29,7 +29,7 @@ export async function recoverStaleSends<T extends StaleSend>(
   prisma: PrismaClient,
   stale: T[],
   now: Date,
-  update: (row: T, claim: Partial<StaleSend> & { error?: string }, data: SendStatus) => Promise<{ count: number }>,
+  update: (row: T, claim: Partial<Omit<StaleSend, 'scheduledAt'>> & { error?: string }, data: SendStatus) => Promise<{ count: number }>,
 ): Promise<RunCounts> {
   const counts = { completed: 0, failed: 0 };
   const deliveries = await deliveryStatusesByBatch(prisma, stale.map((row) => row.batchId));
@@ -41,7 +41,9 @@ export async function recoverStaleSends<T extends StaleSend>(
       if (allSent) await update(row, { status: 'FAILED', error: INTERRUPTED }, completed);
       continue;
     }
-    const safeToResume = statuses.every((status) => status === 'PENDING' || status === 'SENT');
+    // An immediate send must go to the recipients the Admin reviewed. Until its deliveries exist, nothing records who they were.
+    const reviewLost = row.scheduledAt === null && statuses.length === 0;
+    const safeToResume = !reviewLost && statuses.every((status) => status === 'PENDING' || status === 'SENT');
     const data: SendStatus = allSent ? completed
       : safeToResume ? { status: 'SCHEDULED', completedAt: null, error: null }
         : { status: 'FAILED', completedAt: null, error: INTERRUPTED };

@@ -210,7 +210,7 @@ export async function runDueScheduledMessages(
   const messages = deps.prisma.scheduledMessage;
   const recovered = await recoverStaleSends(deps.prisma, await messages.findMany({
     where: staleSendsWhere(now),
-    select: { id: true, batchId: true, attempts: true, lastAttemptAt: true, status: true },
+    select: { id: true, batchId: true, attempts: true, lastAttemptAt: true, scheduledAt: true, status: true },
     orderBy: { id: 'asc' },
   }), now, (row, claim, data) => messages.updateMany({ where: { id: row.id, ...claim }, data }));
 

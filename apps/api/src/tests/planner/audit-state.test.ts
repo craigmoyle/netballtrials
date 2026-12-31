@@ -55,6 +55,20 @@ it('blocks root generation and legacy root publication after publishing an early
   expect(roundOne(active.slots)).toEqual(roundOne(plan.slots));
 });
 
+it('refuses an older suffix draft that would freeze rounds nobody completed', async () => {
+  const { event, plan } = await published();
+  const suffix = await regenerateFromRound(prisma, event.id, 2, now, plan.id);
+  if (!suffix.ok) throw new Error(JSON.stringify(suffix));
+  // Before leaving rounds were recorded, a rebuild from round 2 saved round 1 as frozen.
+  await prisma.roundPlan.update({ where: { id: suffix.plan.id }, data: { frozenThroughRound: 1 } });
+  const refused = await publishPlan(prisma, event.id, suffix.plan.id);
+  expect(refused.ok ? '' : refused.gaps[0].message).toMatch(/rounds completed in the live schedule.*Regenerate/);
+  expect((await prisma.event.findUniqueOrThrow({ where: { id: event.id } })).publishedPlanId).toBe(plan.id);
+
+  await prisma.roundPlan.update({ where: { id: suffix.plan.id }, data: { frozenThroughRound: 0 } });
+  expect((await publishPlan(prisma, event.id, suffix.plan.id)).ok).toBe(true);
+});
+
 it.each(['12:00', '09:18'])('refreshes a non-frozen published plan using the active roster minimum (finish %s)', async (endTime) => {
   const { event, plan } = await published();
   const leaver = plan.players.find((player) => player.bibNumber === 29)!.registrationId;
