@@ -58,6 +58,7 @@ describe('SiteCommunicationsPage', () => {
     render(<SiteCommunicationsPage client={client as any} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Retry emails that may have sent' }));
+    expect(screen.queryByText(/Not sent to anyone/)).not.toBeInTheDocument();
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('duplicate'));
     expect(client.retrySiteAssociationCommunication).not.toHaveBeenCalled();
 
